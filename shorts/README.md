@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-11-29 | deungchon/2026-11-29_등촌샤브샤브.mp4 (등촌 샤브샤브 상무점 탐방, 투표 마무리) | https://youtube.com/shorts/sdX22jpPWC8 |
 | 2026-11-29 | tire/2026-11-29_타이어나사.mp4 (자막을 유튜브 버튼 안 겹치는 위치로) | https://youtube.com/shorts/1joKgTmp-2k |
 | 2026-11-29 | dosirak/2026-11-29_정기보온도시락.mp4 (정기 보온도시락 6,600원, 다음 주 식단, 배경음악) | https://youtube.com/shorts/1TLsnDgeeVU |
 | 2026-11-28 | rain-sangmu/2026-11-28_비내리는상무지구.mp4 (번호판 흐림, 직접 만든 배경음악) | https://youtube.com/shorts/IEIC4zEEL7A · 티스토리 https://delicioushouses.tistory.com/3 |

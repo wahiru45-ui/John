@@ -14,3 +14,4 @@
 | posted/2026-11-29_01_정기보온도시락.jpg | 정기 보온도시락 (6,600원, 부가세 포함) | 올림 | 티스토리 올림 (11/29) https://delicioushouses.tistory.com/4 |
 | posted/2026-11-29_02_보온박스.jpg | 도시락 보온 박스 | 올림 | 티스토리 올림 (11/29, 위 글에 같이) |
 | posted/2026-11-29_03_타이어나사.jpg | 타이어 나사 (지렁이 1만원 vs 버섯패치 6만6천원) | 올림 | 티스토리 올림 (11/29) https://delicioushouses.tistory.com/5 |
+| posted/2026-11-29_등촌_*.jpg (8장, 번호판 흐림) | 등촌 샤브샤브 상무점 탐방 | 올림 | 티스토리 올림 (11/29) https://delicioushouses.tistory.com/6 |
