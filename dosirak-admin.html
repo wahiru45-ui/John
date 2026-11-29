@@ -128,6 +128,7 @@
   .bill button { padding: 6px 8px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 12px; margin: 2px 0; white-space: nowrap; }
   .bill button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
   .paysum { display: flex; justify-content: space-between; font-weight: 700; padding: 10px 4px; font-size: 15px; }
+  .delcust { margin: 6px 0 4px; padding: 8px 12px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c0392b; font-size: 14px; font-weight: 700; }
   .prset summary { font-size: 13px; color: #777; margin-bottom: 6px; }
   .prrow select { padding: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
   .prsw { display: flex; align-items: center; gap: 4px; font-size: 15px; }
@@ -355,6 +356,7 @@ onAuthStateChanged(auth, user => {
   document.getElementById("logout").style.display = user ? "block" : "none";
   if (user && !unsub) {
     watchAuto();
+    watchHidden();
     watchRelay();
     watchMenus();
     unsub = onSnapshot(query(collection(db, "subscriptions"), orderBy("createdAt", "desc")), snap => {
@@ -1035,7 +1037,8 @@ function editView() {
     <div class="stitle">${editing === "new" ? "➕ 직접 주문 추가" : "✏️ 신청 수정"}</div>
     ${editing === "new" && customers().length ? `<label>기존 손님 불러오기</label>
       <select id="pickCust"><option value="">새 손님 (직접 입력)</option>
-      ${customers().map(c => `<option value="${esc(custKey(c))}">${esc(c.name)} · ${esc(c.phone)}</option>`).join("")}</select>` : ""}
+      ${customers().map(c => `<option value="${esc(custKey(c))}">${esc(c.name)} · ${esc(c.phone)}</option>`).join("")}</select>
+      <button type="button" id="delCust" class="delcust" style="display:none">🗑 이 손님 목록에서 삭제</button>` : ""}
     <label>이름</label><input data-f="name" value="${esc(d.name)}">
     <label>연락처</label><input data-f="phone" value="${esc(d.phone)}">
     <label>주소</label><input data-f="addr" value="${esc(d.addr)}">
@@ -1070,9 +1073,16 @@ function nextFreeDay(d) {
 }
 
 // 전화번호별 손님 목록 (가장 최근 정보)
+// '기존 손님 불러오기' 목록에서 숨긴 손님 (주문·정산 기록은 그대로 둠). 전화번호가 있어 가게만 보는 문서(pay-…)에 저장
+let hiddenCust = {};
+let hiddenWatch = null;
+function watchHidden() {
+  if (hiddenWatch) return;
+  hiddenWatch = onSnapshot(doc(db, "settings", "pay-custhide"), s => { hiddenCust = s.exists() ? s.data() : {}; if (editing === "new") render(); }, () => {});
+}
 function customers() {
   const m = {};
-  subs.forEach(s => { const k = custKey(s); if ((s.phone || s.name) && !m[k]) m[k] = { name: s.name, phone: s.phone, addr: s.addr, memo: s.memo }; });
+  subs.forEach(s => { const k = custKey(s); if ((s.phone || s.name) && !m[k] && !hiddenCust[k]) m[k] = { name: s.name, phone: s.phone, addr: s.addr, memo: s.memo }; });
   return Object.values(m);
 }
 function startNew() {
@@ -1137,10 +1147,23 @@ document.addEventListener("change", e => {
     Object.assign(draft, c ? { name: c.name || "", phone: c.phone || "", addr: c.addr || "", memo: c.memo || "" } : { name: "", phone: "", addr: "", memo: "" });
     render();
     const sel = document.getElementById("pickCust"); if (sel) sel.value = c ? custKey(c) : "";
+    const del = document.getElementById("delCust"); if (del) del.style.display = c ? "block" : "none";
   }
 });
 
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
+  if (e.target.id === "delCust") {
+    const sel = document.getElementById("pickCust"), k = sel && sel.value;
+    const c = k && customers().find(x => custKey(x) === k);
+    if (!c) return;
+    if (!confirm(`'${c.name || ""} · ${c.phone || ""}'을(를) 불러오기 목록에서 삭제할까요?\n(지난 주문과 정산 기록은 그대로 남아요)`)) return;
+    try {
+      await setDoc(doc(db, "settings", "pay-custhide"), { [k]: true }, { merge: true });
+      Object.assign(draft, { name: "", phone: "", addr: "", memo: "" });
+      render();
+    } catch (err) { alert("삭제 실패: " + err.message); }
+    return;
+  }
   const h = e.target.closest(".chead");
   if (h && !e.target.closest("button, a")) { open[h.dataset.open] = !open[h.dataset.open]; render(); }
 });
