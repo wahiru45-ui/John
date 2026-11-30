@@ -1395,6 +1395,10 @@ function receiptHTML(o) {
     <div class="c">맛있는밥집 쌍촌본점</div>
     <h1>[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${esc(o.code)}</h1>
     <div class="c">${when}</div><hr>
+    ${c.name ? `<div>이름: ${esc(c.name)}</div>` : ""}
+    ${c.phone ? `<div class="big">${esc(fmtPhone(c.phone))}</div>` : ""}
+    ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}
+    ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}<hr>
     <table>${(o.items || []).map(i => `<tr><td>${esc(i.name)}</td><td class="r big">×${i.qty}</td></tr>`).join("")}</table><hr>
     <table>
       ${o.subtotal != null ? `<tr><td>상품 금액</td><td class="r">${won(o.subtotal)}</td></tr>` : ""}
@@ -1405,10 +1409,6 @@ function receiptHTML(o) {
       <tr><td><b>결제 금액</b></td><td class="r big">${won(o.total)}</td></tr>
     </table>
     <div>${pay}</div>${rc ? `<div>${rc}</div>` : ""}<hr>
-    ${c.name ? `<div>이름: ${esc(c.name)}</div>` : ""}
-    ${c.phone ? `<div class="big">${esc(fmtPhone(c.phone))}</div>` : ""}
-    ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}
-    ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}
     <div class="c" style="margin-top:3mm">감사합니다</div>
   </body></html>`;
 }
@@ -1476,6 +1476,11 @@ function orderBytes(o) {
   align(1); text("맛있는밥집 쌍촌본점");
   size(0x11); bold(1); text(`[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${o.code || ""}`); bold(0); size(0);
   text(when); align(0); line("-");
+  // 순서: 손님(이름·전화·주소) → 요청사항 → 메뉴 → 금액
+  if (c.name) text("이름: " + c.name);
+  if (c.phone) { size(0x11); bold(1); text(fmtPhone(c.phone)); bold(0); size(0); }
+  if (o.type === "delivery" && c.address) { size(0x01); bold(1); wrap(c.address, cols).forEach(text); bold(0); size(0); }
+  if (o.memo) { line("="); bold(1); wrap("요청: " + o.memo, cols).forEach(text); bold(0); line("="); } else line("-");
   size(0x01); (o.items || []).forEach(i => text(lr(i.name, "x" + i.qty))); size(0); line("-");
   if (o.subtotal != null) text(lr("상품 금액", won(o.subtotal)));
   if (o.discount) text(lr("할인", "-" + won(o.discount)));
@@ -1486,10 +1491,6 @@ function orderBytes(o) {
   if (pay) text(pay);
   if (p.receipt) text(`현금영수증 ${p.receiptType === "business" ? "사업자" : "개인"} ${p.receiptNo || ""}`);
   line("-");
-  if (c.name) text("이름: " + c.name);
-  if (c.phone) { size(0x11); bold(1); text(fmtPhone(c.phone)); bold(0); size(0); }
-  if (o.type === "delivery" && c.address) { size(0x01); bold(1); wrap(c.address, cols).forEach(text); bold(0); size(0); }
-  if (o.memo) { line("="); bold(1); wrap("요청: " + o.memo, cols).forEach(text); bold(0); line("="); }
   align(1); text("감사합니다"); align(0);
   raw(0x0A, 0x0A, 0x0A, 0x0A, 0x0A); raw(0x1D, 0x56, 0x01);   // 용지 자르기 (예전 주방 프린터도 되는 기본 자르기 명령)
   return new Uint8Array(B);
