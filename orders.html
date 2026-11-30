@@ -160,10 +160,13 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 .col summary::-webkit-details-marker{display:none}
 .col .grid{grid-template-columns:minmax(0,1fr);padding:0}
 .col .empty{padding:6px 4px}
-.card .cr .acts{order:-1}
-.card .cr .acts .go{flex:1 0 100%;font-size:18px;min-height:54px}
-.card .body{gap:8px}
-.card .cl{gap:6px}
+/* PC: 버튼줄(접수·수정·취소)을 카드 맨 위(번호 바로 아래)로 올려서 스크롤 없이 누르기 */
+.card .body,.card .cl,.card .cr{display:contents}
+.card .head{order:-3}
+.card .acts{order:-2;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.card .acts .go{flex:1 0 100%;font-size:18px;min-height:50px}
+.card .acts .memo{flex:1 0 100%}
+.ptg small{display:none}
 }
 .acts .go{white-space:nowrap}
 @media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
