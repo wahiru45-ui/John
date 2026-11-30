@@ -189,6 +189,17 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 .col .card:not(.pw) .head .code{font-size:24px}
 .col .card:not(.pw) .items{font-size:17px;padding:4px 0}
 .col .card:not(.pw) .items b{font-size:18px}
+/* 완료·취소: 더 작게 (메뉴 · 완료 시각 · 버튼 한 줄) */
+#doneList .card{padding:8px 10px;gap:4px;opacity:.92}
+#doneList .card .head .code{font-size:20px}
+#doneList .card .head .time{font-size:13px}
+#doneList .card .items{font-size:15px;padding:2px 0}
+#doneList .card .items b{font-size:15px}
+#doneList .card .line{display:none}
+#doneList .card .fin{order:8;padding:5px 8px;font-size:14px;text-align:left}
+#doneList .card .acts{padding-top:4px;flex-wrap:wrap}
+#doneList .card .acts>*{min-height:40px;font-size:14px}
+#doneList .card .acts>.memo{display:block;order:-1;flex:1 0 100%;min-height:0;padding:5px 8px;font-size:13px;white-space:normal}
 }
 .acts .go{white-space:nowrap}
 @media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
