@@ -1475,16 +1475,40 @@ function orderBytes(o) {
   return new Uint8Array(B);
 }
 const toB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+// 인쇄 결과를 화면 아래에 잠깐 알려줘요
+function printNote(msg, bad) {
+  let el = document.getElementById("prNoteBox");
+  if (!el) { el = document.createElement("div"); el.id = "prNoteBox"; el.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;padding:12px 18px;border-radius:14px;font-weight:700;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center"; document.body.appendChild(el); }
+  el.textContent = msg; el.style.background = bad ? "#c3321c" : "#1f6b3a"; el.style.color = "#fff"; el.style.display = "block";
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", bad ? 9000 : 4000);
+}
 async function printToPos(o) {
-  const live = PT.filter(k => rlyOn(posOf(k)));
+  // 중계기가 켜져 있고 일시중지가 아닌 프린터만 (일시중지면 중계기가 그냥 건너뛰어서 아무것도 안 나와요)
+  const live = PT.filter(k => rlyOn(posOf(k)) && !isPaused(k));
   if (!live.length) return false;
+  const name = live.map(k => (PT_LIST.find(x => x[0] === k) || [k, k])[1]).join(", ");
   try {
-    await addDoc(collection(db, "printJobs"), { targets: PT.slice(), data: toB64(orderBytes(o)), what: `주문 ${o.code || ""}`, at: Date.now(), doneBy: {} });
+    const ref = await addDoc(collection(db, "printJobs"), { targets: live, data: toB64(orderBytes(o)), what: `주문 ${o.code || ""}`, at: Date.now(), doneBy: {} });
+    printNote(`🖨 ${name}(으)로 보냈어요 · 주문 ${o.code || ""}`);
+    // 20초 안에 아무 포스도 출력 완료를 안 알려주면 이 기기 인쇄 창으로 대신 출력
+    setTimeout(async () => {
+      try {
+        const d = await getDoc(ref);
+        if (!Object.keys((d.exists() && d.data().doneBy) || {}).length) { printNote(`⚠ ${name} 출력이 안 됐어요 → 이 기기 인쇄 창으로 출력해요 (포스 중계기를 확인해 주세요)`, true); printLocal(o); }
+      } catch (e) { console.error(e); }
+    }, 20000);
     return true;
   } catch (e) { console.error(e); return false; }
 }
 function printOrder(o) {
-  if (PT.length) { printToPos(o).then(ok => { if (!ok) printLocal(o); }); return; }
+  if (PT.length) {
+    printToPos(o).then(ok => {
+      if (ok) return;
+      const why = PT.every(k => isPaused(k)) ? "고른 포스 프린터가 모두 일시중지예요" : "포스 중계기가 꺼져 있어요";
+      printNote(`⚠ ${why} → 이 기기 인쇄 창으로 출력해요`, true); printLocal(o);
+    });
+    return;
+  }
   printLocal(o);
 }
 function printLocal(o) {
