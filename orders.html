@@ -17,6 +17,8 @@ button{touch-action:manipulation;cursor:pointer}
 .top button.on{background:var(--ok);color:#fff}
 .ptg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #eee;font-size:14px}
 .ptg b{margin-right:2px}
+.ptg.warn{background:#fdecea;border-bottom:2px solid #c3321c}
+.ptg b.pw{color:#c3321c;font-size:15px}
 .ptg button{border:1px solid #ccc;border-radius:999px;padding:7px 12px;font-weight:700;background:#fff;color:#333;font-size:14px}
 .ptg button.on{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
 .ptg .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#d93025;vertical-align:middle}
@@ -188,7 +190,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <span class="state" id="statePill">확인 중</span>
     <button id="setBtn">⚙ 영업시간·할인</button>
     <button id="muteBtn" class="hide">🔕 알림 멈추기</button>
-    <button id="printBtn">🖨 자동 인쇄 켜짐</button>
+    <button id="printBtn">자동 인쇄 켜짐</button>
     <button id="soundBtn">🔔 알림 소리 켜기</button>
     <button id="logout">로그아웃</button>
   </div>
@@ -1368,9 +1370,9 @@ const PKEY = "mbj-print";
 let P = { auto: true, width: 80, cw: 64 };
 try { P = { ...P, ...JSON.parse(localStorage.getItem(PKEY) || "{}") }; } catch {}
 const saveP = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch {} };
-function drawPrintBtn() { $("printBtn").textContent = P.auto ? "🖨 자동 인쇄 켜짐" : "🖨 자동 인쇄 꺼짐"; $("printBtn").classList.toggle("on", P.auto); }
+function drawPrintBtn() { $("printBtn").textContent = P.auto ? (PT.length ? "자동 인쇄 켜짐" : "자동 인쇄 ⚠ 프린터 미선택") : "자동 인쇄 꺼짐"; $("printBtn").classList.toggle("on", P.auto); }
 $("printBtn").onclick = () => { P.auto = !P.auto; saveP(); drawPrintBtn(); };
-drawPrintBtn();
+setTimeout(() => { try { drawPrintBtn(); } catch {} }, 0);
 document.querySelectorAll("input[name=pw]").forEach(r => { r.checked = +r.value === +P.width; r.addEventListener("change", () => { P.width = +r.value; P.cw = P.width === 58 ? 44 : 64; saveP(); drawCw(); }); });
 function drawCw() { $("cwVal").textContent = P.cw + "mm"; }
 $("cwMinus").onclick = () => { P.cw = Math.max(30, (+P.cw || 64) - 2); saveP(); drawCw(); };
@@ -1427,7 +1429,9 @@ function drawPT() {
   const pill = k => { const nm = k.includes(":") ? k.split(":")[1] : ptLabel(k), sel = PT.includes(k);
     return `<span class="ptw"><button data-pt="${k}" class="sel ${sel ? "on" : ""}" title="눌러서 주문서 받기 켜기/끄기"><span class="ck">${sel ? "✓" : ""}</span><span class="dot ${rlyOn(posOf(k)) ? (isPaused(k) ? "y" : "g") : ""}"></span>${esc(nm)}</button><button data-pz="${k}" class="pz ${isPaused(k) ? "on" : "run"}">${isPaused(k) ? "⏸ 일시중지" : "▶ 출력 중"}</button></span>`; };
   const stale = PT.filter(k => !PT_ALL().includes(k));
-  $("ptg").innerHTML = `<b>🖨 주문서 출력</b>` + [1, 2, 3].map(n => `<span class="ptpos"><span class="ph">${n}번 포스 <i class="${rlyOn("pos" + n) ? "on" : ""}">${rlyOn("pos" + n) ? "켜짐" : "꺼짐"}</i></span>${posPrinters(n).map(nm => pill(nm ? `pos${n}:${nm}` : `pos${n}`)).join("")}</span>`).join("")
+  try { drawPrintBtn(); } catch {}
+  $("ptg").classList.toggle("warn", !PT.length);
+  $("ptg").innerHTML = (PT.length ? `<b>주문서 출력</b>` : `<b class="pw">⚠ 주문서 받을 프린터 이름을 눌러 ✓ 해 주세요 →</b>`) + [1, 2, 3].map(n => `<span class="ptpos"><span class="ph">${n}번 포스 <i class="${rlyOn("pos" + n) ? "on" : ""}">${rlyOn("pos" + n) ? "켜짐" : "꺼짐"}</i></span>${posPrinters(n).map(nm => pill(nm ? `pos${n}:${nm}` : `pos${n}`)).join("")}</span>`).join("")
     + (stale.length ? `<span class="ptpos"><span class="ph">없는 프린터</span>${stale.map(k => `<span class="ptw"><button data-pt="${k}" class="sel on" title="눌러서 빼기"><span class="ck">✕</span>${esc(ptLabel(k))}</button></span>`).join("")}</span>` : "")
     + `<small>${PT.length ? "✓ 표시한 프린터로 주문서가 나가요 (이름을 눌러 켜고 끄기) · 점: 초록 켜짐 / 노랑 일시중지 / 빨강 꺼짐 · 오른쪽 ▶ 출력 중/⏸ 일시중지는 그 프린터 전체(배달앱 포함)" : "프린터 이름을 눌러 ✓ 표시하면 그 프린터로 주문서가 나가요. 아무것도 안 고르면 이 기기의 인쇄 창으로 출력해요"}</small>`;
 }
@@ -1688,9 +1692,9 @@ function payText(o) {
 }
 function nextAction(o) {
   if (o.status === "new") return ["accepted", "접수하기"];
-  if (o.status === "accepted") return o.type === "delivery" ? ["out", "🛵 배달 출발"] : ["ready", "🛍️ 포장 준비 완료"];
-  if (o.status === "out") return ["done", "✅ 배달 완료"];
-  if (o.status === "ready") return o.type === "delivery" ? ["out", "🛵 배달 출발"] : ["done", "✅ 픽업 완료"];
+  if (o.status === "accepted") return o.type === "delivery" ? ["out", "배달 출발 ▶"] : ["ready", "포장 준비 완료"];
+  if (o.status === "out") return ["done", "배달 완료 ✔"];
+  if (o.status === "ready") return o.type === "delivery" ? ["out", "배달 출발 ▶"] : ["done", "픽업 완료 ✔"];
   return null;
 }
 function payWaitCard(o) {
@@ -1734,7 +1738,7 @@ function card(o) {
       ${["out", "ready"].includes(o.status) && c.phone ? `<a class="sms" href="sms:${esc(c.phone)}?body=${encodeURIComponent(`[맛있는밥집] 주문번호 ${o.code} ${o.status === "out" ? "음식이 배달 출발했어요. 맛있게 드세요!" : "포장이 준비됐어요. 가게로 와주세요."}`)}">📩 문자</a>` : ""}
       ${o.payment?.method === "transfer" && !o.payment?.paid && o.status !== "canceled" ? `<button class="sub" data-paid="${o.id}">입금 확인</button>` : ""}
       ${!closed ? `<button class="sub" data-edit="${o.id}">수정</button>` : ""}
-      <button class="sub" data-print="${o.id}" aria-label="주문서 인쇄">🖨</button>
+      <button class="sub" data-print="${o.id}" aria-label="주문서 인쇄">인쇄</button>
       ${["new", "accepted"].includes(o.status) ? `<button class="warn" data-id="${o.id}" data-to="canceled">취소</button>` : ""}
       ${o.status === "canceled" ? `<button class="warn" data-delete="${o.id}">삭제</button>` : ""}
     ${o.status === "canceled" && o.cancelReason ? `<div class="memo">취소 사유: ${esc(o.cancelReason)}</div>` : ""}
