@@ -177,17 +177,18 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 .board{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr)}
 .board{-webkit-user-select:none;user-select:none}   /* 터치 화면에서 밀면 글자 선택 대신 스크롤 */
 .col{touch-action:pan-y;-webkit-overflow-scrolling:touch}
-.col .card{display:grid;grid-template-columns:minmax(0,1fr) 130px;column-gap:10px;row-gap:0;align-items:start;padding:10px 12px;font-size:15px}
-.col .card :is(.head,.items,.money,.total,.line,.pay,.memo,.fin,.rfee,.pwbox){grid-column:1;margin-bottom:4px}
-.col .card .acts{grid-column:2;grid-row:1 / span 40;flex-direction:column;flex-wrap:nowrap;gap:5px;padding:0;border:0}
-.col .card .acts>*{flex:none;width:100%;min-height:40px;padding:8px}
-.col .card .acts .go{min-height:58px;font-size:16px;white-space:normal;line-height:1.2}
-.col .card .money,.col .card .line:has(> span:first-child:is(:empty)){display:none}
-.col .card .head .code{font-size:22px}
-.col .card .items{padding:3px 0}
-.col .card .total{font-size:16px}
-.col .card .line{font-size:14px}
-.col .card .pay{font-size:14px}
+/* 주문 카드(PC): 번호·메뉴만 크게, 버튼 4개는 한 줄로 (가격·결제·이름·전화는 주문전표에 있어서 숨김) */
+.col .card:not(.pw){padding:10px 12px;gap:6px}
+.col .card:not(.pw) .head{order:-3}
+.col .card:not(.pw) .acts{order:9;flex-direction:row;flex-wrap:nowrap;gap:6px;padding:6px 0 0;border:0;border-top:1px dashed var(--line)}
+.col .card:not(.pw) .acts>*{flex:1 1 0;min-height:52px;padding:6px 4px;font-size:15px;white-space:nowrap}
+.col .card:not(.pw) .acts .go{flex:2 1 0;font-size:16px;white-space:normal;line-height:1.2}
+.col .card:not(.pw) .acts>.memo{display:none}
+.col .card:not(.pw) :is(.money,.total,.pay){display:none}
+.col .card:not(.pw) :is(.nm,.ph){display:none}
+.col .card:not(.pw) .head .code{font-size:24px}
+.col .card:not(.pw) .items{font-size:17px;padding:4px 0}
+.col .card:not(.pw) .items b{font-size:18px}
 }
 .acts .go{white-space:nowrap}
 @media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
@@ -1748,8 +1749,8 @@ function card(o) {
     <div class="total">${o.discount || o.stampDiscount ? "결제 " : ""}${won(o.total)}</div>
     </div><div class="cr">
     ${o.type !== "table" ? `
-      ${c.name ? `<div class="line"><span>이름</span><b>${esc(c.name)}</b></div>` : ""}
-      <div class="line"><span>전화</span><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></div>
+      ${c.name ? `<div class="line nm"><span>이름</span><b>${esc(c.name)}</b></div>` : ""}
+      <div class="line ph"><span>전화</span><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></div>
       ${o.type === "delivery" ? `<div class="line"><span>주소</span><b style="text-align:right">${esc(c.address)}</b></div>` : ""}` : ""}
     <div class="pay">${payText(o)}</div>
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}
