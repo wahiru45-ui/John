@@ -124,6 +124,7 @@
   .bill td { vertical-align: middle; }
   .bill .bn { font-weight: 700; }
   .bill .bp { font-size: 12px; color: #888; }
+  .bill .ba { font-size: 12px; color: #666; line-height: 1.4; margin-top: 2px; word-break: keep-all; }
   .bill .paid td { color: #999; }
   .bill button { padding: 6px 8px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 12px; margin: 2px 0; white-space: nowrap; }
   .bill button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
@@ -867,7 +868,7 @@ function monthSummary() {
   const per = {};
   ok.forEach(s => inMon(s).forEach(o => {
     const k = custKey(s);
-    const p = per[k] = per[k] || { k, name: s.name, phone: s.phone, days: new Set(), boxes: 0, money: 0 };
+    const p = per[k] = per[k] || { k, name: s.name, phone: s.phone, addr: s.addr, days: new Set(), boxes: 0, money: 0 };
     p.days.add(o.date); o.items.forEach(i => p.boxes += i.qty); p.money += o.amount;
   }));
   const list = Object.values(per).sort((a, b) => (paid[a.k] ? 1 : 0) - (paid[b.k] ? 1 : 0) || b.money - a.money);
@@ -875,7 +876,7 @@ function monthSummary() {
   billCache = { ym, mNum, per };
   const none = `<tr><td colspan="3">없음</td></tr>`;
   const custRows = list.map(p => `<tr class="${paid[p.k] ? "paid" : ""}">
-      <td><div class="bn">${esc(p.name || "-")}</div><div class="bp">${esc(p.phone || "")}</div></td>
+      <td><div class="bn">${esc(p.name || "-")}</div><div class="bp">${esc(p.phone || "")}</div>${p.addr ? `<div class="ba">${esc(p.addr)}</div>` : ""}</td>
       <td>${p.days.size}일 · ${p.boxes}개<br><b>${won(p.money)}</b></td>
       <td style="text-align:right">
         <button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button><br>
