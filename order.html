@@ -325,7 +325,7 @@ li.in{background:var(--pick)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, doc, getDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, getDoc, updateDoc, onSnapshot, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -1349,6 +1349,20 @@ const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 // ===== 영업시간 =====
 let S = DEFAULTS;
+// ===== 주문번호: "시-오늘 몇 번째" (예: 17-01 = 17시에 들어온 오늘 첫 주문) =====
+async function nextCode() {
+  const d = new Date(Date.now() + 9 * 3600e3), hh = d.toISOString().slice(11, 13);
+  const day = d.toISOString().slice(0, 10).replace(/-/g, "");
+  try {
+    const n = await runTransaction(db, async tx => {
+      const ref = doc(db, "orderSeq", day), s = await tx.get(ref);
+      const next = (s.exists() ? (+s.data().n || 0) : 0) + 1;
+      tx.set(ref, { n: next });
+      return next;
+    });
+    return `${hh}-${String(n).padStart(2, "0")}`;
+  } catch (e) { console.error("주문번호", e); return `${hh}-${String(Math.floor(Math.random() * 90) + 10)}`; }   // 번호표를 못 받으면 예전처럼 임의 번호
+}
 const kstNow = () => { const d = new Date(Date.now() + 9 * 3600e3); return { day: d.getUTCDay(), hm: d.toISOString().slice(11, 16) }; };
 function dayHours(day) { const h = (S.hours || {})[day]; return h || { closed: false, open: "00:00", close: "24:00" }; }
 function hoursText(h) { return h.closed ? "휴무" : (h.open === "00:00" && h.close === "24:00") ? "종일" : `${h.open}~${h.close}`; }
@@ -1790,7 +1804,7 @@ $("submit").onclick = async () => {
     ...(val("how") === "delivery" && G.status === "fail" ? { tipCheck: true } : {}),
     memo: $("memo").value.trim().slice(0, 300),
     status: "new",
-    code: kstNow().hm.replace(":", "") + "-" + String(Math.floor(Math.random() * 90) + 10),
+    code: "",
     createdAt: serverTimestamp()
   };
   if (!order.items.length) return;
@@ -1811,6 +1825,7 @@ $("submit").onclick = async () => {
   saveInfo();
   $("submit").disabled = true; $("submit").textContent = "주문 넣는 중…";
   try {
+    order.code = await nextCode();
     const ref = await addDoc(collection(db, "onlineOrders"), order);
     showDone(ref.id, order);
   } catch (e) {

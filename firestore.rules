@@ -37,6 +37,13 @@ service cloud.firestore {
             && request.resource.data.paySent == true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paySent', 'paySentAt']));
     }
+    // 주문번호 번호표 (날짜별 오늘 몇 번째 주문인지): 손님은 1씩만 올릴 수 있어요
+    match /orderSeq/{day} {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      allow delete: if request.auth != null;
+    }
     // 스탬프
     match /stamps/{phone} {
       allow get: if true;
