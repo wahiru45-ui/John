@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가게 주문 입력 (전화 주문)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 가게용 전화 주문 입력: 할인·스탬프·배달비 없이 바로 '접수됨'으로 들어가고 주문서가 출력돼요 */
+:root{--red:#c3321c;--ink:#1f1a15;--soft:#6b625a;--line:#e6ddd2;--bg:#f6f1ea;--card:#fff;--ok:#1f6b3a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none}
+input,textarea,button,select{font:inherit}
+input,textarea{-webkit-user-select:text;user-select:text}
+.hide{display:none!important}
+.top{background:var(--ink);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font:400 22px "Do Hyeon",sans-serif;margin:0;flex:1}
+.top a,.top button{border:0;border-radius:10px;padding:7px 12px;background:#fff;color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
+.login{max-width:380px;margin:60px auto;padding:0 16px}
+.login input{display:block;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;margin-top:10px;font-size:16px}
+.login button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:var(--red);color:#fff;font-weight:700;font-size:17px}
+.err{color:var(--red);font-weight:700;min-height:1.2em}
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:10px;padding:10px;height:calc(100vh - 50px)}
+.menu,.side{min-height:0;overflow-y:auto;background:var(--card);border-radius:14px;padding:10px}
+.qrow{display:flex;gap:6px;position:sticky;top:-10px;background:var(--card);padding:6px 0 8px;z-index:2}
+.qrow input{flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.cats button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+.cats button.on{background:var(--red);border-color:var(--red);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tile{border:1.5px solid var(--line);background:#fffaf4;border-radius:12px;padding:10px 8px;text-align:left;min-height:66px;position:relative}
+.tile b{display:block;font-size:15px;line-height:1.25;padding-right:24px}
+.tile span{font-size:13px;color:var(--soft)}
+.tile i{position:absolute;right:6px;top:6px;font-style:normal;background:var(--red);color:#fff;border-radius:999px;min-width:24px;padding:0 6px;font-weight:700;font-size:14px;text-align:center}
+.tile.in{border-color:var(--red);background:#fdecea}
+h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
+.seg{display:flex;gap:6px}
+.seg label{flex:1}
+.seg input{display:none}
+.seg span{display:block;text-align:center;padding:10px;border:1.5px solid var(--line);border-radius:10px;font-weight:700;background:#fff}
+.seg input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
+.f{display:block;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px}
+.hint{font-size:13px;color:var(--ok);min-height:1.2em;margin-top:4px}
+.cart{list-style:none;margin:0;padding:0}
+.cart li{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.cart li span{flex:1;font-weight:700}
+.cart li button{width:36px;height:36px;border:0;border-radius:10px;background:#eee;font-size:20px;font-weight:700}
+.cart li b{min-width:22px;text-align:center}
+.cart li em{font-style:normal;color:var(--soft);font-size:14px;min-width:72px;text-align:right}
+.sum{display:flex;justify-content:space-between;font-size:15px;margin-top:4px}
+.sum.t{font-size:20px;font-weight:700}
+.sum input{width:110px;text-align:right;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px}
+.go{width:100%;margin-top:10px;border:0;border-radius:14px;padding:16px;background:var(--red);color:#fff;font-weight:700;font-size:19px}
+.go:disabled{opacity:.5}
+.note{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;padding:12px 18px;border-radius:14px;font-weight:700;color:#fff;background:var(--ok);box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;max-width:92vw;text-align:center}
+.note.bad{background:var(--red)}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;height:auto}.menu{max-height:60vh}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login hide">
+  <h1 style="font:400 30px 'Do Hyeon',sans-serif">가게 주문 입력</h1>
+  <p style="color:var(--soft)">직원용 이메일 계정으로 로그인하세요.</p>
+  <input id="email" type="email" placeholder="이메일" autocomplete="username">
+  <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button id="loginBtn">로그인</button>
+  <p class="err" id="loginErr"></p>
+</div>
+<div id="app" class="hide">
+  <div class="top"><h1>가게 주문 입력 (전화 주문)</h1><a href="orders.html">주문 접수 화면</a><button id="logout">로그아웃</button></div>
+  <div class="wrap">
+    <div class="menu">
+      <div class="qrow"><input id="q" type="search" placeholder="메뉴 이름으로 찾기" autocomplete="off"></div>
+      <nav class="cats" id="cats"></nav>
+      <div id="tiles"></div>
+    </div>
+    <div class="side">
+      <div class="seg"><label><input type="radio" name="how" value="delivery" checked><span>배달</span></label><label><input type="radio" name="how" value="pickup"><span>포장</span></label></div>
+      <h3>손님</h3>
+      <input class="f" id="cPhone" type="tel" inputmode="numeric" placeholder="전화번호 (숫자만)">
+      <div class="hint" id="phHint"></div>
+      <input class="f" id="cName" placeholder="이름 (선택)">
+      <div id="addrBox"><input class="f" id="cAddr" placeholder="배달 주소"></div>
+      <input class="f" id="memo" placeholder="요청사항 (선택)">
+      <h3>결제 (받을 때)</h3>
+      <div class="seg"><label><input type="radio" name="pay" value="card" checked><span>카드</span></label><label><input type="radio" name="pay" value="cash"><span>현금</span></label><label><input type="radio" name="pay" value="transfer"><span>계좌이체</span></label></div>
+      <h3>담은 메뉴</h3>
+      <ul class="cart" id="cart"></ul>
+      <p id="cartEmpty" style="color:var(--soft);margin:6px 0">왼쪽에서 메뉴를 눌러 담아요.</p>
+      <div class="sum"><span>상품 금액</span><b id="sSub">0원</b></div>
+      <div class="sum"><span>할인 (직접 입력)</span><input id="sDisc" type="number" inputmode="numeric" step="500" min="0" value="0"></div>
+      <div class="sum" id="feeRow"><span>배달비 (직접 입력)</span><input id="sFee" type="number" inputmode="numeric" step="500" min="0" value="0"></div>
+      <div class="sum t"><span>결제 금액</span><b id="sTotal">0원</b></div>
+      <button class="go" id="submit" disabled>주문 넣기 · 주문서 출력</button>
+      <p class="err" id="err"></p>
+    </div>
+  </div>
+</div>
+<div class="note" id="note"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, limit, getDocs, onSnapshot, doc, getDoc, addDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const won = n => (n || 0).toLocaleString("ko-KR") + "원";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtPhone = p => p && p.length === 11 ? `${p.slice(0,3)}-${p.slice(3,7)}-${p.slice(7)}` : (p || "");
+const digits = v => String(v || "").replace(/\D/g, "");
+const val = n => document.querySelector(`input[name=${n}]:checked`)?.value;
+
+// ===== 로그인 =====
+$("loginBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); }
+  catch { $("loginErr").textContent = "이메일이나 비밀번호를 확인해 주세요."; }
+};
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = () => signOut(auth);
+let started = false;
+onAuthStateChanged(auth, user => {
+  if (user?.isAnonymous) { signOut(auth); return; }
+  $("loginView").classList.toggle("hide", !!user);
+  $("app").classList.toggle("hide", !user);
+  if (user && !started) { started = true; watchPrinters(); }
+});
+
+// ===== 메뉴 (손님 주문 앱과 같은 메뉴) =====
+const MENU = [
+{
+"c": "도시락",
+"i": [
+[
+"기본도시락(1인분)",
+10000,
+""
+],
+[
+"제육볶음도시락",
+13000,
+"제육양 조리후 250~260g"
+],
+[
+"갈치튀김백반도시락",
+12500,
+""
+],
+[
+"고등어구이 도시락(1인분)",
+15000,
+""
+],
+[
+"삼치구이 도시락",
+16500,
+""
+],
+[
+"갈치구이 도시락(1인분)",
+15000,
+""
+],
+[
+"영광굴비도시락",
+17500,
+"반찬8가지+국+밥"
+],
+[
+"한판 생선구이 도시락(2~3인분)",
+33000,
+"고등어1+삼치1+갈치1+조기2+밥2+국2"
+],
+[
+"불고기 도시락(1인분)",
+13000,
+"불고기양 조리후 220~230g"
+],
+[
+"매콤쭈꾸미삼겹살볶음 도시락",
+14500,
+"상추·쌈장 미포함"
+],
+[
+"매콤쭈꾸미볶음도시락",
+14500,
+"상추·쌈장 미포함"
+],
+[
+"삼겹살도시락(1인분)",
+15000,
+"상추·쌈장 미포함"
+],
+[
+"대패삼겹살도시락",
+15000,
+"상추·쌈장 미포함"
+],
+[
+"돼지갈비도시락",
+15000,
+"상추·쌈장 미포함"
+],
+[
+"우삼겹살도시락",
+15000,
+"상추·쌈장 미포함"
+],
+[
+"떡갈비도시락",
+13500,
+""
+],
+[
+"돈까스도시락",
+9500,
+""
+],
+[
+"치즈돈까스도시락",
+11000,
+""
+],
+[
+"돈까스곱빼기도시락",
+12500,
+""
+],
+[
+"치킨가라아게도시락",
+10500,
+""
+],
+[
+"생선까스도시락",
+10500,
+""
+],
+[
+"스팸도시락",
+10500,
+""
+],
+[
+"조기백반도시락",
+12500,
+""
+],
+[
+"뚝배기불고기도시락(1인분)",
+14000,
+""
+],
+[
+"떡갈비왕교자도시락",
+10500,
+"떡갈비1개+왕교자2개"
+],
+[
+"항정살도시락",
+15000,
+"상추·쌈장 미포함"
+],
+[
+"기사식당돼지불백도시락(260g)",
+13000,
+"상추·쌈장 미포함"
+],
+[
+"디진다돈까스도시락",
+13000,
+""
+]
+]
+},
+{
+"c": "탕·찌개",
+"i": [
+[
+"1인 닭도리탕(1인분)",
+16000,
+""
+],
+[
+"닭도리탕(한마리)(2인이상)",
+28500,
+""
+],
+[
+"순두부찌개(1인분)",
+10500,
+""
+],
+[
+"육개장(1인분)",
+11500,
+""
+],
+[
+"김치찌개(1인분)",
+11000,
+""
+],
+[
+"꽁치김치찌개",
+13000,
+""
+],
+[
+"소불고기 전골(2인분)",
+24500,
+""
+],
+[
+"북어해장국",
+11500,
+"반찬6개+밥"
+],
+[
+"된장찌개",
+11000,
+""
+],
+[
+"해물순두부찌개",
+11000,
+""
+],
+[
+"오늘의국(소)",
+6000,
+""
+],
+[
+"부대찌개",
+11000,
+""
+],
+[
+"사골우거지탕",
+11000,
+""
+],
+[
+"내장탕",
+12000,
+""
+],
+[
+"우삼겹된장찌개",
+12500,
+""
+],
+[
+"오늘의국(대)",
+8500,
+""
+],
+[
+"뼈해장국(1인분)",
+12000,
+""
+],
+[
+"청국장",
+11000,
+""
+],
+[
+"순두부육계장",
+14000,
+""
+],
+[
+"순두부청국장",
+13000,
+""
+],
+[
+"참치김치찌개",
+13500,
+""
+],
+[
+"우삼겹순두부",
+13500,
+""
+],
+[
+"차돌청국장",
+15000,
+""
+],
+[
+"차돌된장찌개",
+15000,
+""
+],
+[
+"차돌육계장",
+15000,
+""
+],
+[
+"차돌순두부",
+15000,
+""
+]
+]
+},
+{
+"c": "매운맛",
+"i": [
+[
+"매운 1인 닭도리탕",
+16000,
+""
+],
+[
+"매운 닭도리탕(한마리)",
+29500,
+""
+],
+[
+"매운 순두부찌개",
+10500,
+""
+],
+[
+"매운 쭈꾸미볶음(공기미포함)",
+12500,
+"공깃밥 미포함"
+],
+[
+"매운갈치조림",
+24500,
+""
+],
+[
+"매운순살갈치조림",
+30000,
+""
+]
+]
+},
+{
+"c": "조림 요리",
+"i": [
+[
+"고등어조림",
+17500,
+""
+],
+[
+"순살고등어조림",
+18500,
+"순살고등어 1마리"
+],
+[
+"고등어김치조림",
+17500,
+""
+],
+[
+"순살고등어김치조림",
+18500,
+"순살고등어1마리"
+],
+[
+"갈치조림",
+22500,
+""
+],
+[
+"삼치조림",
+23500,
+""
+],
+[
+"삼겹살김치조림",
+17500,
+""
+],
+[
+"꽁치김치조림",
+15000,
+""
+],
+[
+"순살갈치조림(갈치500g)",
+28000,
+"일부 가시가 있을 수 있어요"
+]
+]
+},
+{
+"c": "김치",
+"i": [
+[
+"배추겉절이",
+8000,
+""
+],
+[
+"매운배추겉절이",
+8000,
+""
+],
+[
+"완전매운배추겉절이",
+10000,
+""
+],
+[
+"알타리김치",
+7500,
+""
+],
+[
+"무생채",
+7000,
+""
+],
+[
+"깎두기",
+7000,
+""
+],
+[
+"깻잎김치",
+7500,
+""
+],
+[
+"파김치",
+13000,
+""
+],
+[
+"열무김치",
+7000,
+""
+],
+[
+"봄동겉절이",
+7500,
+""
+]
+]
+},
+{
+"c": "마른반찬",
+"i": [
+[
+"진미채",
+11000,
+""
+],
+[
+"견과류멸치볶음",
+7000,
+""
+],
+[
+"빨간어묵볶음",
+6500,
+""
+],
+[
+"매운꽈리멸치볶음",
+7000,
+""
+],
+[
+"명엽채",
+6000,
+""
+]
+]
+},
+{
+"c": "나물·무침",
+"i": [
+[
+"도라지무침",
+6500,
+""
+],
+[
+"콩나물무침(고추가루양념)",
+5500,
+""
+],
+[
+"콩나물무침(고추가루양념X)",
+5500,
+""
+],
+[
+"매운콩나물무침",
+5500,
+""
+],
+[
+"미역줄기볶음",
+5500,
+""
+],
+[
+"고춧가루단무지무침",
+6000,
+""
+],
+[
+"오이무침",
+7000,
+""
+],
+[
+"시금치",
+7500,
+""
+]
+]
+},
+{
+"c": "젓갈·장아찌",
+"i": [
+[
+"오징어젓갈",
+6500,
+""
+],
+[
+"고추장아찌",
+7000,
+""
+],
+[
+"낙지젓갈",
+20000,
+""
+],
+[
+"갈치속젓갈",
+7000,
+""
+],
+[
+"마늘장아찌",
+5500,
+""
+]
+]
+},
+{
+"c": "전·햄·소세지",
+"i": [
+[
+"소세지부침",
+5500,
+""
+],
+[
+"비엔나케첩볶음",
+6500,
+""
+],
+[
+"두부전",
+5500,
+""
+],
+[
+"불닭비엔나볶음",
+7500,
+""
+],
+[
+"스팸햄(1장)",
+5000,
+""
+],
+[
+"스팸햄(2장)",
+8500,
+""
+],
+[
+"떡갈비전",
+6500,
+""
+]
+]
+},
+{
+"c": "반찬 조림",
+"i": [
+[
+"메추리알장조림",
+8000,
+""
+]
+]
+},
+{
+"c": "생선",
+"i": [
+[
+"갈치튀김(1토막)",
+4000,
+""
+],
+[
+"갈치구이(1토막)",
+8500,
+""
+],
+[
+"삼치구이(1토막)",
+8500,
+""
+],
+[
+"고등어구이(1마리)",
+8500,
+""
+],
+[
+"조기튀김(1마리)",
+4000,
+""
+],
+[
+"영광굴비(1마리)",
+6500,
+""
+]
+]
+},
+{
+"c": "고기",
+"i": [
+[
+"우삼겹살(200g)",
+8000,
+"상추·쌈장 미포함"
+],
+[
+"삼겹살(150g)",
+8000,
+"상추·쌈장 미포함"
+],
+[
+"불고기",
+9000,
+"불고기양 조리후 220~230g"
+],
+[
+"제육볶음",
+9000,
+"상추·쌈장 미포함"
+],
+[
+"대패삼겹살(150g)",
+8000,
+"상추·쌈장 미포함"
+],
+[
+"항정살(150g)",
+8500,
+"상추·쌈장 미포함"
+],
+[
+"돼지불백(공깃밥미포함)(260g)",
+8500,
+"상추·쌈장 미포함"
+],
+[
+"돼지갈비",
+9000,
+"상추·쌈장 미포함"
+],
+[
+"불닭제육볶음",
+10500,
+"260g~280g"
+],
+[
+"차돌구이(150g)",
+9000,
+"구우면 질겨질 수 있어요"
+]
+]
+},
+{
+"c": "튀김·돈까스",
+"i": [
+[
+"돈까스(1장)",
+5000,
+""
+],
+[
+"치즈돈까스(1장)",
+6000,
+""
+],
+[
+"돈까스(2장)",
+8500,
+""
+],
+[
+"꼬마돈까스",
+5000,
+""
+],
+[
+"치킨너겟",
+5000,
+""
+],
+[
+"치킨가라아게",
+5000,
+""
+],
+[
+"생선까스(3개)",
+5500,
+""
+],
+[
+"돈까스카레",
+7000,
+""
+],
+[
+"고구마치즈돈까스(1장)",
+6500,
+""
+],
+[
+"치즈돈까스(2장)",
+10000,
+""
+],
+[
+"디진다돈까스",
+8000,
+""
+],
+[
+"피카츄돈까스",
+2500,
+""
+]
+]
+},
+{
+"c": "조각치킨",
+"i": [
+[
+"매콤점보닭다리",
+4700,
+""
+],
+[
+"순살치킨꼬치",
+3500,
+""
+],
+[
+"매콤순살치킨꼬치",
+3500,
+""
+],
+[
+"버팔로윙(4개)",
+5500,
+""
+],
+[
+"버팔로봉(4개)",
+5500,
+""
+]
+]
+},
+{
+"c": "계란",
+"i": [
+[
+"계란찜",
+4500,
+""
+],
+[
+"계란후라이3알",
+2500,
+""
+]
+]
+},
+{
+"c": "밥·덮밥",
+"i": [
+[
+"공기밥",
+1200,
+""
+],
+[
+"누룽지곱빼기",
+7000,
+""
+],
+[
+"누룽지",
+4500,
+""
+],
+[
+"오뚜기밥",
+1700,
+""
+],
+[
+"돈까스카레덮밥",
+9500,
+""
+],
+[
+"돈까스짜장덮밥",
+9500,
+""
+],
+[
+"돈까스제육덮밥",
+12500,
+"반찬6칸"
+],
+[
+"제육덮밥곱빼기",
+14500,
+""
+],
+[
+"카레듬뿍 카레밥",
+7000,
+"오뚜기 3분카레 + 밥"
+],
+[
+"짜장듬뿍 짜장밥",
+7000,
+""
+],
+[
+"제육덮밥",
+10500,
+""
+],
+[
+"봄동비빔밥1인+삼겹살(150g)",
+16800,
+""
+],
+[
+"김치볶음밥",
+8500,
+""
+]
+]
+},
+{
+"c": "라면",
+"i": [
+[
+"짜파게티 곱배기(면 불어요)",
+8000,
+"짜파게티 2봉지+계란후라이2알"
+],
+[
+"사천짜파게티곱빼기(면불어요)",
+9000,
+"사천짜파게티2봉지+계란2알"
+],
+[
+"불닭볶음면 곱빼기(면불어요)",
+8000,
+"불닭볶음면2개+계란후라이2알"
+],
+[
+"간짬뽕 곱빼기(면불어요)",
+8000,
+"간짬뽕2개+계란후라이2알"
+],
+[
+"스파게티라면 곱빼기(면불어요)",
+8000,
+"스파게티라면2봉지+계란2알"
+],
+[
+"비빔면 곱배기(면불어요)",
+8000,
+"비빔면 2봉지+계란후라이2알"
+],
+[
+"짜계치(면 불어요)",
+5000,
+""
+],
+[
+"불계치(면 불어요)",
+5000,
+""
+],
+[
+"간계치(면 불어요)",
+5000,
+""
+],
+[
+"비빔면곱빼기(면 불어요)",
+8000,
+"비빔면2봉지+계란2알"
+],
+[
+"핵불닭볶음면(면불어요)",
+5500,
+"핵불닭볶음면"
+],
+[
+"사천짜파계치(면불어요)",
+6500,
+""
+],
+[
+"사천짜계치(면불어요)",
+6500,
+""
+],
+[
+"짜계치곱빼기(면불어요)",
+9500,
+""
+]
+]
+},
+{
+"c": "저녁·토일 특식",
+"i": [
+[
+"기본라면+밥(면 불어요)",
+5500,
+""
+],
+[
+"치즈라면+공기밥(면 불어요)",
+6000,
+""
+],
+[
+"만두라면+공기밥(면 불어요)",
+6000,
+""
+]
+]
+},
+{
+"c": "죽",
+"i": [
+[
+"소고기죽",
+8200,
+""
+],
+[
+"녹두닭죽",
+8200,
+""
+],
+[
+"누룽지닭백숙죽",
+8200,
+""
+],
+[
+"버섯야채죽",
+8200,
+""
+],
+[
+"전복죽",
+8200,
+""
+]
+]
+},
+{
+"c": "음료",
+"i": [
+[
+"코카콜라(뚱캔)",
+2000,
+""
+],
+[
+"코카콜라제로(뚱캔)",
+2000,
+""
+],
+[
+"스프라이트(뚱캔)",
+2000,
+""
+],
+[
+"팔도비빔면(1봉지)",
+1800,
+""
+]
+]
+}
+];
+const items = []; MENU.forEach((c, ci) => c.i.forEach(([name, price]) => items.push({ id: items.length, cat: ci, name, price })));
+let cat = 0;
+const cart = new Map();
+function drawCats() { $("cats").innerHTML = MENU.map((c, i) => `<button data-cat="${i}" class="${i === cat && !$("q").value ? "on" : ""}">${esc(c.c)}</button>`).join(""); }
+function drawTiles() {
+  const w = $("q").value.replace(/\s/g, "");
+  const list = items.filter(it => w ? it.name.replace(/\s/g, "").includes(w) : it.cat === cat);
+  $("tiles").innerHTML = `<div class="grid">${list.map(it => `<button class="tile ${cart.has(it.id) ? "in" : ""}" data-add="${it.id}"><b>${esc(it.name)}</b><span>${won(it.price)}</span>${cart.has(it.id) ? `<i>${cart.get(it.id)}</i>` : ""}</button>`).join("") || `<p style="color:var(--soft)">찾는 메뉴가 없어요.</p>`}</div>`;
+  drawCats();
+}
+$("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return; cat = +b.dataset.cat; $("q").value = ""; drawTiles(); });
+$("q").addEventListener("input", drawTiles);
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-add]"), p = e.target.closest("[data-plus]"), m = e.target.closest("[data-minus]");
+  const id = a ? +a.dataset.add : p ? +p.dataset.plus : m ? +m.dataset.minus : null;
+  if (id == null) return;
+  const n = (cart.get(id) || 0) + (m ? -1 : 1);
+  if (n > 0) cart.set(id, n); else cart.delete(id);
+  drawTiles(); drawCart();
+});
+
+// ===== 계산 (할인·스탬프·배달팁 없음, 필요하면 직접 입력) =====
+const subTotal = () => [...cart].reduce((s, [id, q]) => s + items[id].price * q, 0);
+const num = id => Math.max(0, parseInt($(id).value, 10) || 0);
+function drawCart() {
+  $("cart").innerHTML = [...cart].map(([id, q]) => `<li><span>${esc(items[id].name)}</span><button data-minus="${id}" aria-label="빼기">−</button><b>${q}</b><button data-plus="${id}" aria-label="더하기">+</button><em>${won(items[id].price * q)}</em></li>`).join("");
+  $("cartEmpty").classList.toggle("hide", cart.size > 0);
+  const sub = subTotal(), dc = Math.min(num("sDisc"), sub), fee = val("how") === "delivery" ? num("sFee") : 0;
+  $("sSub").textContent = won(sub); $("sTotal").textContent = won(sub - dc + fee);
+  $("submit").disabled = !cart.size;
+}
+["sDisc", "sFee"].forEach(id => $(id).addEventListener("input", drawCart));
+document.querySelectorAll("input[name=how]").forEach(r => r.addEventListener("change", () => {
+  const d = val("how") === "delivery"; $("addrBox").classList.toggle("hide", !d); $("feeRow").classList.toggle("hide", !d); drawCart();
+}));
+
+// ===== 전화번호로 예전 손님 찾기 (이름·주소 자동 채우기) =====
+let lastPh = "";
+$("cPhone").addEventListener("input", () => {
+  const ph = digits($("cPhone").value);
+  if (ph.length < 10 || ph === lastPh) return;
+  lastPh = ph; $("phHint").textContent = "";
+  clearTimeout(window.__phT); window.__phT = setTimeout(async () => {
+    try {
+      const snap = await getDocs(query(collection(db, "onlineOrders"), where("customer.phone", "==", ph), limit(30)));
+      const docs = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      if (!docs.length) { $("phHint").textContent = "처음 주문하는 손님이에요."; return; }
+      const c = docs[0].customer || {}, addr = (docs.find(o => o.type === "delivery") || {}).customer?.address;
+      if (c.name && !$("cName").value) $("cName").value = c.name;
+      if (addr && !$("cAddr").value) $("cAddr").value = addr;
+      $("phHint").textContent = `✓ 예전 주문 ${docs.length}번 · 이름·주소를 채웠어요`;
+    } catch (e) { console.error(e); }
+  }, 400);
+});
+
+// ===== 주문번호: 손님 앱과 같은 "시-오늘 순번" =====
+async function nextCode() {
+  const d = new Date(Date.now() + 9 * 3600e3), hh = d.toISOString().slice(11, 13), day = d.toISOString().slice(0, 10).replace(/-/g, "");
+  try {
+    const n = await runTransaction(db, async tx => { const ref = doc(db, "orderSeq", day), s = await tx.get(ref); const next = (s.exists() ? (+s.data().n || 0) : 0) + 1; tx.set(ref, { n: next }); return next; });
+    return `${hh}-${String(n).padStart(2, "0")}`;
+  } catch (e) { console.error(e); return `${hh}-${String(Math.floor(Math.random() * 90) + 10)}`; }
+}
+
+// ===== 주문서 출력 (주문 접수 화면에서 고른 포스 프린터로, 없으면 이 기기 인쇄 창) =====
+let P = { width: 80, cw: 64 };
+try { P = { ...P, ...JSON.parse(localStorage.getItem("mbj-print") || "{}") }; } catch {}
+let PT = [], CTRL = {}; const RLY = {};
+const posOf = t => t.split(":")[0];
+const isPaused = k => !!(CTRL[k] || CTRL[posOf(k)]);
+const rlyOn = pos => { const r = RLY[pos]; return !!(r && r.running && Date.now() - (r.at || 0) < 90000); };
+function watchPrinters() {
+  onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; }, () => {});
+  onSnapshot(doc(db, "settings", "relay-control"), s => { CTRL = s.exists() ? s.data() : {}; }, () => {});
+  ["pos1", "pos2", "pos3"].forEach(p => onSnapshot(doc(db, "settings", "relay-" + p), s => { RLY[p] = s.exists() ? s.data() : null; }, () => {}));
+}
+function note(msg, bad) { const el = $("note"); el.textContent = msg; el.classList.toggle("bad", !!bad); el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", bad ? 8000 : 3500); }
+function receiptHTML(o) {
+  const c = o.customer || {}, p = o.payment || {};
+  const t = o.createdAt?.toDate ? o.createdAt.toDate() : new Date();
+  const when = t.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
+  const pay = p.method === "card" ? "카드 (받을 때 결제)" : p.method === "transfer" ? `계좌이체${p.paid ? " (입금 확인)" : " (입금 확인 전)"}` : p.method === "cash" ? "현금 (받을 때 결제)" : "";
+  const rc = p.receipt ? `현금영수증 ${p.receiptType === "business" ? "사업자" : "개인"} ${esc(p.receiptNo)}` : "";
+  const w = Math.max(30, Math.min(P.width - 2, +P.cw || (P.width === 58 ? 44 : 64)));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+    @page{size:${P.width}mm auto;margin:0}*{box-sizing:border-box}
+    body{margin:0;padding:3mm 0 3mm 1mm;width:${w}mm;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;font-size:${P.width === 58 ? 11 : 13}px;color:#000;line-height:1.35}
+    h1{font-size:${P.width === 58 ? 20 : 26}px;margin:0;text-align:center}.c{text-align:center}.big{font-size:1.5em;font-weight:700}
+    hr{border:0;border-top:1px dashed #000;margin:2mm 0}table{width:100%;border-collapse:collapse}td{padding:1px 0;vertical-align:top}td.r{text-align:right;white-space:nowrap}
+    .memo{border:1.5px solid #000;padding:1.5mm;font-weight:700;margin-top:1.5mm}
+  </style></head><body>
+    <div class="c">맛있는밥집 쌍촌본점</div>
+    <h1>[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${esc(o.code)}</h1>
+    <div class="c">${when}</div><hr>
+    ${c.name ? `<div>이름: ${esc(c.name)}</div>` : ""}
+    ${c.phone ? `<div class="big">${esc(fmtPhone(c.phone))}</div>` : ""}
+    ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}
+    ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}<hr>
+    <table>${(o.items || []).map(i => `<tr><td>${esc(i.name)}</td><td class="r big">×${i.qty}</td></tr>`).join("")}</table><hr>
+    <table>
+      ${o.subtotal != null ? `<tr><td>상품 금액</td><td class="r">${won(o.subtotal)}</td></tr>` : ""}
+      ${o.discount ? `<tr><td>할인</td><td class="r">-${won(o.discount)}</td></tr>` : ""}
+      ${o.stampDiscount ? `<tr><td>스탬프 할인</td><td class="r">-${won(o.stampDiscount)}</td></tr>` : ""}
+      ${o.baseFee ? `<tr><td>기본 배달비</td><td class="r">+${won(o.baseFee)}</td></tr>` : ""}
+      ${o.deliveryTip ? `<tr><td>배달팁</td><td class="r">+${won(o.deliveryTip)}</td></tr>` : ""}
+      <tr><td><b>결제 금액</b></td><td class="r big">${won(o.total)}</td></tr>
+    </table>
+    <div>${pay}</div>${rc ? `<div>${rc}</div>` : ""}<hr>
+    <div class="c" style="margin-top:3mm">감사합니다</div>
+  </body></html>`;
+}
+
+
+// 영수증 프린터용 글자 데이터 (ESC/POS, 한글 EUC-KR)
+let EUC = null;
+function encKR(str) {
+  if (!EUC) { EUC = new Map(); const dec = new TextDecoder("euc-kr"); for (let a = 0x81; a <= 0xFE; a++) for (let b = 0x41; b <= 0xFE; b++) { const ch = dec.decode(new Uint8Array([a, b])); if (ch.length === 1 && ch !== "�" && !EUC.has(ch)) EUC.set(ch, [a, b]); } }
+  const out = []; for (const ch of str) { const c = ch.codePointAt(0); if (c < 0x80) out.push(c); else if (EUC.has(ch)) out.push(...EUC.get(ch)); else out.push(0x3F); } return out;
+}
+const dispW = t => [...t].reduce((a, ch) => a + (ch.codePointAt(0) < 0x80 ? 1 : 2), 0);
+function orderBytes(o) {
+  const cols = 42, B = [];
+  const raw = (...x) => B.push(...x), text = t => B.push(...encKR(String(t)), 0x0A);
+  const size = n => raw(0x1D, 0x21, n), bold = v => raw(0x1B, 0x45, v ? 1 : 0), align = n => raw(0x1B, 0x61, n);
+  const lr = (l, r, w = cols) => l + " ".repeat(Math.max(1, w - dispW(l) - dispW(r))) + r;
+  const line = ch => text(ch.repeat(cols));
+  const wrap = (t, w) => { const out = []; let cur = ""; for (const ch of String(t)) { if (dispW(cur + ch) > w) { out.push(cur); cur = ch; } else cur += ch; } if (cur) out.push(cur); return out; };
+  const c = o.customer || {}, p = o.payment || {};
+  const t = o.createdAt?.toDate ? o.createdAt.toDate() : new Date();
+  const when = t.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
+  const pay = p.method === "card" ? "카드 (받을 때 결제)" : p.method === "transfer" ? `계좌이체${p.paid ? " (입금 확인)" : " (입금 확인 전)"}` : p.method === "cash" ? "현금 (받을 때 결제)" : "";
+  raw(0x1B, 0x40); raw(0x1C, 0x26);
+  align(1); text("맛있는밥집 쌍촌본점");
+  size(0x11); bold(1); text(`[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${o.code || ""}`); bold(0); size(0);
+  text(when); align(0); line("-");
+  // 순서: 손님(이름·전화·주소) → 요청사항 → 메뉴 → 금액
+  if (c.name) text("이름: " + c.name);
+  if (c.phone) { size(0x11); bold(1); text(fmtPhone(c.phone)); bold(0); size(0); }
+  if (o.type === "delivery" && c.address) { size(0x01); bold(1); wrap(c.address, cols).forEach(text); bold(0); size(0); }
+  if (o.memo) { line("="); bold(1); wrap("요청: " + o.memo, cols).forEach(text); bold(0); line("="); } else line("-");
+  size(0x01); (o.items || []).forEach(i => text(lr(i.name, "x" + i.qty))); size(0); line("-");
+  if (o.subtotal != null) text(lr("상품 금액", won(o.subtotal)));
+  if (o.discount) text(lr("할인", "-" + won(o.discount)));
+  if (o.stampDiscount) text(lr("스탬프 할인", "-" + won(o.stampDiscount)));
+  if (o.baseFee) text(lr("기본 배달비", "+" + won(o.baseFee)));
+  if (o.deliveryTip) text(lr("배달팁", "+" + won(o.deliveryTip)));
+  size(0x01); bold(1); text(lr("결제 금액", won(o.total))); bold(0); size(0);
+  if (pay) text(pay);
+  if (p.receipt) text(`현금영수증 ${p.receiptType === "business" ? "사업자" : "개인"} ${p.receiptNo || ""}`);
+  line("-");
+  align(1); text("감사합니다"); align(0);
+  raw(0x0A, 0x0A, 0x0A, 0x0A, 0x0A); raw(0x1D, 0x56, 0x01);   // 용지 자르기 (예전 주방 프린터도 되는 기본 자르기 명령)
+  return new Uint8Array(B);
+}
+const toB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+// 인쇄 결과를 화면 아래에 잠깐 알려줘요
+function printNote(msg, bad) {
+  let el = document.getElementById("prNoteBox");
+  if (!el) { el = document.createElement("div"); el.id = "prNoteBox"; el.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;padding:12px 18px;border-radius:14px;font-weight:700;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center"; document.body.appendChild(el); }
+  el.textContent = msg; el.style.background = bad ? "#c3321c" : "#1f6b3a"; el.style.color = "#fff"; el.style.display = "block";
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", bad ? 9000 : 4000);
+}
+
+function printLocal(o) {
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(receiptHTML(o)); f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { console.error(e); } setTimeout(() => f.remove(), 60000); }, 200);
+}
+
+async function printOrder(o) {
+  const live = PT.filter(k => rlyOn(posOf(k)) && !isPaused(k));
+  if (live.length) {
+    try { await addDoc(collection(db, "printJobs"), { targets: live, data: toB64(orderBytes(o)), what: `주문 ${o.code || ""}`, at: Date.now(), doneBy: {} }); return "포스 프린터"; }
+    catch (e) { console.error(e); }
+  }
+  printLocal(o); return "이 기기 인쇄 창";
+}
+
+// ===== 주문 넣기: 바로 '접수됨'으로 =====
+$("submit").onclick = async () => {
+  $("err").textContent = "";
+  const type = val("how"), phone = digits($("cPhone").value);
+  if (!cart.size) return;
+  if (phone && (phone.length < 10 || phone.length > 11)) { $("err").textContent = "전화번호를 확인해 주세요."; return; }
+  if (type === "delivery" && $("cAddr").value.trim().length < 3) { $("err").textContent = "배달 주소를 넣어 주세요."; $("cAddr").focus(); return; }
+  const sub = subTotal(), dc = Math.min(num("sDisc"), sub), fee = type === "delivery" ? num("sFee") : 0;
+  const pay = val("pay");
+  $("submit").disabled = true; $("submit").textContent = "넣는 중…";
+  try {
+    const order = {
+      type, table: null, source: "phone",
+      items: [...cart].map(([id, qty]) => ({ name: items[id].name, price: items[id].price, qty })),
+      subtotal: sub, discount: dc, deliveryTip: fee, total: sub - dc + fee,
+      memo: $("memo").value.trim().slice(0, 300),
+      status: "accepted", acceptedAt: serverTimestamp(), createdAt: serverTimestamp(),
+      code: await nextCode(),
+      customer: { name: $("cName").value.trim().slice(0, 30), phone, address: type === "delivery" ? $("cAddr").value.trim().slice(0, 200) : "" },
+      payment: { method: pay, receipt: false, paid: false }
+    };
+    await addDoc(collection(db, "onlineOrders"), order);
+    const where = await printOrder({ ...order, createdAt: null });
+    note(`✅ ${order.code} 주문 넣었어요 · 주문서: ${where}`);
+    cart.clear(); ["cPhone", "cName", "cAddr", "memo"].forEach(id => $(id).value = ""); $("sDisc").value = 0; $("sFee").value = 0; lastPh = ""; $("phHint").textContent = "";
+    drawTiles(); drawCart();
+  } catch (e) { console.error(e); $("err").textContent = "주문을 넣지 못했어요. 다시 눌러 주세요."; }
+  finally { $("submit").textContent = "주문 넣기 · 주문서 출력"; $("submit").disabled = !cart.size; }
+};
+drawTiles(); drawCart();
+</script>
+</body>
+</html>

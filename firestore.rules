@@ -24,7 +24,9 @@ service cloud.firestore {
     }
     // 포장·배달 손님 주문
     match /onlineOrders/{orderId} {
-      allow create: if request.resource.data.status == 'new'
+      // 가게(로그인한 직원)는 전화 주문을 바로 '접수됨'으로 넣을 수 있어요
+      allow create: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                    || request.resource.data.status == 'new'
                     && request.resource.data.items is list
                     && request.resource.data.items.size() > 0
                     && request.resource.data.items.size() <= 60
