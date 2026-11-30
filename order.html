@@ -64,7 +64,15 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .closed{margin-top:10px;background:#fff3c4;color:#6b4e00;padding:10px 16px;font-size:14px;font-weight:500;display:none}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0 6px}
 input,textarea{font:16px "Noto Sans KR",sans-serif;color:var(--ink)}
-.search{width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.search{width:100%;padding:10px 44px 10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.search::-webkit-search-cancel-button{display:none}
+.qwrap{position:relative}
+.qclr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:#efe7dc;color:var(--ink);font-size:16px;font-weight:700}
+/* 검색 중(키보드 떠 있음)에는 아래쪽 할인 막대·주문서 버튼을 잠깐 숨겨요 */
+body.typing .cartbar{transform:translateY(120%)}
+body.typing .toast{display:none}
+/* 검색 결과가 적어도 검색창을 맨 위에 붙일 수 있게 목록 칸 높이 확보 */
+#list{min-height:calc(100vh - 110px)}
 .search:focus{outline:2px solid var(--red);outline-offset:1px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -207,7 +215,7 @@ li.in{background:var(--pick)}
 <div class="wrap hide" id="trackBar"></div>
 <div class="closed" id="closed"></div>
 <div class="bar"><div class="wrap">
-  <input id="q" class="search" type="search" placeholder="메뉴 이름으로 찾기" aria-label="메뉴 검색">
+  <div class="qwrap"><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="메뉴 이름으로 찾기" aria-label="메뉴 검색"><button type="button" id="qClear" class="qclr hide" aria-label="검색어 지우기">✕</button></div>
   <nav class="chips" id="chips"></nav>
 </div></div>
 <main class="wrap"><div id="list"></div><p class="empty" id="empty">찾는 메뉴가 없어요.</p></main>
@@ -1521,8 +1529,23 @@ document.addEventListener("click", e => {
   if (!p && !m) return;
   change(+(p || m).dataset[p ? "plus" : "minus"], p ? 1 : -1);
 });
+// ===== 메뉴 검색: 검색창은 위에 붙이고, 결과는 그 바로 아래부터 =====
 let qT;
-$("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(() => { renderList(); window.scrollTo({ top: 0 }); }, 150); });
+const listTop = () => Math.max(0, $("list").getBoundingClientRect().top + scrollY - document.querySelector(".bar").offsetHeight - 4);
+const toList = smooth => { const y = listTop(); if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" }); };
+$("q").addEventListener("focus", () => { document.body.classList.add("typing"); setTimeout(() => toList(true), 60); });
+$("q").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("q")) document.body.classList.remove("typing"); }, 150));
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("q").blur(); } });
+$("q").addEventListener("input", () => {
+  $("qClear").classList.toggle("hide", !$("q").value);
+  clearTimeout(qT); qT = setTimeout(() => { renderList(); toList(false); }, 150);
+});
+$("qClear").addEventListener("click", () => {
+  $("q").value = ""; $("qClear").classList.add("hide");
+  renderList(); toList(false); $("q").blur();
+});
+// 검색 결과에서 담으면 키보드를 내려서 담긴 걸 바로 보여줘요
+document.addEventListener("pointerdown", e => { if (document.activeElement === $("q") && e.target.closest("[data-plus],[data-minus]")) $("q").blur(); }, true);
 let io;
 function watchSections() {
   if (io) io.disconnect();
