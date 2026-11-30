@@ -15,3 +15,4 @@
 | posted/2026-11-29_02_보온박스.jpg | 도시락 보온 박스 | 올림 | 티스토리 올림 (11/29, 위 글에 같이) |
 | posted/2026-11-29_03_타이어나사.jpg | 타이어 나사 (지렁이 1만원 vs 버섯패치 6만6천원) | 올림 | 티스토리 올림 (11/29) https://delicioushouses.tistory.com/5 |
 | posted/2026-11-29_등촌_*.jpg (8장, 번호판 흐림) | 등촌 샤브샤브 상무점 탐방 | 올림 | 티스토리 올림 (11/29) https://delicioushouses.tistory.com/6 |
+| posted/2026-11-30_토스페이먼츠신청_아이디가림.jpg | 자사앱 카드결제(토스페이먼츠) 신청 | 올림 | 티스토리 올림 (11/30) https://delicioushouses.tistory.com/9 |

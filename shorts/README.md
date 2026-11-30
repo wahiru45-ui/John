@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-11-30 | own-app/2026-11-30_카드결제신청.mp4 (자사앱 카드결제 신청, 상점아이디 가림) | https://youtube.com/shorts/yfhH0TajCYA |
 | 2026-11-30 | banchan/2026-11-30_반찬월드컵.mp4 (반찬 8종 번호 투표) | https://youtube.com/shorts/ckYCiLUGppA |
 | 2026-11-29 | deungchon/2026-11-29_등촌샤브샤브.mp4 (등촌 샤브샤브 상무점 탐방, 투표 마무리) | https://youtube.com/shorts/sdX22jpPWC8 |
 | 2026-11-29 | tire/2026-11-29_타이어나사.mp4 (자막을 유튜브 버튼 안 겹치는 위치로) | https://youtube.com/shorts/1joKgTmp-2k |
