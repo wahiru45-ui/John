@@ -169,6 +169,16 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 .card .acts .go{flex:1 0 100%;font-size:18px;min-height:50px}
 .card .acts .memo{flex:1 0 100%}
 .ptg small{display:none}
+/* 진행 중: 가로 카드 (왼쪽 주문 내용 · 오른쪽 버튼 세로줄) */
+.board{grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) minmax(0,.75fr)}
+#workList .card{display:grid;grid-template-columns:minmax(0,1fr) 150px;column-gap:12px;row-gap:4px;align-items:start;padding:12px}
+#workList .card :is(.head,.items,.money,.total,.line,.pay,.memo,.fin,.rfee){grid-column:1}
+#workList .card .acts{grid-column:2;grid-row:1 / span 40;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:0;border:0;position:sticky;top:44px}
+#workList .card .acts>*{flex:none;width:100%;min-height:44px}
+#workList .card .acts .go{min-height:64px;font-size:17px;white-space:normal;line-height:1.25}
+#workList .card .money{display:none}
+#workList .card .items{padding:4px 0}
+#workList .card .total{font-size:16px}
 }
 .acts .go{white-space:nowrap}
 @media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
