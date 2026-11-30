@@ -130,6 +130,18 @@
   .bill button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
   .paysum { display: flex; justify-content: space-between; font-weight: 700; padding: 10px 4px; font-size: 15px; }
   .delcust { margin: 6px 0 4px; padding: 8px 12px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c0392b; font-size: 14px; font-weight: 700; }
+  .lmode { margin: 0 12px 8px; }
+  .lmbtns { display: flex; gap: 8px; margin-bottom: 8px; }
+  .lmbtns button { flex: 1; padding: 11px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 15px; font-weight: 700; }
+  .lmbtns button.on { background: #333; color: #fff; border-color: #333; }
+  .dlist { padding: 8px 14px; }
+  .dlhead { font-weight: 700; padding: 6px 0 8px; border-bottom: 2px solid #eee; }
+  .dlrow { padding: 10px 0; border-bottom: 1px solid #eee; }
+  .dlrow.past { opacity: .5; }
+  .dlrow .dl1 { font-size: 15px; line-height: 1.5; }
+  .dlrow .dl1 .badge { margin-left: 4px; }
+  .dlrow .dl2 { font-size: 13px; color: #555; margin-top: 2px; }
+  .dlrow .btns { margin-top: 6px; }
   .prset summary { font-size: 13px; color: #777; margin-bottom: 6px; }
   .prrow select { padding: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
   .prsw { display: flex; align-items: center; gap: 4px; font-size: 15px; }
@@ -219,6 +231,7 @@
   <div style="margin:12px"><button id="addNew" class="addbtn">➕ 전화·문자 주문 직접 추가</button></div>
   <div id="newBox"></div>
   <div style="margin:0 12px 10px"><input id="q" class="search" placeholder="🔍 이름·전화번호·주소로 찾기"></div>
+  <div class="lmode" id="lmodeBar"></div>
   <div class="tabs" id="tabs"></div>
   <div id="list"></div>
   </div>
@@ -300,6 +313,8 @@ const open = {};       // 펼쳐진 손님 (전화번호)
 let draft = null;
 let uidSeq = 0;      // 수정 화면에서 날짜·식사 칸을 구분하는 번호     // 수정 중인 내용
 let tab = "전체";
+let lmode = "date";    // 주문 탭 보기: date(날짜별 한 줄씩) | cust(손님별)
+let lday = TODAY;
 let subs = [];
 let unsub = null;
 let day = TODAY;
@@ -947,6 +962,35 @@ function allSummary() {
     ${wait.boxes ? `<div class="pend">⚠️ 이 주에 아직 확인 안 한 신청: ${wait.boxes}개 · ${won(wait.money)} (정산에 미포함)</div>` : ""}`;
 }
 
+// ===== 주문 탭: 날짜별 한 줄씩 =====
+function dateList() {
+  const kw = q.trim().replace(/-/g, "");
+  const BADGE = { 신청: "확인 대기", 진행중: "확인됨", 종료: "취소/종료" };
+  if (editing && editing !== "new") return `<div style="margin:0 12px">${editView()}</div>`;
+  const rows = [];
+  (tab === "전체" ? subs : subs.filter(x => x.status === tab))
+    .filter(x => !kw || [x.name, x.phone, x.addr].some(v => String(v || "").replace(/-/g, "").includes(kw)))
+    .forEach(x => x.orders.forEach(o => { if (o.date === lday) rows.push({ s: x, o }); }));
+  rows.sort((a, b) => (a.s.status === "신청" ? 0 : 1) - (b.s.status === "신청" ? 0 : 1)
+    || MEALS.indexOf(mealOf(a.o)) - MEALS.indexOf(mealOf(b.o))
+    || dongOf(a.s.addr).localeCompare(dongOf(b.s.addr)) || String(a.s.name).localeCompare(String(b.s.name)));
+  const r = countUp(rows.filter(x => x.s.status !== "종료").map(x => x.o));
+  const head = rows.length ? `<div class="dlhead">${rows.length}건 · ${r.boxes}개 · ${won(r.money)}</div>` : "";
+  return `<div class="box dlist">${head}${rows.map(({ s: x, o }) => `
+    <div class="dlrow ${x.status === "종료" ? "past" : ""}">
+      <div class="dl1">${mealTag(o)}<b>${esc(x.name || "-")}</b> · ${o.items.map(i => `${esc(i.name)} ${i.qty}`).join(", ")}${o.delivered ? " ✅" : ""}
+        <span class="badge ${x.status}">${BADGE[x.status] || x.status}</span></div>
+      <div class="dl2">📞 <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a> · <b>${won(o.amount)}</b></div>
+      ${x.addr ? `<div class="dl2"><a class="map" href="${mapUrl(x.addr)}" target="_blank">📍 ${esc(x.addr)}</a></div>` : ""}
+      ${x.memo ? `<div class="memo">📝 요청사항: ${esc(x.memo)}</div>` : ""}
+      <div class="btns">
+        ${x.status !== "진행중" ? `<button data-id="${x.id}" data-st="진행중">✅ 확인</button>` : ""}
+        <button data-edit="${x.id}">✏️ 수정</button>
+        <button class="del" data-delo="${x.id}|${o.date}|${mealOf(o)}">🗑 이 식사 삭제</button>
+        <button data-sms="${x.id}" data-kind="confirm">💬 문자</button>
+      </div>
+    </div>`).join("") || `<div class="empty">${label(lday)}에 ${kw ? "찾는 주문이" : "주문이"} 없어요</div>`}</div>`;
+}
 function render() {
   ["day", "week", "list", "menu"].forEach(v => document.getElementById("v" + v[0].toUpperCase() + v.slice(1)).style.display = v === view ? "block" : "none");
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
@@ -965,6 +1009,12 @@ function render() {
     const nm = { 신청: "확인 대기", 진행중: "확인됨", 종료: "취소/종료" }[t] || t;
     return `<button class="tab ${t === tab ? "on" : ""}" data-tab="${t}">${nm} ${n}</button>`;
   }).join("");
+
+  // 보기 방식 (날짜별 / 손님별)
+  document.getElementById("lmodeBar").innerHTML = `
+    <div class="lmbtns"><button class="${lmode === "date" ? "on" : ""}" data-lmode="date">📅 날짜별</button><button class="${lmode === "cust" ? "on" : ""}" data-lmode="cust">👤 손님별</button></div>
+    ${lmode === "date" ? `<div class="daynav"><button data-lday="-1">◀</button><div style="flex:1;text-align:center;font-weight:700">${label(lday)}${lday === TODAY ? " (오늘)" : ""}</div><button data-lday="1">▶</button></div>` : ""}`;
+  if (lmode === "date") { document.getElementById("newBox").innerHTML = editing === "new" ? `<div style="margin:0 12px 12px">${editView()}</div>` : ""; document.getElementById("addNew").style.display = editing === "new" ? "none" : "block"; document.getElementById("list").innerHTML = dateList(); return; }
 
   // 손님(전화번호)별로 묶기
   const kw = q.trim().replace(/-/g, "");
@@ -1240,6 +1290,20 @@ document.addEventListener("click", async e => {
     const free = MEALS.filter(m => !draft.orders.some(x => x.date === v && x.meal === m));
     if (!free.length) { alert("그 날짜는 아침·점심·저녁이 다 있어요."); return; }
     draft.orders.push({ uid: String(++uidSeq), date: v, meal: free.includes("점심") ? "점심" : free[0], q: {} }); render();
+  }
+  if (t.dataset.lmode) { lmode = t.dataset.lmode; render(); return; }
+  if (t.dataset.lday) { lday = addDays(lday, Number(t.dataset.lday)); render(); return; }
+  if (t.dataset.delo) {
+    const [id, d, m] = t.dataset.delo.split("|");
+    const x = subs.find(y => y.id === id); if (!x) return;
+    if (!confirm(`${x.name || ""}님 ${label(d)} ${m} 주문만 삭제할까요?\n(다른 날짜 주문은 그대로 남아요)`)) return;
+    const orders = x.orders.filter(o => !(o.date === d && mealOf(o) === m));
+    try {
+      await updateDoc(doc(db, "subscriptions", id), {
+        orders, total: orders.reduce((a, o) => a + o.amount, 0), ...(orders.length ? {} : { status: "종료" })
+      });
+    } catch (err) { alert("삭제 실패: " + err.message); }
+    return;
   }
   if (t.dataset.del) {
     const s = subs.find(x => x.id === t.dataset.del);
