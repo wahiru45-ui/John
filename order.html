@@ -1702,10 +1702,25 @@ function swapLayer(from, to) {
   layers[i] = to;
   try { history.replaceState({ mbjLayer: to }, ""); } catch {}
 }
+// 메뉴 화면에서는 뒤로가기를 두 번 눌러야 나가요 (처음 누르면 안내만)
+let guardOn = false, lastBack = 0;
+function armGuard() {
+  if (guardOn || layers.length) return;
+  try { history.pushState({ mbjGuard: 1 }, ""); guardOn = true; } catch {}
+}
+// 손님이 화면을 만질 때 한 칸 남겨 둬요 (브라우저가 손 안 댄 기록은 건너뛰기 때문)
+addEventListener("pointerdown", armGuard, true);
+addEventListener("keydown", armGuard, true);
 addEventListener("popstate", () => {
   if (skipPop) { skipPop--; return; }
   const top = layers.pop();
-  if (top) RAW_CLOSE[top]();
+  if (top) { RAW_CLOSE[top](); return; }
+  if (!guardOn) return;
+  guardOn = false;
+  if (Date.now() - lastBack < 2500) { history.back(); return; }   // 두 번째: 진짜로 나가기
+  lastBack = Date.now();
+  toast("뒤로가기를 한 번 더 누르면 나가요");
+  armGuard();
 });
 function openPanel(id) { $(id).classList.add("on"); $(id).scrollTop = 0; document.body.style.overflow = "hidden"; pushLayer(id === "checkout" ? "checkout" : "done"); }
 function closePanel() { if ($("checkout").classList.contains("on")) popLayer("checkout"); }
