@@ -418,16 +418,59 @@ function answerStatus(o, v) {
   }
 }
 // 이 컴퓨터 프린터로는 바로바로 흘려보냄 (빠르게). 다른 배달앱이 찍는 중이면 그 장이 끝날 때까지 잠깐 모아 둠
+// ---------- 주방 프린터 주문지 맨 위 표시: "준비완료는 홀/주방 포스기" ----------
+// 1번 포스 = 홀, 2번 포스 = 주방. 생각대로 같은 '이 포스 배달앱 주문지만' 프린터에는 안 붙임 (영수증 접수 인식 방해 안 하게)
+const POS_LABEL = { pos1: "홀 포스기", pos2: "주방 포스기" };
+const HDR_CACHE = {};
+function hdrFor(from) {
+  const name = POS_LABEL[from];
+  if (!name) return null;
+  if (HDR_CACHE[from]) return HDR_CACHE[from];
+  const line = encKR("================================");
+  const b = [
+    0x1B, 0x61, 0x01,                 // 가운데 정렬
+    ...line, 0x0A,
+    0x1B, 0x45, 0x01,                 // 굵게
+    0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08, // 두 배 높이 (영문·한글)
+    ...encKR("준비완료는 " + name), 0x0A,
+    0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00,
+    ...line, 0x0A,
+    0x1B, 0x61, 0x00                  // 왼쪽 정렬로 되돌림
+  ];
+  return (HDR_CACHE[from] = new Uint8Array(b));
+}
+const hasText = a => escposToText(a).length > 0;
+// 한 장이 시작될 때(글자가 처음 나올 때)와 용지 자른 뒤 다음 장이 이어질 때 표시를 끼워 넣음
+function withHdr(bytes, hdr, st) {
+  if (!hdr || !bytes.length) return bytes;
+  const out = [];
+  const pushHdr = () => { for (const x of hdr) out.push(x); };
+  if (st.need && hasText(bytes)) { pushHdr(); st.need = false; }
+  let from = 0, end;
+  while ((end = cutEnd(bytes, from)) > 0) {
+    for (let i = from; i < end; i++) out.push(bytes[i]);
+    from = end;
+    if (hasText(bytes.subarray(end))) pushHdr(); else st.need = true;
+  }
+  for (let i = from; i < bytes.length; i++) out.push(bytes[i]);
+  return new Uint8Array(out);
+}
+// 이 포스 배달앱 주문지를 이 컴퓨터 프린터들로: 주방 프린터에는 표시를 붙이고, 생각대로 쪽은 그대로
+function sendLocal(o, v) {
+  o.hst = o.hst || { need: true };
+  const k = withHdr(v, hdrFor(myPos()), o.hst);
+  outs.forEach(p => writeOut(p, p.own ? v : k));
+}
 let owner = null;
 function localPrint(o, v) {
-  if (!owner || owner === o) { owner = o; outs.forEach(p => writeOut(p, v)); }
+  if (!owner || owner === o) { owner = o; sendLocal(o, v); }
   else { o.hold = o.hold || []; for (const b of v) o.hold.push(b); }
 }
 function flushNext() {
   const n = ins.find(x => x.hold && x.hold.length);
   if (!n) return;
   const bytes = new Uint8Array(n.hold); n.hold = [];
-  owner = n; outs.forEach(p => writeOut(p, bytes));
+  owner = n; sendLocal(n, bytes);
   if (n.ended) { n.ended = false; owner = null; flushNext(); }
 }
 // '고객용만' 켜진 배달앱: 용지 자르기 명령마다 한 장씩 끊어서, [매장용] 장은 버림
@@ -496,6 +539,7 @@ const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s +=
 const unb64 = s => { const bin = atob(s || ""); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; };
 async function finishJob(o) {
   o.timer = null;
+  o.hst = { need: true };                            // 다음 주문지는 다시 맨 위에 표시
   if (o.seg && o.seg.length) { const rest = new Uint8Array(o.seg); o.seg = []; if (rest.length > 8) passSeg(o, rest); else localPrint(o, rest); }
   if (!o.job.length) { if (owner === o) { owner = null; flushNext(); } return; }
   const bytes = new Uint8Array(o.job); o.job = [];
@@ -552,7 +596,7 @@ async function printShared(id, r) {
   }
   try {
     while (Date.now() - lastIn < 2000) await sleep(500);   // 내 배달앱 주문지 나오는 중이면 기다림
-    const bytes = unb64(r.raw);
+    const bytes = withHdr(unb64(r.raw), hdrFor(r.from), { need: true });
     for (const o of kOuts()) await writeOut(o, bytes);
     await updateDoc(doc(db, "receipts", id), { ["printed." + myPos()]: true });
     log(`${String(r.from || "").replace("pos", "")}번 포스 주문지 출력함 (${r.src})`);
@@ -562,7 +606,8 @@ async function reprint(id) {
   const r = recent.find(x => x.id === id); if (!r) return;
   if (!running) { alert("먼저 ▶ 시작을 눌러 주세요."); return; }
   if (!confirm("이 주문지를 이 컴퓨터 프린터로 다시 출력할까요?")) return;
-  for (const o of outs) await writeOut(o, unb64(r.raw));
+  const raw = unb64(r.raw), k = withHdr(raw, hdrFor(r.from), { need: true });
+  for (const o of outs) await writeOut(o, o.own ? raw : k);
   log("다시 출력함");
 }
 let recent = [];
