@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>손님 관리 · 맛있는밥집</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 배달·포장 주문(손님 앱·전화 주문) 손님 목록: 전화번호 기준으로 모아서 실시간으로 몇 번 시켰는지 보여줘요 */
+:root{--red:#c3321c;--ink:#1f1a15;--soft:#6b625a;--line:#e6ddd2;--bg:#f6f1ea;--card:#fff;--ok:#1f6b3a}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+input,button,select{font:inherit}
+.hide{display:none!important}
+.top{background:var(--ink);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.top h1{font:400 22px "Do Hyeon",sans-serif;margin:0;flex:1}
+.top a,.top button{border:0;border-radius:10px;padding:7px 12px;background:#fff;color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
+.live{font-size:13px;color:#9fe0b4}
+.login{max-width:380px;margin:60px auto;padding:0 16px}
+.login input{display:block;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;margin-top:10px}
+.login button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:var(--red);color:#fff;font-weight:700;font-size:17px}
+.err{color:var(--red);font-weight:700;min-height:1.2em}
+main{max-width:1200px;margin:0 auto;padding:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stats small{display:block;color:var(--soft);font-size:13px}
+.stats b{font-size:22px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.bar input{flex:1 1 220px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px}
+.bar select,.bar button{padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+.chips button.on{background:var(--red);border-color:var(--red);color:#fff}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#efe7dc;font-size:13px;color:var(--soft);white-space:nowrap;cursor:pointer}
+td.n{text-align:right;white-space:nowrap}
+tr.c{cursor:pointer}
+tr.c:hover{background:#fff8ef}
+.cnt{display:inline-block;white-space:nowrap;min-width:34px;text-align:center;border-radius:999px;padding:2px 8px;font-weight:700;background:#f1ebe3}
+.cnt.v{background:var(--red);color:#fff}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 6px;margin:1px 2px 1px 0;background:#eef4ff;color:#1f4f9a}
+.tag.new{background:#e3f5e9;color:#14663a}
+.tag.sleep{background:#f3f0ea;color:#7a6a55}
+.sub{color:var(--soft);font-size:13px}
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end;z-index:20}
+.panel>div{width:min(520px,100%);height:100%;overflow-y:auto;background:var(--bg);padding:14px}
+.panel h2{margin:0 0 4px;font:400 26px "Do Hyeon",sans-serif}
+.panel .x{float:right;border:0;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700}
+.ol{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
+.ol .h{display:flex;justify-content:space-between;font-weight:700}
+.ol.cx{opacity:.55}
+.memo{background:#fff8e6;border-radius:8px;padding:6px 8px;margin-top:4px;font-size:14px}
+@media(max-width:700px){.hm{display:none}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login hide">
+  <h1 style="font:400 30px 'Do Hyeon',sans-serif">손님 관리</h1>
+  <p style="color:var(--soft)">직원용 이메일 계정으로 로그인하세요.</p>
+  <input id="email" type="email" placeholder="이메일" autocomplete="username">
+  <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button id="loginBtn">로그인</button>
+  <p class="err" id="loginErr"></p>
+</div>
+<div id="app" class="hide">
+  <div class="top"><h1>손님 관리</h1><span class="live" id="live">● 실시간</span><a href="orders.html">주문 접수 화면</a><button id="csv">엑셀(CSV) 받기</button><button id="logout">로그아웃</button></div>
+  <main>
+    <div class="stats" id="stats"></div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="이름 · 전화번호 · 주소로 찾기">
+      <select id="sort" aria-label="정렬">
+        <option value="cnt">주문 많은 순</option>
+        <option value="last">최근 주문 순</option>
+        <option value="sum">결제 금액 많은 순</option>
+        <option value="first">처음 주문 순</option>
+      </select>
+    </div>
+    <div class="bar chips" id="chips">
+      <button data-f="all" class="on">전체</button>
+      <button data-f="vip">단골 (5번 이상)</button>
+      <button data-f="new">이번 달 첫 주문</button>
+      <button data-f="today">오늘 주문</button>
+      <button data-f="sleep">30일 넘게 안 옴</button>
+      <button data-f="delivery">배달 손님</button>
+      <button data-f="pickup">포장 손님</button>
+    </div>
+    <p class="sub" id="shown"></p>
+    <table>
+      <thead><tr><th data-s="cnt">주문</th><th>손님</th><th class="hm">주소</th><th data-s="sum" class="n">결제 합계</th><th data-s="last">마지막 주문</th><th class="hm">자주 시킨 메뉴</th><th class="hm">도장</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+</div>
+<div class="panel hide" id="panel"><div id="pBody"></div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const won = n => (n || 0).toLocaleString("ko-KR") + "원";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtPhone = p => p && p.length === 11 ? `${p.slice(0,3)}-${p.slice(3,7)}-${p.slice(7)}` : (p || "");
+const ms = t => t?.toMillis ? t.toMillis() : t?.seconds ? t.seconds * 1000 : 0;
+const kd = m => new Date(m + 9 * 3600e3).toISOString();          // 한국 시간 문자열
+const dstr = m => m ? kd(m).slice(5, 10).replace("-", ".") + " " + kd(m).slice(11, 16) : "";
+const PAY = { card: "카드", cash: "현금", transfer: "계좌이체" };
+
+$("loginBtn").onclick = async () => { $("loginErr").textContent = ""; try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); } catch { $("loginErr").textContent = "이메일이나 비밀번호를 확인해 주세요."; } };
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = () => signOut(auth);
+let subs = [];
+onAuthStateChanged(auth, user => {
+  if (user?.isAnonymous) { signOut(auth); return; }
+  $("loginView").classList.toggle("hide", !!user); $("app").classList.toggle("hide", !user);
+  subs.forEach(u => u()); subs = [];
+  if (user) listen();
+});
+
+// ===== 실시간으로 주문·도장 불러오기 =====
+let orders = [], stamps = {};
+function listen() {
+  subs.push(onSnapshot(query(collection(db, "onlineOrders"), orderBy("createdAt", "desc"), limit(5000)), s => {
+    orders = s.docs.map(d => ({ id: d.id, ...d.data() })); $("live").textContent = "● 실시간 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }); build();
+  }, e => { console.error(e); $("live").textContent = "⚠ 불러오지 못했어요"; }));
+  subs.push(onSnapshot(collection(db, "stamps"), s => { stamps = {}; s.docs.forEach(d => stamps[d.id] = d.data().count || 0); build(); }, () => {}));
+}
+
+// ===== 전화번호로 손님 모으기 =====
+let customers = [];
+function build() {
+  const map = new Map();
+  orders.forEach(o => {
+    const ph = String(o.customer?.phone || "").replace(/\D/g, ""); if (!ph) return;
+    let c = map.get(ph);
+    if (!c) { c = { phone: ph, name: "", address: "", orders: [], cnt: 0, cx: 0, sum: 0, first: 0, last: 0, delivery: 0, pickup: 0, phone_: 0, menu: {} }; map.set(ph, c); }
+    c.orders.push(o);
+    const t = ms(o.createdAt) || Date.now();
+    if (o.status === "canceled") { c.cx++; return; }
+    c.cnt++; c.sum += o.total || 0;
+    if (!c.first || t < c.first) c.first = t;
+    if (t > c.last) { c.last = t; if (o.customer?.name) c.name = o.customer.name; }
+    if (!c.name && o.customer?.name) c.name = o.customer.name;
+    if (o.type === "delivery") { c.delivery++; if (o.customer?.address && !c.address) c.address = o.customer.address; } else c.pickup++;
+    if (o.source === "phone") c.phone_++;
+    (o.items || []).forEach(i => c.menu[i.name] = (c.menu[i.name] || 0) + (i.qty || 1));
+  });
+  customers = [...map.values()].filter(c => c.cnt || c.cx).map(c => ({ ...c, fav: Object.entries(c.menu).sort((a, b) => b[1] - a[1]).slice(0, 3), stamp: stamps[c.phone] ?? null }));
+  drawStats(); draw();
+  if (openPh) openPanel(openPh);
+}
+const now = () => Date.now();
+const todayStart = () => { const k = kd(now()); return Date.parse(k.slice(0, 10) + "T00:00:00+09:00"); };
+const monthStart = () => { const k = kd(now()); return Date.parse(k.slice(0, 7) + "-01T00:00:00+09:00"); };
+function drawStats() {
+  const ts = todayStart(), msS = monthStart();
+  const todayC = customers.filter(c => c.last >= ts).length, newM = customers.filter(c => c.first >= msS).length;
+  const re = customers.filter(c => c.cnt >= 2).length, vip = customers.filter(c => c.cnt >= 5).length;
+  $("stats").innerHTML = [
+    ["전체 손님", customers.filter(c => c.cnt).length + "명"], ["오늘 주문한 손님", todayC + "명"], ["이번 달 새 손님", newM + "명"],
+    ["다시 주문한 손님", re + "명"], ["단골 (5번 이상)", vip + "명"], ["재주문율", customers.length ? Math.round(re / Math.max(1, customers.filter(c => c.cnt).length) * 100) + "%" : "-"]
+  ].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("");
+}
+let filt = "all";
+$("chips").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; filt = b.dataset.f; document.querySelectorAll("#chips button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+$("q").addEventListener("input", draw); $("sort").addEventListener("change", draw);
+document.querySelector("thead").addEventListener("click", e => { const th = e.target.closest("[data-s]"); if (th) { $("sort").value = th.dataset.s; draw(); } });
+function visible() {
+  const w = $("q").value.replace(/[\s-]/g, ""), ts = todayStart(), msS = monthStart();
+  let list = customers.filter(c => c.cnt);
+  if (w) list = list.filter(c => (c.name + c.phone + c.address.replace(/\s/g, "")).includes(w));
+  if (filt === "vip") list = list.filter(c => c.cnt >= 5);
+  if (filt === "new") list = list.filter(c => c.first >= msS);
+  if (filt === "today") list = list.filter(c => c.last >= ts);
+  if (filt === "sleep") list = list.filter(c => now() - c.last > 30 * 86400e3);
+  if (filt === "delivery") list = list.filter(c => c.delivery);
+  if (filt === "pickup") list = list.filter(c => c.pickup);
+  const k = $("sort").value;
+  return list.sort((a, b) => k === "first" ? a.first - b.first : (b[k] - a[k]) || (b.last - a.last));
+}
+function draw() {
+  const list = visible(), ts = todayStart(), msS = monthStart();
+  $("shown").textContent = `${list.length}명 보는 중 · 줄을 누르면 주문 기록이 나와요`;
+  $("rows").innerHTML = list.map(c => `<tr class="c" data-ph="${c.phone}">
+    <td><span class="cnt ${c.cnt >= 5 ? "v" : ""}">${c.cnt}번</span>${c.cx ? `<div class="sub">취소 ${c.cx}</div>` : ""}</td>
+    <td><b>${esc(c.name || "(이름 없음)")}</b> ${c.first >= msS ? `<span class="tag new">새 손님</span>` : ""}${now() - c.last > 30 * 86400e3 ? `<span class="tag sleep">오래 안 옴</span>` : ""}<div class="sub">${fmtPhone(c.phone)} · 배달 ${c.delivery} · 포장 ${c.pickup}${c.phone_ ? ` · 전화 ${c.phone_}` : ""}</div></td>
+    <td class="hm sub">${esc(c.address)}</td>
+    <td class="n">${won(c.sum)}<div class="sub">평균 ${won(Math.round(c.sum / Math.max(1, c.cnt)))}</div></td>
+    <td>${c.last >= ts ? "<b>오늘</b> " : ""}${dstr(c.last)}<div class="sub">첫 주문 ${dstr(c.first).slice(0, 5)}</div></td>
+    <td class="hm">${c.fav.map(([n, q]) => `<span class="tag">${esc(n)} ${q}</span>`).join("")}</td>
+    <td class="hm">${c.stamp != null ? c.stamp + "개" : "-"}</td></tr>`).join("") || `<tr><td colspan="7" class="sub">아직 손님이 없어요.</td></tr>`;
+}
+
+// ===== 손님 한 명 자세히 보기 =====
+let openPh = null;
+$("rows").addEventListener("click", e => { const tr = e.target.closest("[data-ph]"); if (tr) openPanel(tr.dataset.ph); });
+$("panel").addEventListener("click", e => { if (e.target === $("panel") || e.target.closest(".x")) { $("panel").classList.add("hide"); openPh = null; } });
+function openPanel(ph) {
+  const c = customers.find(x => x.phone === ph); if (!c) return;
+  openPh = ph; $("panel").classList.remove("hide");
+  $("pBody").innerHTML = `<button class="x">닫기</button><h2>${esc(c.name || "(이름 없음)")}</h2>
+    <div><a href="tel:${c.phone}">${fmtPhone(c.phone)}</a> · ${esc(c.address)}</div>
+    <div class="stats" style="margin-top:10px"><div><small>주문</small><b>${c.cnt}번</b></div><div><small>결제 합계</small><b>${won(c.sum)}</b></div><div><small>도장</small><b>${c.stamp ?? "-"}</b></div></div>
+    <div>${c.fav.map(([n, q]) => `<span class="tag">${esc(n)} ${q}</span>`).join("")}</div>
+    ${c.orders.map(o => `<div class="ol ${o.status === "canceled" ? "cx" : ""}"><div class="h"><span>${esc(o.code || "")} · ${o.type === "delivery" ? "배달" : "포장"}${o.source === "phone" ? " · 전화" : ""}${o.status === "canceled" ? " · 취소" : ""}</span><span>${won(o.total)}</span></div>
+      <div class="sub">${dstr(ms(o.createdAt))} · ${PAY[o.payment?.method] || ""}</div>
+      <div>${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(", ")}</div>${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}</div>`).join("")}`;
+}
+
+// ===== 엑셀(CSV) 받기 =====
+$("csv").onclick = () => {
+  const rows = [["이름", "전화", "주소", "주문 수", "취소", "결제 합계", "배달", "포장", "전화 주문", "첫 주문", "마지막 주문", "도장", "자주 시킨 메뉴"]]
+    .concat(visible().map(c => [c.name, fmtPhone(c.phone), c.address, c.cnt, c.cx, c.sum, c.delivery, c.pickup, c.phone_, kd(c.first).slice(0, 16).replace("T", " "), kd(c.last).slice(0, 16).replace("T", " "), c.stamp ?? "", c.fav.map(([n, q]) => `${n}(${q})`).join(" ")]));
+  const csv = "﻿" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `손님목록_${kd(now()).slice(0, 10)}.csv`; a.click();
+};
+</script>
+</body>
+</html>

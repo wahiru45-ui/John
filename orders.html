@@ -15,6 +15,7 @@ button{touch-action:manipulation;cursor:pointer}
 .top h1{font:400 24px "Do Hyeon",sans-serif;margin:0;flex:1 1 auto}
 .top button{border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:#fff;color:var(--ink);min-height:40px}
 .top button.on{background:var(--ok);color:#fff}
+.top #custBtn{border-radius:10px;padding:9px 14px;font-weight:700;background:#fff;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
 .top #callBtn{border-radius:10px;padding:9px 14px;font-weight:700;background:#ffe08a;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
 .ptg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #eee;font-size:14px}
 .ptg b{margin-right:2px}
@@ -153,7 +154,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 #app:not(.hide){display:flex;flex-direction:column;height:100vh;overflow:hidden}
 .top{position:static;padding:6px 12px;gap:6px}
 .top h1{font-size:21px}
-.top button,.top #callBtn{padding:6px 10px;min-height:34px;font-size:14px}
+.top button,.top #callBtn,.top #custBtn{padding:6px 10px;min-height:34px;font-size:14px}
 .ptg{padding:4px 8px;gap:4px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
 .ptg>b{font-size:13px;flex:none}
 .ptg .ptpos{flex:none;flex-wrap:nowrap;padding:2px 4px;gap:3px}
@@ -226,6 +227,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <h1>배달·포장 주문</h1>
     <span class="state" id="statePill">확인 중</span>
     <a id="callBtn" href="call.html" target="_blank">전화 주문 입력</a>
+    <a id="custBtn" href="customers.html" target="_blank">손님 관리</a>
     <button id="setBtn">⚙ 영업시간·할인</button>
     <button id="muteBtn" class="hide">🔕 알림 멈추기</button>
     <button id="printBtn">자동 인쇄 켜짐</button>
