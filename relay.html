@@ -693,7 +693,7 @@ function processJobs() {
       if (j.targets) {
         if ((j.doneBy || {})[me]) return;
         const ts = j.targets;
-        mine = ts.includes(me) ? kOuts() : kOuts().filter(o => ts.includes(me + ":" + o.name));
+        mine = ts.includes(me) ? kOuts() : outs.filter(o => ts.includes(me + ":" + o.name));   // 이름으로 콕 집어 고른 프린터는 "배달앱 주문지만" 설정이어도 출력
       } else {
         if (j.done || j.target !== me) return;
         mine = kOuts();

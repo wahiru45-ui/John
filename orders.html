@@ -1491,7 +1491,7 @@ function orderBytes(o) {
   if (o.type === "delivery" && c.address) { size(0x01); bold(1); wrap(c.address, cols).forEach(text); bold(0); size(0); }
   if (o.memo) { line("="); bold(1); wrap("요청: " + o.memo, cols).forEach(text); bold(0); line("="); }
   align(1); text("감사합니다"); align(0);
-  raw(0x0A, 0x0A, 0x0A, 0x0A); raw(0x1D, 0x56, 0x42, 0x00);
+  raw(0x0A, 0x0A, 0x0A, 0x0A, 0x0A); raw(0x1D, 0x56, 0x01);   // 용지 자르기 (예전 주방 프린터도 되는 기본 자르기 명령)
   return new Uint8Array(B);
 }
 const toB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
