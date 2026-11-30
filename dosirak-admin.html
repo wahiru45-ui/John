@@ -60,7 +60,8 @@
   .ed label { display: block; font-size: 13px; color: #777; margin: 8px 0 4px; }
   .ed input { width: 100%; padding: 9px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; font-family: inherit; }
   .edday { border-top: 1px dashed #e6d48f; margin-top: 10px; padding-top: 8px; }
-  .edhead { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+  .edhead { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; font-weight: 700; }
+  .edhead > span { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
   .edhead button { padding: 5px 10px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c33; font-size: 13px; }
   .edm { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 14px; }
   .edm .q { display: flex; align-items: center; gap: 8px; }
@@ -103,6 +104,9 @@
   .dong span { font-weight: 400; color: #b0583a; margin-left: 4px; }
   .mealsum { display: flex; gap: 6px; margin: 6px 0 2px; flex-wrap: wrap; font-size: 14px; }
   .ed select.msel { width: auto; padding: 4px 6px; font-size: 13px; margin-left: 6px; }
+  .ed input.dsel { width: auto; padding: 4px 6px; font-size: 14px; font-weight: 700; margin: 0; }
+  .edhead button.tday { border-color: #9bc29b; color: #2a7a2a; margin-left: 6px; }
+  .edhead .dw { font-size: 13px; color: #666; margin-left: 4px; }
   .empty { text-align: center; color: #999; padding: 40px; }
   .prbox { padding: 12px 14px; }
   .prrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
@@ -1096,7 +1100,7 @@ function editView() {
     <label>요청사항</label><input data-f="memo" value="${esc(d.memo)}">
     ${days.map(o => `
       <div class="edday">
-        <div class="edhead"><span>${label(o.date)}<select class="msel" data-mealday="${o.uid}">${MEALS.map(m => `<option ${(o.meal || "점심") === m ? "selected" : ""}>${m}</option>`).join("")}</select></span><button data-rmday="${o.uid}">이 식사 빼기</button></div>
+        <div class="edhead"><span><input type="date" class="dsel" data-dateday="${o.uid}" value="${o.date}"><span class="dw">(${WD[new Date(o.date + "T00:00").getDay()]})</span><button type="button" class="tday" data-tday="${o.uid}">오늘</button><select class="msel" data-mealday="${o.uid}">${MEALS.map(m => `<option ${(o.meal || "점심") === m ? "selected" : ""}>${m}</option>`).join("")}</select></span><button data-rmday="${o.uid}">이 식사 빼기</button></div>
         ${MENUS.map(m => `
           <div class="edm"><span>${m.name}</span>
             <div class="q"><button data-dd="${o.uid}" data-mn="${m.name}" data-v="-1">−</button>
@@ -1183,6 +1187,15 @@ async function saveEdit() {
 }
 
 document.addEventListener("change", e => {
+  if (e.target.dataset && e.target.dataset.dateday && draft) {
+    const o = draft.orders.find(x => x.uid === e.target.dataset.dateday);
+    const v = e.target.value;
+    if (!o || !v) { render(); return; }
+    if (draft.orders.some(x => x !== o && x.date === v && x.meal === o.meal)) {
+      alert(`${label(v)} ${o.meal}은 이미 있어요. 식사(아침·점심·저녁)를 바꾸거나 그 칸에서 개수를 바꿔 주세요.`); render(); return;
+    }
+    o.date = v; render(); return;
+  }
   if (e.target.dataset && e.target.dataset.mealday && draft) {
     const o = draft.orders.find(x => x.uid === e.target.dataset.mealday);
     if (!o) return;
@@ -1282,6 +1295,13 @@ document.addEventListener("click", async e => {
     const o = draft.orders.find(x => x.uid === t.dataset.dd);
     o.q[t.dataset.mn] = Math.max(0, (o.q[t.dataset.mn] || 0) + Number(t.dataset.v));
     render();
+  }
+  if (t.dataset.tday) {
+    const o = draft.orders.find(x => x.uid === t.dataset.tday); if (!o) return;
+    const v = ymd(new Date());
+    const free = MEALS.filter(m => !draft.orders.some(x => x !== o && x.date === v && x.meal === m));
+    if (!free.length) { alert("오늘은 아침·점심·저녁이 다 있어요."); return; }
+    o.date = v; if (!free.includes(o.meal)) o.meal = free[0]; render(); return;
   }
   if (t.dataset.rmday) { draft.orders = draft.orders.filter(x => x.uid !== t.dataset.rmday); render(); }
   if (t.dataset.addday) {
