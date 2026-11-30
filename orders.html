@@ -25,6 +25,13 @@ button{touch-action:manipulation;cursor:pointer}
 .ptg .ptw{display:inline-flex;gap:2px}
 .ptg .ptw button[data-pt]{border-radius:999px 0 0 999px}
 .ptg button.pz{border-radius:0 999px 999px 0;padding:7px 9px;font-weight:700}
+.ptg .ptpos{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;background:#f4f4f4;border-radius:12px;padding:4px 6px}
+.ptg .ph{font-weight:700;font-size:13px;margin:0 2px}
+.ptg .ph i{font-style:normal;font-weight:400;color:#c3321c}
+.ptg .ph i.on{color:#2e7d4f}
+.ptg button.sel{background:#fff;color:#333;border:1.5px solid #ccc}
+.ptg button.sel.on{background:#e6f4ec;border-color:#2e7d4f;color:#14532d}
+.ptg button.sel .ck{display:inline-block;width:14px;font-weight:900;color:#2e7d4f}
 .ptg button.pz.on{background:#fff4d6;border-color:#e6a700;color:#8a6200}
 .ptg button.pz.run{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
 .ptg small{color:#888;width:100%}
@@ -1402,7 +1409,10 @@ function receiptHTML(o) {
 }
 
 // ===== 포스 프린터로 출력 (주방 주문지 공유 relay.html 경유) =====
-const PT_LIST = [["pos1", "1번 포스"], ["pos2", "2번 포스"], ["pos3:주방1", "3번 주방1"], ["pos3:주방2", "3번 주방2"]];
+// 출력할 수 있는 곳: 1·2번은 포스 통째로, 3번은 중계기가 알려준 프린터 이름별로 (주방 주문지 공유 화면과 같은 구성)
+const posPrinters = n => n === 3 ? ((RLY.pos3 && RLY.pos3.names && RLY.pos3.names.length) ? RLY.pos3.names : ["주방1", "주방2"]) : [null];
+const ptLabel = k => { const [p, nm] = k.split(":"); return nm ? `${p.replace("pos", "")}번 ${nm}` : `${p.replace("pos", "")}번 포스`; };
+const PT_ALL = () => [1, 2, 3].flatMap(n => posPrinters(n).map(nm => nm ? `pos${n}:${nm}` : `pos${n}`));
 let PT = [];            // 고른 출력 대상 (가게 전체 공유: settings/orderPrint)
 const RLY = {};         // 포스별 중계기 상태
 let CTRL = {};          // 일시중지 (주방 주문지 공유 페이지와 같은 설정: settings/relay-control)
@@ -1411,9 +1421,12 @@ const isPaused = k => !!(CTRL[ctrlKey(k)] || CTRL[posOf(k)]);
 const posOf = t => t.split(":")[0];
 const rlyOn = pos => { const r = RLY[pos]; return !!(r && r.running && Date.now() - (r.at || 0) < 90000); };
 function drawPT() {
-  $("ptg").innerHTML = `<b>🖨 출력할 곳</b>` + PT_LIST.map(([k, n]) =>
-    `<span class="ptw"><button data-pt="${k}" class="${PT.includes(k) ? "on" : ""}"><span class="dot ${rlyOn(posOf(k)) ? (isPaused(k) ? "y" : "g") : ""}"></span>${n}</button><button data-pz="${k}" class="pz ${isPaused(k) ? "on" : "run"}">${isPaused(k) ? "⏸ 일시중지" : "▶ 출력 중"}</button></span>`).join("")
-    + `<small>${PT.length ? "켜진 곳으로 바로 출력돼요 · 점: 초록 켜짐 / 노랑 일시중지 / 빨강 꺼짐 · 오른쪽 ▶ 출력 중/⏸ 일시중지는 그 프린터 전체(배달앱 포함)" : "아무 곳도 안 고르면 이 기기의 인쇄 창으로 출력해요"}</small>`;
+  const pill = k => { const nm = k.includes(":") ? k.split(":")[1] : ptLabel(k), sel = PT.includes(k);
+    return `<span class="ptw"><button data-pt="${k}" class="sel ${sel ? "on" : ""}" title="눌러서 주문서 받기 켜기/끄기"><span class="ck">${sel ? "✓" : ""}</span><span class="dot ${rlyOn(posOf(k)) ? (isPaused(k) ? "y" : "g") : ""}"></span>${esc(nm)}</button><button data-pz="${k}" class="pz ${isPaused(k) ? "on" : "run"}">${isPaused(k) ? "⏸ 일시중지" : "▶ 출력 중"}</button></span>`; };
+  const stale = PT.filter(k => !PT_ALL().includes(k));
+  $("ptg").innerHTML = `<b>🖨 주문서 출력</b>` + [1, 2, 3].map(n => `<span class="ptpos"><span class="ph">${n}번 포스 <i class="${rlyOn("pos" + n) ? "on" : ""}">${rlyOn("pos" + n) ? "켜짐" : "꺼짐"}</i></span>${posPrinters(n).map(nm => pill(nm ? `pos${n}:${nm}` : `pos${n}`)).join("")}</span>`).join("")
+    + (stale.length ? `<span class="ptpos"><span class="ph">없는 프린터</span>${stale.map(k => `<span class="ptw"><button data-pt="${k}" class="sel on" title="눌러서 빼기"><span class="ck">✕</span>${esc(ptLabel(k))}</button></span>`).join("")}</span>` : "")
+    + `<small>${PT.length ? "✓ 표시한 프린터로 주문서가 나가요 (이름을 눌러 켜고 끄기) · 점: 초록 켜짐 / 노랑 일시중지 / 빨강 꺼짐 · 오른쪽 ▶ 출력 중/⏸ 일시중지는 그 프린터 전체(배달앱 포함)" : "프린터 이름을 눌러 ✓ 표시하면 그 프린터로 주문서가 나가요. 아무것도 안 고르면 이 기기의 인쇄 창으로 출력해요"}</small>`;
 }
 function watchPT() {
   onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; drawPT(); }, () => {});
@@ -1424,7 +1437,7 @@ function watchPT() {
 $("ptg").addEventListener("click", async e => {
   const z = e.target.closest("[data-pz]");
   if (z) {
-    const k = ctrlKey(z.dataset.pz), name = PT_LIST.find(x => x[0] === z.dataset.pz)[1], ps = isPaused(z.dataset.pz);
+    const k = ctrlKey(z.dataset.pz), name = ptLabel(z.dataset.pz), ps = isPaused(z.dataset.pz);
     if (!ps && !confirm(`${name} 프린터를 일시중지할까요?\n(배달앱 주문지를 포함해 그 프린터에서 아무것도 안 나와요. 다시 누르면 풀려요)`)) return;
     const upd = { [k]: !ps }; if (ps && posOf(k) !== k) upd[posOf(k)] = false;
     try { await setDoc(doc(db, "settings", "relay-control"), upd, { merge: true }); } catch (err) { alert("저장 실패: " + err.message); }
@@ -1486,7 +1499,7 @@ async function printToPos(o) {
   // 중계기가 켜져 있고 일시중지가 아닌 프린터만 (일시중지면 중계기가 그냥 건너뛰어서 아무것도 안 나와요)
   const live = PT.filter(k => rlyOn(posOf(k)) && !isPaused(k));
   if (!live.length) return false;
-  const name = live.map(k => (PT_LIST.find(x => x[0] === k) || [k, k])[1]).join(", ");
+  const name = live.map(ptLabel).join(", ");
   try {
     const ref = await addDoc(collection(db, "printJobs"), { targets: live, data: toB64(orderBytes(o)), what: `주문 ${o.code || ""}`, at: Date.now(), doneBy: {} });
     printNote(`🖨 ${name}(으)로 보냈어요 · 주문 ${o.code || ""}`);
