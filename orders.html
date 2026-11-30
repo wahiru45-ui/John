@@ -1672,13 +1672,26 @@ setInterval(() => {
   payTimeouts();
   document.querySelectorAll("[data-pwt]").forEach(el => { const o = orders.find(x => x.id === el.dataset.pwt); if (o) el.textContent = leftText(o); });
 }, 1000);
-function koVoice() { try { return speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)); } catch { return null; } }
+// 한국어 여자 목소리를 먼저 골라요 (크롬 'Google 한국의', 윈도우 'Heami', 맥 'Yuna' 등)
+function koVoice() {
+  try {
+    const ko = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang));
+    return ko.find(v => /google/i.test(v.name)) || ko.find(v => /heami|sunhi|yuna|female|여/i.test(v.name)) || ko[0] || null;
+  } catch { return null; }
+}
+// 직접 만든 알림 소리 파일(sounds/order.mp3)이 있으면 그걸 틀어요 (브루 등으로 만든 목소리)
+let orderMp3 = null;
+fetch("sounds/order.mp3", { method: "HEAD", cache: "no-store" }).then(r => { if (r.ok) { orderMp3 = new Audio("sounds/order.mp3"); orderMp3.preload = "auto"; } }).catch(() => {});
+function sayOrder(n) {
+  if (orderMp3) { try { orderMp3.currentTime = 0; orderMp3.play().catch(() => speak("맛있는 밥집 주문")); return; } catch {} }
+  speak(n > 1 ? `맛있는 밥집 주문, ${n}건` : "맛있는 밥집 주문");
+}
 function speak(text) {
   try {
     if (!("speechSynthesis" in window)) return false;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "ko-KR"; u.rate = 1; u.pitch = 1.05; u.volume = 1;
+    u.lang = "ko-KR"; u.rate = 0.95; u.pitch = 1.15; u.volume = 1;
     const v = koVoice(); if (v) u.voice = v;
     speechSynthesis.speak(u); return true;
   } catch { return false; }
@@ -1689,7 +1702,7 @@ function dingdong() {
 }
 function ringOnce() {
   const n = pendingRing().length, pn = payRing().length; if (!n && !pn) return stopRing();
-  if (soundOn) { dingdong(); setTimeout(() => speak(n ? (n > 1 ? `주문 ${n}건 왔어요` : "주문 왔어요") : "입금 확인해 주세요"), 700); }
+  if (soundOn) { dingdong(); setTimeout(() => n ? sayOrder(n) : speak("입금 확인해 주세요"), 700); }
   try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
   document.title = document.title.startsWith("🔔") ? "배달·포장 주문 접수" : `🔔 새 주문 ${n}건!`;
 }
