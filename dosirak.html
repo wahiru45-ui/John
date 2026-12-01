@@ -299,6 +299,25 @@ function pickDate(d, m) {
   activeMeal = m && ok.includes(m) ? m : (ok.find(x => slotCount(slot(d, x))) || (ok.includes("점심") ? "점심" : ok[0]) || "점심");
 }
 
+// ===== 내 적립금 (가게에서 넣어 줌) =====
+let myPt = null, myPtId = "";
+function watchMyPoint() {
+  const id = String(me.phone || "").replace(/[^0-9]/g, "");
+  if (id.length < 8 || id === myPtId) return;
+  myPtId = id;
+  onSnapshot(doc(db, "dosirakPoints", id), snap => { myPt = snap.exists() ? snap.data() : null; renderMine(); }, () => {});
+}
+function pointHtml() {
+  if (!myPt || !(myPt.balance > 0 || (myPt.log || []).length)) return "";
+  const L = (myPt.log || []).slice().sort((a, b) => b.at - a.at).slice(0, 5);
+  const f = ms => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  return `<div class="mystat" style="background:#fff3e0;border-color:#f0b860">
+      <div class="st-row"><span class="st-t" style="margin:0">💰 내 적립금</span><b style="font-size:18px;color:#b86b00">${won(myPt.balance || 0)}</b></div>
+      ${L.length ? `<div class="st-menu">${L.map(x => `${f(x.at)} ${x.amt > 0 ? "+" : "−"}${won(Math.abs(x.amt))}${x.memo ? " " + escH(x.memo) : ""}`).join("<br>")}</div>` : ""}
+      <div class="st-menu">결제할 때 가게에 말씀하시면 적립금만큼 빼 드려요</div>
+    </div>`;
+}
+
 const STAT_FROM = "2026-12-01";   // '드신 도시락' 합계 시작일
 function renderMine() {
   const rows = [];
@@ -314,8 +333,9 @@ function renderMine() {
     if (o.delivered || (o.date < today && d.status !== "종료")) eaten.push(o);
   }));
   const box = document.getElementById("myBox");
-  box.style.display = rows.length || eaten.length ? "block" : "none";
-  if (!rows.length && !eaten.length) return;
+  const ptHtml = pointHtml();
+  box.style.display = rows.length || eaten.length || ptHtml ? "block" : "none";
+  if (!rows.length && !eaten.length && !ptHtml) return;
   rows.sort((a, b) => orderSort(a.o, b.o));
   const qtyOf = o => (o.items || []).reduce((a, i) => a + (i.qty || 0), 0);
   const month = today.slice(0, 7);
@@ -341,7 +361,7 @@ function renderMine() {
             : (o.date >= today && !o.delivered ? `<div class="mi" style="font-size:12px;color:#999">마감·지난 주문은 가게로 연락해 주세요</div>` : "")}
     </div>`;
   };
-  document.getElementById("myList").innerHTML = statHtml +
+  document.getElementById("myList").innerHTML = ptHtml + statHtml +
     (up.map(card).join("") || `<p class="sub">앞으로 받을 도시락이 없어요</p>`) +
     (up.length ? `<div class="mysum"><span>앞으로 ${up.length}건</span><span>${won(up.reduce((a, r) => a + r.o.amount, 0))}</span></div>` : "") +
     (past.length ? `<details class="mypast"><summary>지난 내역 ${past.length}개 보기</summary>${past.map(card).join("")}</details>` : "");
@@ -677,6 +697,7 @@ document.getElementById("submit").addEventListener("click", async () => {
     me = { ...me, phone: v("phone"), ...info, addrMain: v("addrMain"), addrDetail: v("addrDetail"),
            booked: [...new Set([...me.booked, ...pickedSlots().map(slotDate)])].filter(d => d >= ymd(new Date())) };
     try { localStorage.setItem(LS, JSON.stringify(me)); } catch {}
+    watchMyPoint();
     document.getElementById("form").style.display = "none";
     document.getElementById("bar").style.display = "none";
     document.getElementById("doneMsg").textContent = NEW === "진행중" ? "주문이 바로 확인됐어요. 감사합니다!" : "가게에서 확인 후 연락드릴게요.";
@@ -700,6 +721,7 @@ function showDebug() {
   b.textContent = `[점검]\n이름: ${me.name || "-"} / 전화: ${me.phone || "-"}\n저장된 신청번호: ${me.subs.length}개\n` + (dbg.join("\n") || "(불러온 것 없음)");
 }
 if (me.subs.length) loadMine().then(showDebug); else showDebug();
+watchMyPoint();
 </script>
 <script src="biz.js?v=3"></script>
 </body>
