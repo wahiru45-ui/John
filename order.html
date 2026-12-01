@@ -138,6 +138,8 @@ li.in{background:var(--pick)}
 .rq input{position:absolute;opacity:0;pointer-events:none}
 .rq span{display:inline-block;padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;font-size:13.5px;background:#fff;line-height:1.2}
 .rq input:checked+span{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.opt2{display:flex;align-items:center;gap:10px;margin:4px 0}
+.opt2>b{flex:none;width:68px;font-size:14px}
 .rq.off{opacity:.35;pointer-events:none}
 .rq.off span{text-decoration:line-through}
 .rq input{width:20px;height:20px;accent-color:var(--red);margin:0;flex:none}
@@ -344,8 +346,11 @@ li.in{background:var(--pick)}
       <div class="rqs"><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 벨 눌러 주세요" checked><span>문 앞 + 벨</span></label><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 노크해 주세요"><span>문 앞 + 노크</span></label><label class="rq"><input type="radio" name="rider" value="벨·노크 없이 문 앞에만 두고 가 주세요"><span>문 앞에만 (벨·노크 X)</span></label><label class="rq"><input type="radio" name="rider" value="직접 받을게요"><span>직접 받을게요</span></label><label class="rq"><input type="radio" name="rider" value="도착하면 전화 주세요"><span>도착하면 전화</span></label><label class="rq"><input type="radio" name="rider" value="직접 입력"><span>직접 입력</span></label></div>
       <label class="field hide" id="riderTxtF" style="margin-top:8px"><input id="riderTxt" maxlength="80" placeholder="예: 공동현관 비밀번호 #1234, 경비실에 맡겨 주세요"></label>
     </div>
-    <div class="box"><h4>가게 요청사항</h4>
-      <label class="field" style="margin-top:0"><textarea id="memo" placeholder="예: 덜 맵게, 수저 빼주세요, 밥 많이 주세요"></textarea></label>
+    <div class="box"><h4 style="margin-bottom:8px">가게 요청사항</h4>
+      <div class="opt2"><b>수저·포크</b><div class="rqs"><label class="rq"><input type="radio" name="spoon" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="spoon" value="no"><span>필요 없어요</span></label></div></div>
+      <div class="opt2"><b>기본 반찬</b><div class="rqs"><label class="rq"><input type="radio" name="sides" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="sides" value="no"><span>필요 없어요</span></label></div></div>
+      <label class="field" style="margin-top:8px"><textarea id="memo" placeholder="예: 덜 맵게, 밥 많이 주세요"></textarea></label>
+      <p style="margin:4px 2px 0;font-size:12px;color:var(--soft)">적은 내용은 다음 주문 때도 그대로 남아 있어요. 바꾸려면 고쳐 쓰면 돼요.</p>
     </div>
     <p class="err" id="err"></p>
     <button class="big" id="submit">주문하기</button>
@@ -1882,6 +1887,9 @@ function loadInfo() {
   $("depositor").value = s.depositor || ""; $("rcNo").value = s.rcNo || "";
   if (s.how) setRadio("how", s.how);
   if (s.rider) setRadio("rider", s.rider);
+  if (s.spoon) setRadio("spoon", s.spoon);
+  if (s.sides) setRadio("sides", s.sides);
+  if (s.memo) $("memo").value = s.memo;
   if (s.riderTxt) $("riderTxt").value = s.riderTxt;
   if (s.pay) setRadio("pay", s.pay);
   if (s.rc) setRadio("rc", s.rc);
@@ -1893,7 +1901,7 @@ function saveInfo() {
   try {
     if (!$("keepInfo").checked) { localStorage.setItem(KEY, JSON.stringify({ keep: false })); return; }
     localStorage.setItem(KEY, JSON.stringify({ name: $("cName").value.trim(), phone: digits($("cPhone").value), address: $("cAddr").value.trim(), address2: $("cAddr2").value.trim(),
-      depositor: $("depositor").value.trim(), rcNo: digits($("rcNo").value), how: val("how"), pay: val("pay"), rc: val("rc"), rcType: val("rcType"), rider: val("rider"), riderTxt: $("riderTxt").value.trim() }));
+      depositor: $("depositor").value.trim(), rcNo: digits($("rcNo").value), how: val("how"), pay: val("pay"), rc: val("rc"), rcType: val("rcType"), rider: val("rider"), riderTxt: $("riderTxt").value.trim(), spoon: val("spoon"), sides: val("sides"), memo: $("memo").value.trim().slice(0, 300) }));
   } catch {}
 }
 const fmtPhone = p => p.length === 11 ? `${p.slice(0, 3)}-${p.slice(3, 7)}-${p.slice(7)}` : p.length === 10 ? `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}` : p;
@@ -1914,6 +1922,7 @@ let saveT;
 ["cName", "cPhone", "cAddr", "cAddr2", "depositor", "rcNo"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(saveT); saveT = setTimeout(saveInfo, 300); $("svDone").classList.toggle("hide", !infoOK()); }));
 $("keepInfo").addEventListener("change", saveInfo);
 $("riderTxt").addEventListener("change", saveInfo);
+$("memo").addEventListener("change", saveInfo);
 $("svEdit").onclick = () => { editing = true; showInfo(); $("cName").focus(); };
 $("svDone").onclick = () => { if (!infoOK()) return; saveInfo(); editing = false; showInfo(); toast($("keepInfo").checked ? "내 정보가 저장됐어요" : "이번 주문에만 사용해요"); };
 $("svClear").onclick = () => {
@@ -1944,6 +1953,7 @@ $("submit").onclick = async () => {
     ...(val("how") === "delivery" && G.status === "ok" ? { distKm: G.km, ...(G.lat ? { geo: { lat: G.lat, lng: G.lng } } : {}) } : {}),
     ...(val("how") === "delivery" && G.status === "fail" ? { tipCheck: true } : {}),
     memo: $("memo").value.trim().slice(0, 300),
+    spoon: val("spoon") === "yes", sides: val("sides") === "yes",
     ...(val("how") === "delivery" ? { riderReq: (val("rider") === "직접 입력" ? $("riderTxt").value.trim() : val("rider")).slice(0, 100) } : {}),
     status: "new",
     code: "",
@@ -2086,7 +2096,7 @@ document.addEventListener("click", async e => {
 });
 function showDone(id, order) {
   const ids = [...cart.keys()];
-  swapLayer("checkout", "done"); cart.clear(); ids.forEach(updateRow); updateBar(); $("memo").value = "";
+  swapLayer("checkout", "done"); cart.clear(); ids.forEach(updateRow); updateBar();
   $("doneCode").textContent = order.code;
   $("doneStatus").textContent = TRACK.new; $("doneStatus").classList.remove("ok");
   $("doneInfo").textContent = `${order.type === "delivery" ? "배달" : "포장"} · 결제 금액 ${won(order.total)}${order.discount || order.stampDiscount ? ` (${won((order.discount || 0) + (order.stampDiscount || 0))} 할인${order.stampDiscount ? " · 스탬프 포함" : ""})` : ""}${order.baseFee ? ` · 기본 배달비 ${won(order.baseFee)}` : ""}${order.deliveryTip ? ` · 배달팁 ${won(order.deliveryTip)}` : ""}${order.tipCheck ? " · 배달팁은 가게에서 안내" : ""} · ${PAYNAME[order.payment.method]}${order.payment.receipt ? " · 현금영수증 신청" : ""}`;

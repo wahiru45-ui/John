@@ -1460,7 +1460,7 @@ function receiptHTML(o) {
     ${c.name ? `<div>이름: ${esc(c.name)}</div>` : ""}
     ${c.phone ? `<div class="big">${esc(fmtPhone(c.phone))}</div>` : ""}
     ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}
-    ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}<hr>
+    ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}${o.spoon != null ? `<div class="memo">수저 ${o.spoon ? "O" : "X"} · 반찬 ${o.sides ? "O" : "X"}</div>` : ""}<hr>
     <table>${(o.items || []).map(i => `<tr><td>${esc(i.name)}</td><td class="r big">×${i.qty}</td></tr>`).join("")}</table><hr>
     <table>
       ${o.subtotal != null ? `<tr><td>상품 금액</td><td class="r">${won(o.subtotal)}</td></tr>` : ""}
@@ -1550,6 +1550,7 @@ function orderBytes(o) {
   if (c.phone) { size(0x11); bold(1); text(fmtPhone(c.phone)); bold(0); size(0); }
   if (o.type === "delivery" && c.address) { size(0x01); bold(1); wrap(c.address, cols).forEach(text); bold(0); size(0); }
   if (o.memo || o.riderReq) { line("="); bold(1); if (o.memo) wrap("요청: " + o.memo, cols).forEach(text); bold(0); if (o.riderReq) wrap("기사님: " + o.riderReq, cols).forEach(text); line("="); } else line("-");
+  if (o.spoon != null) { size(0x11); bold(1); text(`수저 ${o.spoon ? "O" : "X"}  반찬 ${o.sides ? "O" : "X"}`); bold(0); size(0); line("-"); }
   size(0x01); (o.items || []).forEach(i => text(lr(i.name, "x" + i.qty))); size(0); line("-");
   if (o.subtotal != null) text(lr("상품 금액", won(o.subtotal)));
   if (o.discount) text(lr("할인", "-" + won(o.discount)));
@@ -1894,7 +1895,7 @@ function card(o) {
       <div class="line ph"><span>전화</span><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></div>
       ${o.type === "delivery" ? `<div class="line"><span>주소</span><b style="text-align:right">${esc(c.address)}</b></div>` : ""}` : ""}
     <div class="pay">${payText(o)}</div>
-    ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}
+    ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}${o.spoon != null ? `<div class="memo">수저 ${o.spoon ? "O" : "X"} · 반찬 ${o.sides ? "O" : "X"}</div>` : ""}
     <div class="acts">
       ${act ? `<button class="go" data-id="${o.id}" data-to="${act[0]}">${act[1]}</button>` : ""}
       ${["out", "ready"].includes(o.status) && c.phone ? `<a class="sms" href="sms:${esc(c.phone)}?body=${encodeURIComponent(`[맛있는밥집] 주문번호 ${o.code} ${o.status === "out" ? "음식이 배달 출발했어요. 맛있게 드세요!" : "포장이 준비됐어요. 가게로 와주세요."}`)}">📩 문자</a>` : ""}
