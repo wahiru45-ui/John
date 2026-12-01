@@ -187,6 +187,8 @@ li.in{background:var(--pick)}
 .acard p{margin:0 0 12px;color:var(--soft);font-size:15px}
 .empty{text-align:center;color:var(--soft);padding:30px 0;display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+.soon{margin-top:10px;padding:11px 14px;border:1.5px dashed #d8cfc4;border-radius:14px;background:#f6f3ef;color:#9a8f84;font-size:14px;text-align:center;cursor:not-allowed;user-select:none}
+.soon b{color:#8a7f74}.soon span{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;background:#e9e2da;font-size:12px;font-weight:700;color:#7a6f64}
 </style>
 </head>
 <body>
@@ -270,6 +272,7 @@ li.in{background:var(--pick)}
         <label><input type="radio" name="pay" value="cash"><span>만나서<br>현금</span></label>
         <label><input type="radio" name="pay" value="transfer"><span>계좌이체<br><small style="font-weight:600;font-size:12px">미리 보내기</small></span></label>
       </div>
+      <div class="soon" aria-disabled="true">💳 <b>앱에서 바로 결제</b> (카드·간편결제) <span>12월 중순 오픈 예정</span></div>
       <p class="hint" id="payHint"></p>
       <div id="bankBox" class="bank hide">
         <div>농협 · 예금주 민형준(더 맛있는 밥집)</div>
