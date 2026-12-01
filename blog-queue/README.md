@@ -21,3 +21,4 @@
 | posted/2026-12-01_0{1..6}_안개.jpg (6장, 번호판·행인 흐림) | 안개 낀 아침 (아파트 단지, 주차장, 쌍촌동 출근길, 가게 앞 주차금지 콘) | 올림 (사장님의 하루 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgZexagEngy/ · X https://x.com/delicioushouses/status/2127672578139660639 · 유튜브 https://youtube.com/shorts/bMxTn_Nof4A | 티스토리 올림 (12/1) https://delicioushouses.tistory.com/12 |
 | shorts/fog-drive/안개_배달_쇼츠.mp4 (영상, 번호판 흐림·무료 음악) | 안개 낀 쌍촌동을 배달 도시락 싣고 달립니다 | 올림 (인스타 묶음 8번째·쇼츠에 포함) | 티스토리 /12 에 쇼츠 링크 |
 | posted/2026-12-01_자동화3편_*.png·jpg (썸네일·예시 화면·사고 기록, 본문 posts/2026-12-01_자동화3편.html) | AI 가게 자동화 3편: 배민 주문지 주방 프린터 3대 공유 + 점심 직전 사고 | 올림 (X·인스타·유튜브) | 티스토리 올림 (12/1) https://delicioushouses.tistory.com/10 |
+| 2026-12-01_가게밤_번호판가림.jpg (번호판·차 안·손님 흐림) | 오늘 밤 가게 앞 (NEW MENU 고등어구이·삼치구이 백반, 불 켜진 가게) | 대기 (다음 묶음) | 대기 |
