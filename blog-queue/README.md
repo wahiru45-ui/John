@@ -23,7 +23,7 @@
 | posted/2026-12-01_자동화3편_*.png·jpg (썸네일·예시 화면·사고 기록, 본문 posts/2026-12-01_자동화3편.html) | AI 가게 자동화 3편: 배민 주문지 주방 프린터 3대 공유 + 점심 직전 사고 | 올림 (X·인스타·유튜브) | 티스토리 올림 (12/1) https://delicioushouses.tistory.com/10 |
 | 2026-12-01_가게밤_번호판가림.jpg (번호판·차 안·손님 흐림) | 오늘 밤 가게 앞 (NEW MENU 고등어구이·삼치구이 백반, 불 켜진 가게) | 올림 (12/1 밤 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgZ4KPsEj_r/ · X https://x.com/delicioushouses/status/2127727516278542632 · 유튜브 https://youtube.com/shorts/AGq_GLuzhOU | 대기 (블로그는 내일) |
 | 2026-12-01_조용한홀.jpg (냉장고 스티커 전화번호 흐림) | 홀 손님이 나가고 조용한 가게 (메뉴판: 고등어·삼치·갈치구이 백반 13,000원, 소고기불백 8,000원 등) | 올림 (12/1 밤 묶음, 위와 같음) | 대기 (블로그는 내일) |
-| 2026-12-02_01_새벽6시18분.jpg | 새벽 6:18 기상 (12월 2일 수요일 잠금화면) — 사장님의 하루 시작 | 대기 (오늘 묶음) | 대기 |
-| 2026-12-02_02_새벽출근길.jpg (번호판·행인·동 표지 흐림) | 새벽 6:19 아직 깜깜한 아파트 단지, 출근 출발 | 대기 (오늘 묶음) | 대기 |
-| 2026-12-02_03_새벽도로.jpg | 새벽 6:45 텅 빈 도로, 빨간 신호 | 대기 (오늘 묶음) | 대기 |
-| shorts/dawn/2026-12-02_새벽출근길_쇼츠.mp4 (영상, 번호판 흐림·무료 음악) | 새벽 6시 반 출근길 드라이브 | 대기 (오늘 묶음) | 대기 |
+| 2026-12-02_01_새벽6시18분.jpg | 새벽 6:18 기상 (12월 2일 수요일 잠금화면) — 사장님의 하루 시작 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_02_새벽출근길.jpg (번호판·행인·동 표지 흐림) | 새벽 6:19 아직 깜깜한 아파트 단지, 출근 출발 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_03_새벽도로.jpg | 새벽 6:45 텅 빈 도로, 빨간 신호 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
+| shorts/dawn/2026-12-02_새벽출근길_쇼츠.mp4 (영상, 번호판 흐림·무료 음악) | 새벽 6시 반 출근길 드라이브 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
