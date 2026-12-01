@@ -50,6 +50,12 @@ tr.c:hover{background:#fff8ef}
 .ol{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
 .ol .h{display:flex;justify-content:space-between;font-weight:700}
 .ol.cx{opacity:.55}
+.del{margin-top:16px;background:#fff;border:1.5px solid #f3c2b8;border-radius:12px;padding:12px}
+.del h4{margin:0 0 6px;color:var(--red)}
+.del p{margin:0 0 8px;font-size:13px;color:var(--soft)}
+.del button{display:block;width:100%;margin-top:6px;border:0;border-radius:10px;padding:12px;font-weight:700;font-size:15px;background:#f3ece4;color:var(--ink)}
+.del button.hard{background:#fdecea;color:var(--red)}
+.del button.sure{background:var(--red);color:#fff}
 .memo{background:#fff8e6;border-radius:8px;padding:6px 8px;margin-top:4px;font-size:14px}
 @media(max-width:700px){.hm{display:none}}
 </style>
@@ -97,7 +103,7 @@ tr.c:hover{background:#fff8ef}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -216,9 +222,27 @@ function openPanel(ph) {
     <div>${c.fav.map(([n, q]) => `<span class="tag">${esc(n)} ${q}</span>`).join("")}</div>
     ${c.orders.map(o => `<div class="ol ${o.status === "canceled" ? "cx" : ""}"><div class="h"><span>${esc(o.code || "")} · ${o.type === "delivery" ? "배달" : "포장"}${o.source === "phone" ? " · 전화" : ""}${o.status === "canceled" ? " · 취소" : ""}</span><span>${won(o.total)}</span></div>
       <div class="sub">${dstr(ms(o.createdAt))} · ${PAY[o.payment?.method] || ""}</div>
-      <div>${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(", ")}</div>${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}</div>`).join("")}`;
+      <div>${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(", ")}</div>${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}</div>`).join("")}
+    <div class="del"><h4>손님 삭제</h4>
+      <p>손님이 개인정보 삭제를 원하거나, 테스트로 넣은 주문을 지울 때 써요. 두 번 눌러야 지워져요.</p>
+      <button data-del="info" data-ph="${c.phone}">개인정보만 지우기 (이름·전화·주소·요청사항 · 매출 기록은 남아요)</button>
+      <button class="hard" data-del="all" data-ph="${c.phone}">주문까지 모두 삭제 (주문 ${c.orders.length}건 · 매출에서도 빠져요)</button>
+    </div>`;
 }
 
+// ===== 손님 삭제 (두 번 눌러야 실행) =====
+$("pBody").addEventListener("click", async e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  if (!b.classList.contains("sure")) { b.dataset.t = b.textContent; b.classList.add("sure"); b.textContent = "한 번 더 누르면 지워져요"; setTimeout(() => { if (b.isConnected && !b.disabled) { b.classList.remove("sure"); b.textContent = b.dataset.t; } }, 4000); return; }
+  const c = customers.find(x => x.phone === b.dataset.ph); if (!c) return;
+  b.disabled = true; b.textContent = "지우는 중…";
+  try {
+    if (b.dataset.del === "all") await Promise.all(c.orders.map(o => deleteDoc(doc(db, "onlineOrders", o.id))));
+    else await Promise.all(c.orders.map(o => updateDoc(doc(db, "onlineOrders", o.id), { "customer.name": "", "customer.phone": "", "customer.address": o.type === "delivery" ? "(삭제됨)" : "", memo: "", "payment.receiptNo": "", "payment.depositor": "", privacyDeletedAt: Date.now() })));
+    await deleteDoc(doc(db, "stamps", c.phone)).catch(() => {});
+    $("panel").classList.add("hide"); openPh = null;
+  } catch (err) { console.error(err); b.disabled = false; b.textContent = "지우지 못했어요. 다시 눌러 주세요"; }
+});
 // ===== 엑셀(CSV) 받기 =====
 $("csv").onclick = () => {
   const rows = [["이름", "전화", "주소", "주문 수", "취소", "결제 합계", "배달", "포장", "전화 주문", "첫 주문", "마지막 주문", "도장", "자주 시킨 메뉴"]]
