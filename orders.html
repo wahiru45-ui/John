@@ -360,7 +360,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -1480,6 +1480,8 @@ function receiptHTML(o) {
 const posPrinters = n => n === 3 ? ((RLY.pos3 && RLY.pos3.names && RLY.pos3.names.length) ? RLY.pos3.names : ["주방1", "주방2"]) : [null];
 const ptLabel = k => { const [p, nm] = k.split(":"); return nm ? `${p.replace("pos", "")}번 ${nm}` : `${p.replace("pos", "")}번 포스`; };
 const PT_ALL = () => [1, 2, 3].flatMap(n => posPrinters(n).map(nm => nm ? `pos${n}:${nm}` : `pos${n}`));
+const PT_SEEN = new Set(); let ptReady = false;   // 프린터 설정을 다 불러온 뒤에만 자동 출력
+function ptSeen(k) { PT_SEEN.add(k); if (!ptReady && PT_SEEN.size >= 4) { ptReady = true; try { autoPrintNew(); } catch {} } }
 let PT = [];            // 고른 출력 대상 (가게 전체 공유: settings/orderPrint)
 const RLY = {};         // 포스별 중계기 상태
 let CTRL = {};          // 일시중지 (주방 주문지 공유 페이지와 같은 설정: settings/relay-control)
@@ -1501,9 +1503,9 @@ function drawPT() {
     + `<small>${PT.length ? "✓ 표시한 프린터로 주문서가 나가요 (이름을 눌러 켜고 끄기) · 점: 초록 켜짐 / 노랑 일시중지 / 빨강 꺼짐 · 오른쪽 ▶ 출력 중/⏸ 일시중지는 그 프린터 전체(배달앱 포함)" : "프린터 이름을 눌러 ✓ 표시하면 그 프린터로 주문서가 나가요. 아무것도 안 고르면 이 기기의 인쇄 창으로 출력해요"}</small>`;
 }
 function watchPT() {
-  onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; drawPT(); }, () => {});
+  onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; drawPT(); ptSeen("op"); }, () => {});
   onSnapshot(doc(db, "settings", "relay-control"), s => { CTRL = s.exists() ? s.data() : {}; drawPT(); }, () => {});
-  ["pos1", "pos2", "pos3"].forEach(p => onSnapshot(doc(db, "settings", "relay-" + p), s => { RLY[p] = s.exists() ? s.data() : null; drawPT(); }, () => {}));
+  ["pos1", "pos2", "pos3"].forEach(p => onSnapshot(doc(db, "settings", "relay-" + p), s => { RLY[p] = s.exists() ? s.data() : null; drawPT(); ptSeen(p); }, () => {}));
   setInterval(drawPT, 20000);
 }
 $("ptSum").onclick = () => { document.body.classList.toggle("ptopen"); drawPT(); };
@@ -1674,7 +1676,28 @@ function listen() {
     orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     render();
     ringCheck();
+    autoPrintNew();
   }, e => { console.error(e); $("newList").innerHTML = `<p class="empty">주문을 불러오지 못했어요. Firestore 규칙을 확인해 주세요.</p>`; });
+}
+
+// ===== 손님 주문이 들어오면 바로 주문서 자동 출력 =====
+// 화면이 여러 대 켜져 있어도 한 대만 출력해요 (먼저 잡은 기기가 autoPrinted 표시)
+const autoTried = new Set();
+async function autoPrintNew() {
+  if (!P.auto || !ptReady) return;
+  for (const o of orders) {
+    if (o.status !== "new" || isPayWait(o) || o.autoPrinted || autoTried.has(o.id)) continue;
+    if (Date.now() - msOf(o.paidAt || o.createdAt) > 10 * 60000) continue;   // 10분 지난 주문은 다시 안 뽑아요
+    autoTried.add(o.id);
+    try {
+      const ok = await runTransaction(db, async t => {
+        const r = doc(db, "onlineOrders", o.id), d = await t.get(r);
+        if (!d.exists() || d.data().autoPrinted || d.data().status !== "new") return false;
+        t.update(r, { autoPrinted: Date.now() }); return true;
+      });
+      if (ok) printOrder(o);
+    } catch (e) { console.error(e); autoTried.delete(o.id); }
+  }
 }
 
 // ===== 알림: "주문 왔어요" 음성 + 띵동 소리 =====
@@ -1905,7 +1928,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.to === "done") { upd.doneAt = serverTimestamp(); upd.doneBy = "store"; if (od && !od.stamped && od.customer?.phone) upd.stamped = true; }
   const save = updateDoc(doc(db, "onlineOrders", b.dataset.id), upd);
   if (upd.stamped) save.then(() => giveStamp(od)).catch(() => {});
-  if (b.dataset.to === "accepted" && P.auto && od) printOrder({ ...od, status: "accepted" });
+  if (b.dataset.to === "accepted" && P.auto && od && !od.autoPrinted) printOrder({ ...od, status: "accepted" });   // 들어올 때 이미 뽑았으면 또 안 뽑아요
   // 가게에서 직접 배달했을 때도 손님에게 '배달 완료' 문자를 바로 열어줘요
   if (sms) location.href = `sms:${od.customer.phone}?body=${encodeURIComponent(`[맛있는밥집] 주문번호 ${od.code} 배달 완료했어요. 맛있게 드세요! 감사합니다 :)`)}`;
   try { await save; }
