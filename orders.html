@@ -1482,6 +1482,7 @@ const ptLabel = k => { const [p, nm] = k.split(":"); return nm ? `${p.replace("p
 const PT_ALL = () => [1, 2, 3].flatMap(n => posPrinters(n).map(nm => nm ? `pos${n}:${nm}` : `pos${n}`));
 const PT_SEEN = new Set(); let ptReady = false;   // 프린터 설정을 다 불러온 뒤에만 자동 출력
 function ptSeen(k) { PT_SEEN.add(k); if (!ptReady && PT_SEEN.size >= 4) { ptReady = true; try { autoPrintNew(); } catch {} } }
+setTimeout(() => { if (!ptReady) { ptReady = true; try { autoPrintNew(); } catch {} } }, 8000);   // 혹시 설정을 못 불러와도 8초 뒤엔 출력
 let PT = [];            // 고른 출력 대상 (가게 전체 공유: settings/orderPrint)
 const RLY = {};         // 포스별 중계기 상태
 let CTRL = {};          // 일시중지 (주방 주문지 공유 페이지와 같은 설정: settings/relay-control)
@@ -1503,9 +1504,9 @@ function drawPT() {
     + `<small>${PT.length ? "✓ 표시한 프린터로 주문서가 나가요 (이름을 눌러 켜고 끄기) · 점: 초록 켜짐 / 노랑 일시중지 / 빨강 꺼짐 · 오른쪽 ▶ 출력 중/⏸ 일시중지는 그 프린터 전체(배달앱 포함)" : "프린터 이름을 눌러 ✓ 표시하면 그 프린터로 주문서가 나가요. 아무것도 안 고르면 이 기기의 인쇄 창으로 출력해요"}</small>`;
 }
 function watchPT() {
-  onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; drawPT(); ptSeen("op"); }, () => {});
+  onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; drawPT(); ptSeen("op"); }, () => ptSeen("op"));
   onSnapshot(doc(db, "settings", "relay-control"), s => { CTRL = s.exists() ? s.data() : {}; drawPT(); }, () => {});
-  ["pos1", "pos2", "pos3"].forEach(p => onSnapshot(doc(db, "settings", "relay-" + p), s => { RLY[p] = s.exists() ? s.data() : null; drawPT(); ptSeen(p); }, () => {}));
+  ["pos1", "pos2", "pos3"].forEach(p => onSnapshot(doc(db, "settings", "relay-" + p), s => { RLY[p] = s.exists() ? s.data() : null; drawPT(); ptSeen(p); }, () => ptSeen(p)));
   setInterval(drawPT, 20000);
 }
 $("ptSum").onclick = () => { document.body.classList.toggle("ptopen"); drawPT(); };
