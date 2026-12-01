@@ -1610,7 +1610,7 @@ function checkGeo(now) {
       if (!shopP || shopAddrUsed !== S.shopAddr) { shopAddrUsed = S.shopAddr; shopP = geocode(S.shopAddr); }
       const [sp, p] = await Promise.all([shopP, geocode(addr)]);
       let r;
-      if (sp && p) { const km = Math.round(distKm(sp, p) * 10) / 10; r = km > (S.maxKm || 99) ? { status: "far", km, tip: 0, region: p.region } : { status: "ok", km, tip: tipFor(km), region: p.region }; }
+      if (sp && p) { const km = Math.round(distKm(sp, p) * 10) / 10; r = km > (S.maxKm || 99) ? { status: "far", km, tip: 0, region: p.region } : { status: "ok", km, tip: tipFor(km), region: p.region, lat: p.lat, lng: p.lng }; }
       else r = { status: "fail", km: null, tip: 0 };
       geoCache[addr] = r;
       if ($("cAddr").value.trim() === addr) { G = { ...r, addr }; drawGeo(); }
@@ -1838,7 +1838,7 @@ $("submit").onclick = async () => {
     subtotal: sub, discount: dc, deliveryTip: tip, total: sub - dc - sdc + base + tip,
     ...(val("how") === "delivery" ? { baseFee: base } : {}),
     ...(sdc ? { stampDiscount: sdc } : {}),
-    ...(val("how") === "delivery" && G.status === "ok" ? { distKm: G.km } : {}),
+    ...(val("how") === "delivery" && G.status === "ok" ? { distKm: G.km, ...(G.lat ? { geo: { lat: G.lat, lng: G.lng } } : {}) } : {}),
     ...(val("how") === "delivery" && G.status === "fail" ? { tipCheck: true } : {}),
     memo: $("memo").value.trim().slice(0, 300),
     status: "new",

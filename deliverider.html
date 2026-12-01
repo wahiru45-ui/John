@@ -46,6 +46,7 @@ h2{font:400 22px "Do Hyeon",sans-serif;margin:18px 14px 8px}
 .memo{background:#fff6d6;border-radius:10px;padding:8px 10px;font-size:15px}
 .items{font-size:14px;color:var(--soft)}
 .btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.nav{display:block;width:100%;border:0;border-radius:14px;padding:14px;background:#fee500;color:#191919;font-weight:700;font-size:18px;margin-bottom:8px}
 .btns a,.btns button{display:flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:12px;min-height:50px;font-weight:700;text-decoration:none;background:#eef2f6;color:var(--ink);font-size:15px}
 .main{display:block;width:100%;border:0;border-radius:14px;min-height:58px;font-weight:700;font-size:19px;color:#fff;background:var(--blue)}
 .main.done{background:var(--ok)}
@@ -152,11 +153,49 @@ function collect(o) {
     : `<div class="collect wait"><span>🏦 계좌이체 입금 확인 전<small>가게에 확인해 주세요</small></span><b>${amt}</b></div>`;
   return `<div class="collect cash"><span>결제 확인</span><b>${amt}</b></div>`;
 }
+// ===== 카카오맵 길찾기: 손님 주소를 목적지로 바로 =====
+// 주문에 좌표가 있으면 그대로, 없으면(전화 주문·예전 주문) 카카오 지도로 주소를 좌표로 바꿔요
+const geoMem = {}; let kakaoP = null;
+function geoOf(o) {
+  if (o.geo?.lat) return o.geo;   // 결과: 좌표 / null(찾는 중) / false(못 찾음)
+  const a = (o.customer?.address || "").trim(); if (!a) return null;
+  if (geoMem[a] !== undefined) return geoMem[a];
+  geoMem[a] = null; findGeo(a).then(g => { geoMem[a] = g || false; render(); });
+  return null;
+}
+async function loadKakao() {
+  if (kakaoP) return kakaoP;
+  kakaoP = (async () => {
+    const sd = await getDoc(doc(db, "settings", "shop")); const key = sd.exists() && sd.data().kakaoKey; if (!key) return null;
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${key}&libraries=services&autoload=false`; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    await new Promise(ok => kakao.maps.load(ok)); return kakao;
+  })().catch(e => { console.error(e); return null; });
+  return kakaoP;
+}
+async function findGeo(addr) {
+  const k = await loadKakao(); if (!k) return null;
+  const base = addr.replace(/\s+\S*(\d+동\s*\d+호|\d+호|\d+층).*$/, "");
+  const one = q => new Promise(ok => new k.maps.services.Geocoder().addressSearch(q, (r, st) => ok(st === k.maps.services.Status.OK && r[0] ? { lat: +r[0].y, lng: +r[0].x } : null)));
+  const kw = q => new Promise(ok => new k.maps.services.Places().keywordSearch(q, (r, st) => ok(st === k.maps.services.Status.OK && r[0] ? { lat: +r[0].y, lng: +r[0].x } : null)));
+  return (await one(addr)) || (await one(base)) || (await kw(addr)) || null;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-nav]"); if (!b) return;
+  const o = orders.find(x => x.id === b.dataset.nav); if (!o) return;
+  const g = geoOf(o), name = (o.customer?.address || "배달지").slice(0, 30);
+  if (!g) { location.href = `https://map.kakao.com/link/search/${encodeURIComponent(o.customer?.address || "")}`; return; }
+  // 카카오맵 앱이 있으면 앱에서 바로 자동차 길안내, 없으면 웹 길찾기
+  const web = `https://map.kakao.com/link/to/${encodeURIComponent(name)},${g.lat},${g.lng}`;
+  const t = setTimeout(() => { if (!document.hidden) location.href = web; }, 1400);
+  addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(t); }, { once: true });
+  location.href = `kakaomap://route?ep=${g.lat},${g.lng}&by=CAR`;
+});
 function card(o) {
   const c = o.customer || {};
   const t = o.createdAt?.toDate ? o.createdAt.toDate() : new Date();
   const time = t.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
   const map = `https://map.kakao.com/link/search/${encodeURIComponent(c.address || "")}`;
+  const gp = geoOf(o);
   const nmap = `https://map.naver.com/p/search/${encodeURIComponent(c.address || "")}`;
   const wait = o.status === "new";
   const btn = o.status === "out" ? `<button class="main done" data-to="done" data-id="${o.id}">✅ 배달 완료</button>`
@@ -168,6 +207,7 @@ function card(o) {
     ${collect(o)}
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}
     <div class="items">${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(", ")}</div>
+    <button class="nav" data-nav="${o.id}">🚗 카카오맵 길찾기 (목적지 바로)${gp === null ? " · 위치 찾는 중" : ""}</button>
     <div class="btns">
       <a href="${map}" target="_blank" rel="noopener">🗺 카카오맵</a>
       <a href="${nmap}" target="_blank" rel="noopener">🧭 네이버지도</a>
