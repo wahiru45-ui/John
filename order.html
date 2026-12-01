@@ -1819,8 +1819,6 @@ $("cartSheet").addEventListener("click", e => {
   if (d) { const id = +d.dataset.del; cart.delete(id); updateRow(id); updateBar(); if (!cart.size) popLayer("sheet"); else renderSheet(); }
 });
 $("sheetClear").onclick = () => {
-  const b = $("sheetClear");
-  if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "한 번 더 누르면 비워요"; setTimeout(() => { delete b.dataset.ok; b.textContent = "전체 비우기"; }, 2500); return; }
   const ids = [...cart.keys()]; cart.clear(); ids.forEach(updateRow); updateBar(); popLayer("sheet");
 };
 $("cAddr").addEventListener("input", () => checkGeo());
