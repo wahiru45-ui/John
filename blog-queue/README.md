@@ -27,3 +27,4 @@
 | 2026-12-02_02_새벽출근길.jpg (번호판·행인·동 표지 흐림) | 새벽 6:19 아직 깜깜한 아파트 단지, 출근 출발 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
 | 2026-12-02_03_새벽도로.jpg | 새벽 6:45 텅 빈 도로, 빨간 신호 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
 | shorts/dawn/2026-12-02_새벽출근길_쇼츠.mp4 (영상, 번호판 흐림·무료 음악) | 새벽 6시 반 출근길 드라이브 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_04_아침주문전표.jpg (주문번호·QR·주문ID 흐림) | 아침 7시대 배달 주문 3건 (배민 닭도리탕·불고기+갈치조림, 쿠팡이츠 삼겹살+쭈꾸미볶음도시락) | 대기 (다음 묶음) | 대기 |
