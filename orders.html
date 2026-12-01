@@ -1592,7 +1592,7 @@ let PROMO_IMG = null;
 async function promoChunks(n) {
   if (!PROMO_IMG) PROMO_IMG = Uint8Array.from(atob((await (await fetch("promo-slip.b64?v=3")).text()).trim()), c => c.charCodeAt(0));
   const one = [0x1B, 0x40, ...PROMO_IMG, 0x1B, 0x4A, 120, 0x1D, 0x56, 0x01], out = [];
-  for (let k = 0; k < n; k += 5) { const m = Math.min(5, n - k), B = []; for (let i = 0; i < m; i++) B.push(...one); out.push(Uint8Array.from(B)); }
+  for (let k = 0; k < n; k++) out.push(Uint8Array.from(one));   // 한 장씩 따로
   return out;
 }
 function promoHTML(n) {
