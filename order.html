@@ -133,6 +133,11 @@ li.in{background:var(--pick)}
 .srow{display:flex;justify-content:space-between;font-size:15px;padding:2px 0}
 .srow.disc b{color:var(--red)}
 .sgo{width:100%;margin-top:10px;border:0;border-radius:14px;background:var(--red);color:#fff;font-family:inherit;font-weight:800;font-size:18px;padding:15px}
+.rqs{display:flex;flex-direction:column;gap:2px}
+.rq{display:flex;align-items:center;gap:10px;padding:10px 4px;font-size:16px;cursor:pointer;border-bottom:1px dashed var(--line)}
+.rq:last-child{border-bottom:0}
+.rq.off{opacity:.35;pointer-events:none;text-decoration:line-through}
+.rq input{width:20px;height:20px;accent-color:var(--red);margin:0;flex:none}
 .panel{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;overscroll-behavior:contain}
 .panel.on{transform:none;visibility:visible;transition:transform .28s ease}
 .ptop{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;z-index:2}
@@ -331,8 +336,13 @@ li.in{background:var(--pick)}
       </div>
     </div>
 
-    <div class="box"><h4>요청사항</h4>
-      <label class="field" style="margin-top:0"><textarea id="memo" placeholder="예: 덜 맵게, 수저 빼주세요, 문 앞에 놓아주세요"></textarea></label>
+    <div class="box" id="riderBox"><h4>🛵 배달 기사님께</h4>
+      <p id="riderNote" class="hide" style="margin:0 0 6px;font-size:13px;color:var(--red)">만나서 결제(카드·현금)는 기사님께 직접 받아야 해서 문 앞에 두기는 고를 수 없어요.</p>
+      <div class="rqs"><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 벨 눌러 주세요" checked><span>문 앞에 두고 벨 눌러 주세요</span></label><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 노크해 주세요"><span>문 앞에 두고 노크해 주세요</span></label><label class="rq"><input type="radio" name="rider" value="벨·노크 없이 문 앞에만 두고 가 주세요"><span>벨·노크 없이 문 앞에만 두고 가 주세요</span></label><label class="rq"><input type="radio" name="rider" value="직접 받을게요"><span>직접 받을게요</span></label><label class="rq"><input type="radio" name="rider" value="도착하면 전화 주세요"><span>도착하면 전화 주세요</span></label><label class="rq"><input type="radio" name="rider" value="직접 입력"><span>직접 입력</span></label></div>
+      <label class="field hide" id="riderTxtF" style="margin-top:8px"><input id="riderTxt" maxlength="80" placeholder="예: 공동현관 비밀번호 #1234, 경비실에 맡겨 주세요"></label>
+    </div>
+    <div class="box"><h4>가게 요청사항</h4>
+      <label class="field" style="margin-top:0"><textarea id="memo" placeholder="예: 덜 맵게, 수저 빼주세요, 밥 많이 주세요"></textarea></label>
     </div>
     <p class="err" id="err"></p>
     <button class="big" id="submit">주문하기</button>
@@ -1836,6 +1846,13 @@ const PAYHINT = { card: "음식 받을 때 카드로 결제해요.", transfer: "
 function syncForm() {
   const pay = val("pay");
   $("addrField").classList.toggle("hide", val("how") !== "delivery");
+  $("riderBox").classList.toggle("hide", val("how") !== "delivery");
+  // 만나서 결제(카드·현금)면 문 앞에 두기 3가지는 못 고르게
+  const meet = pay === "card" || pay === "cash";
+  document.querySelectorAll('input[name=rider]').forEach((r, i) => { const off = meet && i < 3; r.disabled = off; r.closest(".rq").classList.toggle("off", off); });
+  if (meet && document.querySelector('input[name=rider]:checked').disabled) document.querySelector('input[name=rider][value="직접 받을게요"]').checked = true;
+  $("riderNote").classList.toggle("hide", !meet);
+  $("riderTxtF").classList.toggle("hide", val("rider") !== "직접 입력");
   $("payHint").textContent = PAYHINT[pay];
   $("bankBox").classList.toggle("hide", pay !== "transfer");
   $("receiptBox").classList.toggle("hide", pay === "card");
@@ -1861,6 +1878,8 @@ function loadInfo() {
   $("cName").value = s.name || ""; $("cPhone").value = s.phone || ""; $("cAddr").value = s.address || ""; $("cAddr2").value = s.address2 || "";
   $("depositor").value = s.depositor || ""; $("rcNo").value = s.rcNo || "";
   if (s.how) setRadio("how", s.how);
+  if (s.rider) setRadio("rider", s.rider);
+  if (s.riderTxt) $("riderTxt").value = s.riderTxt;
   if (s.pay) setRadio("pay", s.pay);
   if (s.rc) setRadio("rc", s.rc);
   if (s.rcType) setRadio("rcType", s.rcType);
@@ -1871,7 +1890,7 @@ function saveInfo() {
   try {
     if (!$("keepInfo").checked) { localStorage.setItem(KEY, JSON.stringify({ keep: false })); return; }
     localStorage.setItem(KEY, JSON.stringify({ name: $("cName").value.trim(), phone: digits($("cPhone").value), address: $("cAddr").value.trim(), address2: $("cAddr2").value.trim(),
-      depositor: $("depositor").value.trim(), rcNo: digits($("rcNo").value), how: val("how"), pay: val("pay"), rc: val("rc"), rcType: val("rcType") }));
+      depositor: $("depositor").value.trim(), rcNo: digits($("rcNo").value), how: val("how"), pay: val("pay"), rc: val("rc"), rcType: val("rcType"), rider: val("rider"), riderTxt: $("riderTxt").value.trim() }));
   } catch {}
 }
 const fmtPhone = p => p.length === 11 ? `${p.slice(0, 3)}-${p.slice(3, 7)}-${p.slice(7)}` : p.length === 10 ? `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}` : p;
@@ -1891,6 +1910,7 @@ function showInfo() {
 let saveT;
 ["cName", "cPhone", "cAddr", "cAddr2", "depositor", "rcNo"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(saveT); saveT = setTimeout(saveInfo, 300); $("svDone").classList.toggle("hide", !infoOK()); }));
 $("keepInfo").addEventListener("change", saveInfo);
+$("riderTxt").addEventListener("change", saveInfo);
 $("svEdit").onclick = () => { editing = true; showInfo(); $("cName").focus(); };
 $("svDone").onclick = () => { if (!infoOK()) return; saveInfo(); editing = false; showInfo(); toast($("keepInfo").checked ? "내 정보가 저장됐어요" : "이번 주문에만 사용해요"); };
 $("svClear").onclick = () => {
@@ -1921,6 +1941,7 @@ $("submit").onclick = async () => {
     ...(val("how") === "delivery" && G.status === "ok" ? { distKm: G.km, ...(G.lat ? { geo: { lat: G.lat, lng: G.lng } } : {}) } : {}),
     ...(val("how") === "delivery" && G.status === "fail" ? { tipCheck: true } : {}),
     memo: $("memo").value.trim().slice(0, 300),
+    ...(val("how") === "delivery" ? { riderReq: (val("rider") === "직접 입력" ? $("riderTxt").value.trim() : val("rider")).slice(0, 100) } : {}),
     status: "new",
     code: "",
     createdAt: serverTimestamp()

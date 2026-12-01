@@ -205,6 +205,7 @@ function card(o) {
     <div class="addr">${esc(c.address)}</div>
     <div class="who"><span>${esc(c.name || "손님")} · ${esc(fmtPhone(c.phone))}</span></div>
     ${collect(o)}
+    ${o.riderReq ? `<div class="memo" style="background:#ffe08a;font-weight:700">🛵 ${esc(o.riderReq)}</div>` : ""}
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}
     <div class="items">${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(", ")}</div>
     <button class="nav" data-nav="${o.id}">🚗 카카오맵 길찾기 (목적지 바로)${gp === null ? " · 위치 찾는 중" : ""}</button>
