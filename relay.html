@@ -770,11 +770,12 @@ function processJobs() {
       }
       if (!mine.length) return;
       jobsDone.add(d.id);
-      // 관리자 출력은 하나씩 차례로 — 사이사이 배달앱 주문지가 들어오면 그게 먼저 나와요
-      jobQ = jobQ.then(() => runJob(d, j, mine, me));
+      // 홍보 큐알 쪽지는 맨 뒤로: 주문지(손님 앱·배달앱)가 하나라도 있으면 그게 끝난 뒤에 한 장씩 나와요
+      if (/^홍보 큐알/.test(j.what || "")) promoQ = promoQ.then(async () => { while (mainBusy > 0 || owner || Date.now() - lastIn < 1500) await sleep(500); await runJob(d, j, mine, me); });
+      else { mainBusy++; runJob(d, j, mine, me).finally(() => mainBusy--); }
     });
 }
-let jobQ = Promise.resolve();
+let promoQ = Promise.resolve(), mainBusy = 0;
 async function runJob(d, j, mine, me) {
       try {
         while (owner || Date.now() - lastIn < 1500) await sleep(500);   // 배달앱 주문지 찍는 중이면 기다림
