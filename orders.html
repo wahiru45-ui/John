@@ -17,6 +17,23 @@ button{touch-action:manipulation;cursor:pointer}
 .top button.on{background:var(--ok);color:#fff}
 .top #custBtn{border-radius:10px;padding:9px 14px;font-weight:700;background:#fff;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
 .top #callBtn{border-radius:10px;padding:9px 14px;font-weight:700;background:#ffe08a;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
+.tbtns{display:contents}
+.ptsum{display:none}
+@media(max-width:699px){
+.top{padding:8px 12px 10px;gap:6px 10px}
+.top h1{font-size:22px}
+.top .state{font-size:13px;padding:4px 10px}
+.tbtns{display:flex;gap:6px;overflow-x:auto;width:100%;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
+.tbtns::-webkit-scrollbar{display:none}
+.tbtns>*{flex:0 0 auto}
+.top .tbtns button,.top .tbtns #callBtn,.top .tbtns #custBtn{font-size:14px;padding:6px 12px;min-height:36px;white-space:nowrap;border-radius:999px}
+#promoPop{position:fixed!important;top:96px!important;left:12px!important;right:12px;text-align:center}
+.ptsum{display:flex;width:100%;align-items:center;gap:6px;border:0;border-bottom:1px solid #eee;background:#fff;padding:10px 14px;font-size:14px;font-weight:700;color:#14532d;text-align:left}
+.ptsum .ar{margin-left:auto;color:#888;font-weight:400}
+.ptsum.warn{background:#fdecea;color:#c3321c}
+.ptg{display:none!important}
+body.ptopen .ptg{display:flex!important}
+}
 .ptg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #eee;font-size:14px}
 .ptg b{margin-right:2px}
 .ptg.warn{background:#fdecea;border-bottom:2px solid #c3321c}
@@ -209,7 +226,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 #doneList .card .acts>.memo{display:block;order:-1;flex:1 0 100%;min-height:0;padding:5px 8px;font-size:13px;white-space:normal}
 }
 .acts .go{white-space:nowrap}
-@media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 12px 0}.sum div{padding:6px 8px;border-radius:10px}.sum small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum b{font-size:15px}.grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -226,6 +243,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
   <div class="top">
     <h1>배달·포장 주문</h1>
     <span class="state" id="statePill">확인 중</span>
+    <div class="tbtns">
     <a id="callBtn" href="call.html" target="_blank">전화 주문 입력</a>
     <a id="custBtn" href="customers.html" target="_blank">손님 관리</a>
     <span id="promoWrap" style="position:relative;display:inline-flex"><button id="promoBtn" type="button">큐알 쪽지</button>
@@ -237,7 +255,9 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <button id="printBtn">자동 인쇄 켜짐</button>
     <button id="soundBtn">🔔 알림 소리 켜기</button>
     <button id="logout">로그아웃</button>
+    </div>
   </div>
+  <button type="button" id="ptSum" class="ptsum"></button>
   <div class="ptg" id="ptg"></div>
   <div class="tabs" id="tabs">
     <button data-f="all" class="on">전체</button>
@@ -1477,6 +1497,9 @@ function drawPT() {
   const stale = PT.filter(k => !PT_ALL().includes(k));
   try { drawPrintBtn(); } catch {}
   $("ptg").classList.toggle("warn", !PT.length);
+  { const live = PT.filter(k => rlyOn(posOf(k)) && !isPaused(k)).length, op = document.body.classList.contains("ptopen"), sm = $("ptSum");
+    sm.classList.toggle("warn", !PT.length || !live);
+    sm.innerHTML = (!PT.length ? "⚠ 주문서 받을 프린터를 골라 주세요" : live ? `🖨 주문서 출력 · 프린터 ${live}대 출력 중` : "⚠ 주문서 출력 프린터가 꺼져 있어요") + `<span class="ar">${op ? "접기 ▴" : "바꾸기 ▾"}</span>`; }
   $("ptg").innerHTML = (PT.length ? `<b>주문서 출력</b>` : `<b class="pw">⚠ 주문서 받을 프린터 이름을 눌러 ✓ 해 주세요 →</b>`) + [1, 2, 3].map(n => `<span class="ptpos"><span class="ph">${n}번 포스 <i class="${rlyOn("pos" + n) ? "on" : ""}">${rlyOn("pos" + n) ? "켜짐" : "꺼짐"}</i></span>${posPrinters(n).map(nm => pill(nm ? `pos${n}:${nm}` : `pos${n}`)).join("")}</span>`).join("")
     + (stale.length ? `<span class="ptpos"><span class="ph">없는 프린터</span>${stale.map(k => `<span class="ptw"><button data-pt="${k}" class="sel on" title="눌러서 빼기"><span class="ck">✕</span>${esc(ptLabel(k))}</button></span>`).join("")}</span>` : "")
     + `<small>${PT.length ? "✓ 표시한 프린터로 주문서가 나가요 (이름을 눌러 켜고 끄기) · 점: 초록 켜짐 / 노랑 일시중지 / 빨강 꺼짐 · 오른쪽 ▶ 출력 중/⏸ 일시중지는 그 프린터 전체(배달앱 포함)" : "프린터 이름을 눌러 ✓ 표시하면 그 프린터로 주문서가 나가요. 아무것도 안 고르면 이 기기의 인쇄 창으로 출력해요"}</small>`;
@@ -1487,6 +1510,7 @@ function watchPT() {
   ["pos1", "pos2", "pos3"].forEach(p => onSnapshot(doc(db, "settings", "relay-" + p), s => { RLY[p] = s.exists() ? s.data() : null; drawPT(); }, () => {}));
   setInterval(drawPT, 20000);
 }
+$("ptSum").onclick = () => { document.body.classList.toggle("ptopen"); drawPT(); };
 $("ptg").addEventListener("click", async e => {
   const z = e.target.closest("[data-pz]");
   if (z) {
