@@ -2117,7 +2117,7 @@ function showDone(id, order) {
 $("again").onclick = backToMenu;
 mine.forEach(track); renderTrack();
 renderList(); applyHours();
-// ===== 새로고침해도 장바구니·보던 화면(장바구니/주문서) 그대로 =====
+// ===== 새로고침해도 장바구니·보던 화면(장바구니/주문서) 그대로 (1시간) =====
 const CART_KEY = "mbjCartV1";
 function saveCart() {
   try {
@@ -2128,7 +2128,7 @@ function saveCart() {
 }
 (function restoreCart() {
   let d; try { d = JSON.parse(localStorage.getItem(CART_KEY) || "null"); } catch {}
-  if (!d || !Array.isArray(d.items) || Date.now() - (d.at || 0) > 6 * 3600000) { try { localStorage.removeItem(CART_KEY); } catch {} return; }
+  if (!d || !Array.isArray(d.items) || Date.now() - (d.at || 0) > 3600000) { try { localStorage.removeItem(CART_KEY); } catch {} return; }
   for (const [name, q] of d.items) { const it = items.find(x => x.name === name); if (it && q > 0) { cart.set(it.id, Math.min(q, 99)); updateRow(it.id); } }
   updateBar();
   if (!cart.size) return;
