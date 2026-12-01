@@ -2117,6 +2117,31 @@ function showDone(id, order) {
 $("again").onclick = backToMenu;
 mine.forEach(track); renderTrack();
 renderList(); applyHours();
+// ===== 새로고침해도 장바구니·보던 화면(장바구니/주문서) 그대로 =====
+const CART_KEY = "mbjCartV1";
+function saveCart() {
+  try {
+    const view = $("checkout").classList.contains("on") ? "checkout" : $("cartSheet").classList.contains("on") ? "sheet" : "";
+    if (!cart.size) { localStorage.removeItem(CART_KEY); return; }
+    localStorage.setItem(CART_KEY, JSON.stringify({ at: Date.now(), view, items: [...cart].map(([id, q]) => [items[id].name, q]) }));
+  } catch {}
+}
+(function restoreCart() {
+  let d; try { d = JSON.parse(localStorage.getItem(CART_KEY) || "null"); } catch {}
+  if (!d || !Array.isArray(d.items) || Date.now() - (d.at || 0) > 6 * 3600000) { try { localStorage.removeItem(CART_KEY); } catch {} return; }
+  for (const [name, q] of d.items) { const it = items.find(x => x.name === name); if (it && q > 0) { cart.set(it.id, Math.min(q, 99)); updateRow(it.id); } }
+  updateBar();
+  if (!cart.size) return;
+  // 새로고침 전에 열려 있던 창을 다시 열어요 (방문 기록 칸은 이미 있으니 새로 만들지 않아요)
+  const reuse = history.state && history.state.mbjLayer;
+  if (d.view === "checkout") { $("goCheckout").onclick(); }
+  else if (d.view === "sheet") { $("openCart").onclick(); }
+  else return;
+  if (reuse && layers.length) { skipPop++; try { history.back(); } catch { skipPop--; } }   // 방금 만든 칸 대신 원래 칸을 써요
+})();
+setInterval(saveCart, 1500);
+addEventListener("pagehide", saveCart);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveCart(); });
 </script>
 <script src="biz.js?v=3"></script>
 </body>
