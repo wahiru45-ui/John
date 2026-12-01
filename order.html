@@ -113,6 +113,26 @@ li.in{background:var(--pick)}
 @keyframes bump{40%{transform:scale(1.04)}}
 .toast{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom));z-index:15;transform:translate(-50%,12px);opacity:0;background:rgba(31,26,21,.92);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.sheet{position:fixed;inset:0;z-index:18;visibility:hidden}
+.sheet.on{visibility:visible}
+.sheet .sbg{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .22s}
+.sheet.on .sbg{opacity:1}
+.sheet .sbox{position:absolute;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;max-height:82vh;display:flex;flex-direction:column;background:#fff;border-radius:20px 20px 0 0;transform:translateY(100%);transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on .sbox{transform:none}
+.shead{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px;border-bottom:1px solid var(--line);font-size:18px}
+.shead #sheetN{color:var(--red)}
+.sclr{border:0;background:none;color:var(--soft);font-size:14px;text-decoration:underline;margin-right:6px}
+.sx{border:0;background:#f3eee8;border-radius:999px;width:34px;height:34px;font-size:16px}
+.slist{overflow-y:auto;padding:4px 18px;flex:1;overscroll-behavior:contain}
+.slist .it{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.slist .it .nm{flex:1;min-width:0;font-weight:600;line-height:1.3}
+.slist .it .nm small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+.slist .it .del{border:0;background:none;color:#b9b0a6;font-size:13px;padding:6px 2px}
+.sfoot{padding:10px 18px 14px;border-top:1px solid var(--line);background:#fffdfa}
+.smsg{font-size:14px;color:var(--red);font-weight:700;margin-bottom:6px}
+.srow{display:flex;justify-content:space-between;font-size:15px;padding:2px 0}
+.srow.disc b{color:var(--red)}
+.sgo{width:100%;margin-top:10px;border:0;border-radius:14px;background:var(--red);color:#fff;font-family:inherit;font-weight:800;font-size:18px;padding:15px}
 .panel{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;overscroll-behavior:contain}
 .panel.on{transform:none;visibility:visible;transition:transform .28s ease}
 .ptop{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;z-index:2}
@@ -223,7 +243,22 @@ li.in{background:var(--pick)}
 <main class="wrap"><div id="list"></div><p class="empty" id="empty">찾는 메뉴가 없어요.</p></main>
 
 <div class="toast" id="toast"></div>
-<div class="cartbar" id="cartbar"><div class="mdeal" id="mDeal"><div class="mtop"><span id="mDealMsg"></span></div><div class="mbar"><div class="mfill" id="mDealFill"></div><div id="mDealMarks"></div></div></div><button id="openCart"><span><span class="n" id="cartN">0</span>주문서 보기</span><span class="amt"><span id="cartSum"></span><small id="cartDisc"></small></span></button></div>
+<div class="cartbar" id="cartbar"><div class="mdeal" id="mDeal"><div class="mtop"><span id="mDealMsg"></span></div><div class="mbar"><div class="mfill" id="mDealFill"></div><div id="mDealMarks"></div></div></div><button id="openCart"><span><span class="n" id="cartN">0</span>🛒 장바구니</span><span class="amt"><span id="cartSum"></span><small id="cartDisc"></small></span></button></div>
+
+<!-- 장바구니 (아래에서 올라오는 창) -->
+<div class="sheet" id="cartSheet">
+  <div class="sbg" data-sclose></div>
+  <div class="sbox">
+    <div class="shead"><b>🛒 장바구니 <span id="sheetN"></span></b><span><button type="button" id="sheetClear" class="sclr">전체 비우기</button><button type="button" class="sx" data-sclose aria-label="닫기">✕</button></span></div>
+    <div class="slist" id="sheetList"></div>
+    <div class="sfoot">
+      <div class="smsg" id="sheetMsg"></div>
+      <div class="srow"><span>상품 금액</span><b id="sheetSub"></b></div>
+      <div class="srow disc hide" id="sheetDiscRow"><span>할인</span><b id="sheetDisc"></b></div>
+      <button type="button" id="goCheckout" class="sgo">주문서 작성하기 →</button>
+    </div>
+  </div>
+</div>
 
 <!-- 주문서 -->
 <div class="panel" id="checkout">
@@ -1535,13 +1570,14 @@ function change(id, d) {
   if (items[id].svc && d > 0) {
     if (cart.has(id)) { toast("서비스는 1개만 고를 수 있어요"); return; }
     const old = [...cart.keys()].find(k => items[k].svc);
-    if (old != null) { cart.delete(old); updateRow(old); cart.set(id, 1); updateRow(id); updateBar(true); toast(`서비스를 ${items[id].name}(으)로 바꿨어요`); if ($("checkout").classList.contains("on")) renderCart(); return; }
+    if (old != null) { cart.delete(old); updateRow(old); cart.set(id, 1); updateRow(id); updateBar(true); toast(`서비스를 ${items[id].name}(으)로 바꿨어요`); if ($("checkout").classList.contains("on")) renderCart(); if ($("cartSheet").classList.contains("on")) renderSheet(); return; }
   }
   const q = (cart.get(id) || 0) + d;
   if (q <= 0) cart.delete(id); else cart.set(id, Math.min(q, 30));
   updateRow(id); updateBar(d > 0);
   if (d > 0 && q === 1) toast(`${items[id].name} 담았어요`);
   if ($("checkout").classList.contains("on")) { if (!cart.size) closePanel(); else renderCart(); }
+  if ($("cartSheet").classList.contains("on")) { if (!cart.size) popLayer("sheet"); else renderSheet(); }
   try { navigator.vibrate && navigator.vibrate(8); } catch {}
 }
 document.addEventListener("click", e => {
@@ -1696,6 +1732,7 @@ function renderCart() {
 // 창을 열 때 방문 기록에 한 칸을 남겨 두고, 뒤로가기를 누르면 그 창만 닫아요.
 const layers = []; let skipPop = 0;
 const RAW_CLOSE = {
+  sheet: () => { $("cartSheet").classList.remove("on"); if (!$("checkout").classList.contains("on") && !$("donePanel").classList.contains("on")) document.body.style.overflow = ""; },
   checkout: () => { $("checkout").classList.remove("on"); if (!$("donePanel").classList.contains("on")) document.body.style.overflow = ""; },
   post: () => { $("postBox").classList.remove("on"); $("postWrap").innerHTML = ""; },
   done: () => { $("donePanel").classList.remove("on"); document.body.style.overflow = ""; doneId = null; payPanel({}, false); window.scrollTo({ top: 0, behavior: "smooth" }); },
@@ -1744,7 +1781,30 @@ addEventListener("popstate", () => {
 });
 function openPanel(id) { $(id).classList.add("on"); $(id).scrollTop = 0; document.body.style.overflow = "hidden"; pushLayer(id === "checkout" ? "checkout" : "done"); }
 function closePanel() { if ($("checkout").classList.contains("on")) popLayer("checkout"); }
-$("openCart").onclick = () => { renderCart(); $("err").textContent = ""; editing = false; showInfo(); openPanel("checkout"); checkGeo(true); };
+// 장바구니 창: 담은 메뉴를 바로 넣다 뺐다 하고, 다 고르면 주문서로
+function renderSheet() {
+  const ls = cartLines(), sub = subTotal(), dc = discountOf(sub), nx = nextTier(S, sub), sh = short(sub);
+  $("sheetN").textContent = ls.reduce((a, l) => a + l.qty, 0) + "개";
+  $("sheetList").innerHTML = ls.map(l => `<div class="it"><div class="nm">${esc(l.name)}<small>${l.price ? won(l.price) + " × " + l.qty + " = " + won(l.price * l.qty) : "서비스 (무료)"}</small></div>
+    <button type="button" class="del" data-del="${l.id}">삭제</button>
+    <div class="step"><button data-minus="${l.id}" aria-label="빼기">−</button><b>${l.qty}</b><button class="plus" data-plus="${l.id}" aria-label="더하기">+</button></div></div>`).join("");
+  $("sheetSub").textContent = won(sub);
+  $("sheetDiscRow").classList.toggle("hide", !dc); $("sheetDisc").textContent = "−" + won(dc);
+  $("sheetMsg").textContent = sh ? `${won(sh)} 더 담아야 주문할 수 있어요` : nx ? `🎁 ${won(nx.min - sub)} 더 담으면 −${won(nx.amount)} 할인` : dc ? `🎉 최대 할인 −${won(dc)} 적용 중` : "";
+  $("sheetMsg").style.color = sh ? "var(--red)" : "#1f6b3a";
+}
+$("openCart").onclick = () => { renderSheet(); $("cartSheet").classList.add("on"); document.body.style.overflow = "hidden"; pushLayer("sheet"); };
+$("goCheckout").onclick = () => { swapLayer("sheet", "checkout"); $("checkout").classList.add("on"); $("checkout").scrollTop = 0; document.body.style.overflow = "hidden"; renderCart(); $("err").textContent = ""; editing = false; showInfo(); checkGeo(true); };
+$("cartSheet").addEventListener("click", e => {
+  if (e.target.closest("[data-sclose]")) { popLayer("sheet"); return; }
+  const d = e.target.closest("[data-del]");
+  if (d) { const id = +d.dataset.del; cart.delete(id); updateRow(id); updateBar(); if (!cart.size) popLayer("sheet"); else renderSheet(); }
+});
+$("sheetClear").onclick = () => {
+  const b = $("sheetClear");
+  if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "한 번 더 누르면 비워요"; setTimeout(() => { delete b.dataset.ok; b.textContent = "전체 비우기"; }, 2500); return; }
+  const ids = [...cart.keys()]; cart.clear(); ids.forEach(updateRow); updateBar(); popLayer("sheet");
+};
 $("cAddr").addEventListener("input", () => checkGeo());
 // ===== 주소 검색 버튼: 다음(카카오) 우편번호 서비스 =====
 let postP = null;
