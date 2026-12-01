@@ -228,6 +228,10 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <span class="state" id="statePill">확인 중</span>
     <a id="callBtn" href="call.html" target="_blank">전화 주문 입력</a>
     <a id="custBtn" href="customers.html" target="_blank">손님 관리</a>
+    <span id="promoWrap" style="position:relative;display:inline-flex"><button id="promoBtn" type="button">큐알 쪽지</button>
+      <span id="promoPop" class="hide" style="position:absolute;top:calc(100% + 6px);left:0;z-index:50;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap">
+        <span style="display:block;font-size:12px;color:#666;margin:0 2px 6px">1번 포스 프린터로 출력</span>
+        <span style="display:flex;gap:6px"><button type="button" data-promo="1" style="min-width:58px;border:1.5px solid var(--line);background:#fff;color:#222;border-radius:10px;padding:10px 8px;font-weight:700">1장</button><button type="button" data-promo="5" style="min-width:58px;border:1.5px solid var(--line);background:#fff;color:#222;border-radius:10px;padding:10px 8px;font-weight:700">5장</button><button type="button" data-promo="10" style="min-width:58px;border:1.5px solid var(--line);background:#fff;color:#222;border-radius:10px;padding:10px 8px;font-weight:700">10장</button><button type="button" data-promo="20" style="min-width:58px;border:1.5px solid var(--line);background:#fff;color:#222;border-radius:10px;padding:10px 8px;font-weight:700">20장</button></span></span></span>
     <button id="setBtn">⚙ 영업시간·할인</button>
     <button id="muteBtn" class="hide">🔕 알림 멈추기</button>
     <button id="printBtn">자동 인쇄 켜짐</button>
@@ -329,7 +333,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
         <b id="cwVal" style="min-width:52px;text-align:center">64mm</b>
         <button type="button" id="cwPlus" style="width:44px;height:40px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-weight:700;font-size:18px">+</button></div>
       <button type="button" id="testPrint" style="margin-top:10px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;width:100%;font-weight:700">🖨 테스트 인쇄</button>
-      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)"><b>홍보 큐알 쪽지 출력</b> <span style="font-size:13px;color:var(--soft)">(봉투에 넣는 주문 큐알 · 약 7×8cm로 한 장씩 잘려 나와요)</span>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)"><b>홍보 큐알 쪽지 출력</b> <span style="font-size:12px;color:#666">· 1번 포스 프린터로만 나와요</span> <span style="font-size:13px;color:var(--soft)">(봉투에 넣는 주문 큐알 · 약 7×8cm로 한 장씩 잘려 나와요)</span>
         <div id="promoBtns" style="display:flex;gap:6px;margin-top:6px"><button type="button" data-promo="1" style="flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;font-weight:700">1장</button><button type="button" data-promo="5" style="flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;font-weight:700">5장</button><button type="button" data-promo="10" style="flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;font-weight:700">10장</button><button type="button" data-promo="20" style="flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;font-weight:700">20장</button></div></div>
     </div>
     <p class="err" id="sErr"></p>
@@ -1598,13 +1602,15 @@ function promoHTML(n) {
     <div style="font-weight:700">카메라로 찍고 바로 주문하세요</div><div style="font-weight:700;margin-top:1mm">담을수록 할인돼요</div><div style="font-size:11px">1.5만원↑ 2,000원 · 3.5만원↑ 4,000원 · 5만원↑ 7,000원</div><div style="font-size:12px">주문 3번마다 3,000원 추가 할인</div><div style="font-size:12px">배달 · 포장 · 전화 010-6572-5152</div></div>`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:70mm 80mm;margin:0}body{margin:0;width:70mm;font-family:"Malgun Gothic",sans-serif}</style></head><body>${one.repeat(n)}</body></html>`;
 }
+$("promoBtn").onclick = e => { e.stopPropagation(); $("promoPop").classList.toggle("hide"); };
+document.addEventListener("click", e => { if (!e.target.closest("#promoWrap")) $("promoPop").classList.add("hide"); });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-promo]"); if (!b) return;
   const n = +b.dataset.promo;
-  const live = PT.filter(k => rlyOn(posOf(k)) && !isPaused(k));
-  if (live.length) {
-    // 쪽지는 첫 번째로 고른 프린터 한 곳에서만 나와요
-    try { for (const ch of await promoChunks(n)) await addDoc(collection(db, "printJobs"), { targets: [live[0]], data: toB64(ch), what: `홍보 큐알 ${n}장`, at: Date.now(), doneBy: {} }); printNote(`🖨 홍보 큐알 ${n}장을 ${ptLabel(live[0])}(으)로 보냈어요`); return; }
+  $("promoPop").classList.add("hide");
+  // 쪽지는 항상 1번 포스 프린터로만 나와요
+  if (rlyOn("pos1") && !isPaused("pos1")) {
+    try { for (const ch of await promoChunks(n)) await addDoc(collection(db, "printJobs"), { targets: ["pos1"], data: toB64(ch), what: `홍보 큐알 ${n}장`, at: Date.now(), doneBy: {} }); printNote(`🖨 홍보 큐알 ${n}장을 1번 포스 프린터로 보냈어요`); return; }
     catch (err) { console.error(err); }
   }
   const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(f);
