@@ -253,7 +253,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <button id="setBtn">⚙ 영업시간·할인</button>
     <button id="muteBtn" class="hide">🔕 알림 멈추기</button>
     <button id="printBtn">자동 인쇄 켜짐</button>
-    <button id="soundBtn">🔔 알림 소리 켜기</button>
+    <button id="soundBtn" class="hide" style="background:#c3321c;color:#fff">🔇 화면을 한 번 눌러야 소리가 나요</button>
     <button id="logout">로그아웃</button>
     </div>
   </div>
@@ -1716,7 +1716,7 @@ function listen() {
 // ===== 알림: "주문 왔어요" 음성 + 띵동 소리 =====
 // 새 주문이 들어오면 접수할 때까지 5초마다 반복하고, 주문 들어온 지 2분이 지나면 멈춰요.
 const RING_MS = 2 * 60 * 1000, EVERY_MS = 5000;
-let ac = null, soundOn = false, ringTimer = null, wake = null;
+let ac = null, soundOn = true, ringTimer = null, wake = null;   // 알림 소리는 처음부터 켜짐
 const muted = new Set();
 const msOf = t => t?.toMillis ? t.toMillis() : t?.toDate ? t.toDate().getTime() : Date.now();
 // 계좌이체 입금 대기: 입금 확인 전에는 '새 주문'이 아니에요
@@ -1783,12 +1783,17 @@ setInterval(ringCheck, 15000); // 2분이 지나면 저절로 멈추도록 확�
 $("muteBtn").onclick = () => { pendingRing().forEach(o => muted.add(o.id)); payRing().forEach(o => muted.add(o.id + "p")); stopRing(); };
 async function keepAwake() { try { if (soundOn && "wakeLock" in navigator && document.visibilityState === "visible") wake = await navigator.wakeLock.request("screen"); } catch {} }
 document.addEventListener("visibilitychange", keepAwake);
-$("soundBtn").onclick = () => {
+// 브라우저는 화면을 한 번도 안 누르면 소리를 막아요 → 아무 데나 처음 누를 때 자동으로 풀어요
+let unlocked = false;
+function unlockSound() {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
-  soundOn = true; dingdong(); setTimeout(() => speak("주문 알림을 켰어요"), 700);
-  keepAwake();
-  $("soundBtn").textContent = "🔔 알림 켜짐"; $("soundBtn").classList.add("on");
-};
+  if (!unlocked) { unlocked = true; try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {} }
+  keepAwake(); $("soundBtn").classList.add("hide");
+}
+["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, unlockSound, { capture: true, passive: true }));
+try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+setTimeout(() => { if (!(ac && ac.state === "running") && !unlocked) $("soundBtn").classList.remove("hide"); else unlocked = true; }, 1500);
+$("soundBtn").onclick = () => { unlockSound(); dingdong(); };
 try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch {}
 
 $("tabs").onclick = e => {
