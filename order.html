@@ -353,6 +353,17 @@ const DEFAULTS = { hours: { 0: { closed: true, open: "10:00", close: "20:00" } }
 // 주문 메뉴. 가격을 바꾸려면 숫자만 고치세요. [이름, 가격, 안내]
 const MENU = [
 {
+"c": "서비스 (1개 무료)",
+"svc": true,
+"i": [
+["조기 1마리", 0, ""],
+["군만두 3개", 0, ""],
+["김말이 2개", 0, ""],
+["공기밥 1개", 0, ""],
+["조미김(2g)", 0, ""]
+]
+},
+{
 "c": "도시락",
 "i": [
 [
@@ -1407,7 +1418,7 @@ setInterval(applyHours, 30000);
 
 // ===== 메뉴 =====
 const items = [];
-MENU.forEach((c, ci) => c.i.forEach(([name, price, note]) => items.push({ id: items.length, cat: ci, name, price, note })));
+MENU.forEach((c, ci) => c.i.forEach(([name, price, note]) => items.push({ id: items.length, cat: ci, name, price, note, svc: !!c.svc })));
 const cart = new Map();
 $("chips").innerHTML = MENU.map((c, ci) => `<a href="#c${ci}" data-c="${ci}">${c.c}</a>`).join("");
 const ctlHTML = id => {
@@ -1415,7 +1426,7 @@ const ctlHTML = id => {
   return q ? `<div class="step"><button data-minus="${id}" aria-label="빼기">−</button><b>${q}</b><button class="plus" data-plus="${id}" aria-label="더하기">+</button></div>`
            : `<button class="add" data-plus="${id}" aria-label="${esc(items[id].name)} 담기">+</button>`;
 };
-const rowHTML = it => `<li id="r${it.id}" class="${cart.has(it.id) ? "in" : ""}"><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><span class="pr">${won(it.price)}</span><span class="ctl">${ctlHTML(it.id)}</span></li>`;
+const rowHTML = it => `<li id="r${it.id}" class="${cart.has(it.id) ? "in" : ""}"><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><span class="pr">${it.price ? won(it.price) : "무료"}</span><span class="ctl">${ctlHTML(it.id)}</span></li>`;
 function renderList() {
   const w = $("q").value.replace(/\s/g, "");
   let shown = 0;
@@ -1517,6 +1528,12 @@ function toast(msg) {
   const cb = $("cartbar"); // 올라오는 중이어도 같은 자리가 되게 높이로 계산 (위쪽 여백 10px 빼기)
   t.style.bottom = cb.classList.contains("show") ? (cb.offsetHeight - 10 + 8) + "px" : ""; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1200); }
 function change(id, d) {
+  // 서비스는 주문당 1개만: 다른 서비스를 고르면 바꿔줘요
+  if (items[id].svc && d > 0) {
+    if (cart.has(id)) { toast("서비스는 1개만 고를 수 있어요"); return; }
+    const old = [...cart.keys()].find(k => items[k].svc);
+    if (old != null) { cart.delete(old); updateRow(old); cart.set(id, 1); updateRow(id); updateBar(true); toast(`서비스를 ${items[id].name}(으)로 바꿨어요`); if ($("checkout").classList.contains("on")) renderCart(); return; }
+  }
   const q = (cart.get(id) || 0) + d;
   if (q <= 0) cart.delete(id); else cart.set(id, Math.min(q, 30));
   updateRow(id); updateBar(d > 0);
@@ -1648,7 +1665,7 @@ const baseNow = sub => val("how") === "delivery" ? baseFeeOf(sub) : 0;
 const baseHint = sub => { const nx = baseList().find(t => t.min > sub && (+t.fee || 0) < baseFeeOf(sub)); return nx ? `${won(nx.min - sub)} 더 담으면 ${nx.fee ? won(nx.fee) : "무료"}` : ""; };
 const tipNow = () => val("how") === "delivery" && G.status === "ok" ? G.tip : 0;
 function renderCart() {
-  $("cartList").innerHTML = cartLines().map(l => `<div class="row"><span>${esc(l.name)}${l.note ? `<span class="note">${esc(l.note)}</span>` : ""}<small style="display:block;color:var(--soft)">${won(l.price * l.qty)}</small></span><div class="step"><button data-minus="${l.id}" aria-label="빼기">−</button><b>${l.qty}</b><button class="plus" data-plus="${l.id}" aria-label="더하기">+</button></div></div>`).join("");
+  $("cartList").innerHTML = cartLines().map(l => `<div class="row"><span>${esc(l.name)}${l.note ? `<span class="note">${esc(l.note)}</span>` : ""}<small style="display:block;color:var(--soft)">${l.price ? won(l.price * l.qty) : "서비스 (무료)"}</small></span><div class="step"><button data-minus="${l.id}" aria-label="빼기">−</button><b>${l.qty}</b><button class="plus" data-plus="${l.id}" aria-label="더하기">+</button></div></div>`).join("");
   const sub = subTotal(), dc = discountOf(sub);
   $("mSub").textContent = won(sub);
   $("mDiscRow").classList.toggle("hide", !dc);

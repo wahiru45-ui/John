@@ -140,6 +140,17 @@ onAuthStateChanged(auth, user => {
 // ===== 메뉴 (손님 주문 앱과 같은 메뉴) =====
 const MENU = [
 {
+"c": "서비스 (1개 무료)",
+"svc": true,
+"i": [
+["조기 1마리", 0, ""],
+["군만두 3개", 0, ""],
+["김말이 2개", 0, ""],
+["공기밥 1개", 0, ""],
+["조미김(2g)", 0, ""]
+]
+},
+{
 "c": "도시락",
 "i": [
 [
@@ -1142,7 +1153,7 @@ function drawCats() { $("cats").innerHTML = MENU.map((c, i) => `<button data-cat
 function drawTiles() {
   const w = $("q").value.replace(/\s/g, "");
   const list = items.filter(it => w ? it.name.replace(/\s/g, "").includes(w) : it.cat === cat);
-  $("tiles").innerHTML = `<div class="grid">${list.map(it => `<button class="tile ${cart.has(it.id) ? "in" : ""}" data-add="${it.id}"><b>${esc(it.name)}</b><span>${won(it.price)}</span>${cart.has(it.id) ? `<i>${cart.get(it.id)}</i>` : ""}</button>`).join("") || `<p style="color:var(--soft)">찾는 메뉴가 없어요.</p>`}</div>`;
+  $("tiles").innerHTML = `<div class="grid">${list.map(it => `<button class="tile ${cart.has(it.id) ? "in" : ""}" data-add="${it.id}"><b>${esc(it.name)}</b><span>${it.price ? won(it.price) : "서비스"}</span>${cart.has(it.id) ? `<i>${cart.get(it.id)}</i>` : ""}</button>`).join("") || `<p style="color:var(--soft)">찾는 메뉴가 없어요.</p>`}</div>`;
   drawCats();
 }
 $("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return; cat = +b.dataset.cat; $("q").value = ""; drawTiles(); });
