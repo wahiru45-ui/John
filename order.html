@@ -133,10 +133,13 @@ li.in{background:var(--pick)}
 .srow{display:flex;justify-content:space-between;font-size:15px;padding:2px 0}
 .srow.disc b{color:var(--red)}
 .sgo{width:100%;margin-top:10px;border:0;border-radius:14px;background:var(--red);color:#fff;font-family:inherit;font-weight:800;font-size:18px;padding:15px}
-.rqs{display:flex;flex-direction:column;gap:2px}
-.rq{display:flex;align-items:center;gap:10px;padding:10px 4px;font-size:16px;cursor:pointer;border-bottom:1px dashed var(--line)}
-.rq:last-child{border-bottom:0}
-.rq.off{opacity:.35;pointer-events:none;text-decoration:line-through}
+.rqs{display:flex;flex-wrap:wrap;gap:6px}
+.rq{position:relative;cursor:pointer}
+.rq input{position:absolute;opacity:0;pointer-events:none}
+.rq span{display:inline-block;padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;font-size:13.5px;background:#fff;line-height:1.2}
+.rq input:checked+span{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.rq.off{opacity:.35;pointer-events:none}
+.rq.off span{text-decoration:line-through}
 .rq input{width:20px;height:20px;accent-color:var(--red);margin:0;flex:none}
 .panel{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;overscroll-behavior:contain}
 .panel.on{transform:none;visibility:visible;transition:transform .28s ease}
@@ -336,9 +339,9 @@ li.in{background:var(--pick)}
       </div>
     </div>
 
-    <div class="box" id="riderBox"><h4>🛵 배달 기사님께</h4>
-      <p id="riderNote" class="hide" style="margin:0 0 6px;font-size:13px;color:var(--red)">만나서 결제(카드·현금)는 기사님께 직접 받아야 해서 문 앞에 두기는 고를 수 없어요.</p>
-      <div class="rqs"><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 벨 눌러 주세요" checked><span>문 앞에 두고 벨 눌러 주세요</span></label><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 노크해 주세요"><span>문 앞에 두고 노크해 주세요</span></label><label class="rq"><input type="radio" name="rider" value="벨·노크 없이 문 앞에만 두고 가 주세요"><span>벨·노크 없이 문 앞에만 두고 가 주세요</span></label><label class="rq"><input type="radio" name="rider" value="직접 받을게요"><span>직접 받을게요</span></label><label class="rq"><input type="radio" name="rider" value="도착하면 전화 주세요"><span>도착하면 전화 주세요</span></label><label class="rq"><input type="radio" name="rider" value="직접 입력"><span>직접 입력</span></label></div>
+    <div class="box" id="riderBox"><h4 style="margin-bottom:8px">🛵 배달 기사님께</h4>
+      <p id="riderNote" class="hide" style="margin:0 0 6px;font-size:13px;color:var(--red)">만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요.</p>
+      <div class="rqs"><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 벨 눌러 주세요" checked><span>문 앞 + 벨</span></label><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 노크해 주세요"><span>문 앞 + 노크</span></label><label class="rq"><input type="radio" name="rider" value="벨·노크 없이 문 앞에만 두고 가 주세요"><span>문 앞에만 (벨·노크 X)</span></label><label class="rq"><input type="radio" name="rider" value="직접 받을게요"><span>직접 받을게요</span></label><label class="rq"><input type="radio" name="rider" value="도착하면 전화 주세요"><span>도착하면 전화</span></label><label class="rq"><input type="radio" name="rider" value="직접 입력"><span>직접 입력</span></label></div>
       <label class="field hide" id="riderTxtF" style="margin-top:8px"><input id="riderTxt" maxlength="80" placeholder="예: 공동현관 비밀번호 #1234, 경비실에 맡겨 주세요"></label>
     </div>
     <div class="box"><h4>가게 요청사항</h4>
