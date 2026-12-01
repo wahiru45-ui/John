@@ -86,6 +86,12 @@
   </div>
 
   <div class="box">
+    <h2>홍보 큐알 쪽지 출력 <span style="font-size:13px;font-weight:400;color:#666">· 1번 포스 프린터로 나와요 (약 7×8cm)</span></h2>
+    <div class="row" id="promoRow" style="display:flex;gap:8px"><button type="button" data-promo="1" style="flex:1">1장</button><button type="button" data-promo="5" style="flex:1">5장</button><button type="button" data-promo="10" style="flex:1">10장</button><button type="button" data-promo="20" style="flex:1">20장</button></div>
+    <div id="promoMsg" style="margin-top:6px;font-size:14px;color:#1e6b3f"></div>
+  </div>
+
+  <div class="box">
     <h2>① 이 컴퓨터는 몇 번 포스인가요?</h2>
     <div class="row posbtns">
       <button data-pos="1">1번 포스</button><button data-pos="2">2번 포스</button><button data-pos="3">3번 포스</button>
@@ -714,6 +720,23 @@ function watchTable() {
   }, () => {});
   onSnapshot(collection(db, "orders"), snap => { tableDocs = snap.docs || []; processTable(); }, e => log("테이블 오더 연결 오류: " + e.message));
 }
+// ---------- 홍보 큐알 쪽지 (항상 1번 포스로) ----------
+let PROMO_IMG = null;
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-promo]"); if (!b) return;
+  const n = +b.dataset.promo, msg = document.getElementById("promoMsg");
+  try {
+    msg.style.color = "#1e6b3f"; msg.textContent = "보내는 중…";
+    if (!PROMO_IMG) PROMO_IMG = Uint8Array.from(atob((await (await fetch("promo-slip.b64?v=2")).text()).trim()), c => c.charCodeAt(0));
+    const one = [0x1B, 0x40, ...PROMO_IMG, 0x1B, 0x4A, 120, 0x1D, 0x56, 0x01];
+    for (let k = 0; k < n; k += 5) {
+      const B = []; for (let i = 0; i < Math.min(5, n - k); i++) B.push(...one);
+      const u8 = Uint8Array.from(B); let str = ""; for (let i = 0; i < u8.length; i += 0x8000) str += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+      await addDoc(collection(db, "printJobs"), { targets: ["pos1"], data: btoa(str), what: `홍보 큐알 ${n}장`, at: Date.now(), doneBy: {} });
+    }
+    msg.textContent = `✔ 홍보 큐알 ${n}장을 1번 포스 프린터로 보냈어요`;
+  } catch (err) { msg.style.color = "#c0392b"; msg.textContent = "보내기 실패: " + err.message; }
+});
 function watchJobs() {
   onSnapshot(query(collection(db, "printJobs"), orderBy("at", "desc"), limit(20)), snap => { jobDocs = snap.docs || []; renderJobs(); processJobs(); },
     e => log("출력 대기열 오류: " + e.message));
