@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-12-01 | night/2026-12-01_조용한가게.mp4 (불 켜진 가게 앞 → 조용한 홀 → 생선구이 메뉴판 → 내일 점심 투표, 직접 만든 음악) | https://youtube.com/shorts/AGq_GLuzhOU · X https://x.com/delicioushouses/status/2127727516278542632 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgZ4KPsEj_r/ |
 | 2026-12-01 | fog-drive/2026-12-01_사장님의하루_안개.mp4 (어젯밤 퇴근길 → 안개 낀 아침 → 안개 속 배달 드라이브, 번호판 흐림·직접 만든 음악·투표 마무리) | https://youtube.com/shorts/bMxTn_Nof4A · 티스토리 https://delicioushouses.tistory.com/12 · X https://x.com/delicioushouses/status/2127672578139660639 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgZexagEngy/ |
 | 2026-12-01 | series/2026-12-01_자동화3편_주문지공유.mp4 (AI 가게 자동화 3편: 주방 주문지 공유·점심 직전 사고, 예시 화면·직접 만든 음악) | https://youtube.com/shorts/8UVaxL8s7lU · 티스토리 https://delicioushouses.tistory.com/10 · X https://x.com/delicioushouses/status/2127672969367630278 · 인스타 릴스 |
 | 2026-11-30 | dongrim/2026-11-30_동림동식자재.mp4 (사장님 장보기, 얼굴 흐림) | https://youtube.com/shorts/p4qFn5eBZlY |
