@@ -250,6 +250,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <button id="setBtn">⚙ 영업시간·할인</button>
     <button id="muteBtn" class="hide">🔕 알림 멈추기</button>
     <button id="printBtn">자동 인쇄 켜짐</button>
+    <button id="accBtn">자동 접수 꺼짐</button>
     <button id="soundBtn" class="hide" style="background:#c3321c;color:#fff">🔇 화면을 한 번 눌러야 소리가 나요</button>
     <button id="logout">로그아웃</button>
     </div>
@@ -1395,7 +1396,7 @@ onAuthStateChanged(auth, user => {
   $("app").classList.toggle("hide", !user);
   if (unsub) { unsub(); unsub = null; }
   if (unsubS) { unsubS(); unsubS = null; }
-  if (user) { listen(); listenSettings(); watchPT(); bankListen(); }
+  if (user) { listen(); listenSettings(); watchPT(); bankListen(); watchAA(); }
 });
 
 // ===== 영업시간·할인 설정 =====
@@ -1738,20 +1739,39 @@ function listen() {
 // ===== 손님 주문이 들어오면 바로 주문서 자동 출력 =====
 // 화면이 여러 대 켜져 있어도 한 대만 출력해요 (먼저 잡은 기기가 autoPrinted 표시)
 const autoTried = new Set();
+// 자동 접수(가게 전체 설정): 새 주문을 바로 '접수'로 바꿔요. 자동 인쇄(이 기기 설정)는 그대로 따로.
+let AA = false;
+function drawAccBtn() { const b = $("accBtn"); if (!b) return; b.textContent = AA ? "자동 접수 켜짐" : "자동 접수 꺼짐"; b.classList.toggle("on", AA); b.style.background = AA ? "#2f7d4f" : ""; b.style.color = AA ? "#fff" : ""; }
+function watchAA() { onSnapshot(doc(db, "settings", "autoAccept"), s => { AA = !!(s.exists() && s.data().on); drawAccBtn(); autoPrintNew(); }, e => console.error(e)); }
+$("accBtn").onclick = async () => {
+  const b = $("accBtn");
+  if (!AA && !confirmTap(b, "켜면 새 주문 바로 접수 · 한 번 더")) return;
+  try { await setDoc(doc(db, "settings", "autoAccept"), { on: !AA, at: Date.now() }); printNote(!AA ? "✔ 자동 접수를 켰어요 (모든 기기)" : "자동 접수를 껐어요"); } catch (e) { console.error(e); printNote("저장 실패: " + e.message, true); }
+};
 async function autoPrintNew() {
-  if (!P.auto || !ptReady) return;
   for (const o of orders) {
-    if (o.status !== "new" || isPayWait(o) || o.autoPrinted || autoTried.has(o.id)) continue;
-    if (Date.now() - msOf(o.paidAt || o.createdAt) > 10 * 60000) continue;   // 10분 지난 주문은 다시 안 뽑아요
-    autoTried.add(o.id);
+    if (isPayWait(o) || Date.now() - msOf(o.paidAt || o.createdAt) > 10 * 60000) continue;   // 10분 지난 주문은 건드리지 않아요
+    const isNew = o.status === "new", autoAcc = o.status === "accepted" && o.autoAccepted;
+    const wantAcc = AA && isNew;
+    const wantPrint = P.auto && ptReady && !o.autoPrinted && !autoTried.has(o.id + "#printed") && (isNew || autoAcc);
+    if (!wantAcc && !wantPrint) continue;
+    const key = o.id + (wantAcc ? "a" : "") + (wantPrint ? "p" : "");
+    if (autoTried.has(key)) continue;
+    autoTried.add(key);
     try {
-      const ok = await runTransaction(db, async t => {
+      const res = await runTransaction(db, async t => {
         const r = doc(db, "onlineOrders", o.id), d = await t.get(r);
-        if (!d.exists() || d.data().autoPrinted || d.data().status !== "new") return false;
-        t.update(r, { autoPrinted: Date.now() }); return true;
+        if (!d.exists()) return null;
+        const x = d.data(), upd = {};
+        if (x.payWait) return null;
+        if (wantAcc && x.status === "new") { upd.status = "accepted"; upd.acceptedAt = serverTimestamp(); upd.autoAccepted = true; }
+        const st = upd.status || x.status;
+        if (wantPrint && !x.autoPrinted && (st === "new" || (st === "accepted" && (x.autoAccepted || upd.autoAccepted)))) upd.autoPrinted = Date.now();
+        if (!Object.keys(upd).length) return null;
+        t.update(r, upd); return upd;
       });
-      if (ok) printOrder(o);
-    } catch (e) { console.error(e); autoTried.delete(o.id); }
+      if (res && res.autoPrinted && !autoTried.has(o.id + "#printed")) { autoTried.add(o.id + "#printed"); printOrder({ ...o, status: res.status || o.status }); }
+    } catch (e) { console.error(e); autoTried.delete(key); }
   }
 }
 
@@ -1763,7 +1783,7 @@ const muted = new Set();
 const msOf = t => t?.toMillis ? t.toMillis() : t?.toDate ? t.toDate().getTime() : Date.now();
 // 계좌이체 입금 대기: 입금 확인 전에는 '새 주문'이 아니에요
 const isPayWait = o => o.status === "new" && o.payWait;
-const pendingRing = () => orders.filter(o => o.status === "new" && !isPayWait(o) && !muted.has(o.id) &&
+const pendingRing = () => orders.filter(o => ((o.status === "new" && !isPayWait(o)) || (o.status === "accepted" && o.autoAccepted && Date.now() - msOf(o.paidAt || o.createdAt) < 20000)) && !muted.has(o.id) &&
   Date.now() - msOf(o.paidAt || o.createdAt) < RING_MS);
 // 손님이 '입금했어요'를 누른 주문: 가게가 확인할 때까지 알려줘요
 const payRing = () => orders.filter(o => isPayWait(o) && o.paySent && !muted.has(o.id + "p") && Date.now() - msOf(o.paySentAt) < RING_MS);
