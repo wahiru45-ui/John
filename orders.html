@@ -1677,6 +1677,7 @@ const nmz = s => String(s || "").replace(/[\s()（）·.\-]/g, "");
 function parseBank(t) {
   t = String(t || "").replace(/\r/g, "");
   if (/출금/.test(t) && !/입금/.test(t)) return null;
+  if (/자동입금/.test(t)) return null;   // 배달앱·카드사 정산(자동입금)은 손님 입금이 아니라 건너뜀
   const m = t.match(/입금\s*([\d,]+)\s*원/); if (!m) return null;
   const rest = t.slice(m.index + m[0].length).split(/잔액/)[0];
   const name = rest.split(/[\n\/|]+/).map(x => x.trim()).filter(Boolean)[0] || "";
