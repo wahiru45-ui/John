@@ -1744,9 +1744,9 @@ let AA = false;
 function drawAccBtn() { const b = $("accBtn"); if (!b) return; b.textContent = AA ? "자동 접수 켜짐" : "자동 접수 꺼짐"; b.classList.toggle("on", AA); b.style.background = AA ? "#2f7d4f" : ""; b.style.color = AA ? "#fff" : ""; }
 function watchAA() { onSnapshot(doc(db, "settings", "autoAccept"), s => { AA = !!(s.exists() && s.data().on); drawAccBtn(); autoPrintNew(); }, e => console.error(e)); }
 $("accBtn").onclick = async () => {
-  const b = $("accBtn");
-  if (!AA && !confirmTap(b, "켜면 새 주문 바로 접수 · 한 번 더")) return;
-  try { await setDoc(doc(db, "settings", "autoAccept"), { on: !AA, at: Date.now() }); printNote(!AA ? "✔ 자동 접수를 켰어요 (모든 기기)" : "자동 접수를 껐어요"); } catch (e) { console.error(e); printNote("저장 실패: " + e.message, true); }
+  const b = $("accBtn"), next = !AA;
+  AA = next; drawAccBtn();   // 바로 바뀐 걸 보여주고, 저장이 안 되면 되돌려요
+  try { await setDoc(doc(db, "settings", "autoAccept"), { on: next, at: Date.now() }); printNote(next ? "✔ 자동 접수를 켰어요 (모든 기기)" : "자동 접수를 껐어요"); autoPrintNew(); } catch (e) { console.error(e); AA = !next; drawAccBtn(); printNote("자동 접수 저장 실패: " + e.message, true); }
 };
 async function autoPrintNew() {
   for (const o of orders) {
