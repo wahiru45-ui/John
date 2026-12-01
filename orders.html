@@ -360,7 +360,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -1395,7 +1395,7 @@ onAuthStateChanged(auth, user => {
   $("app").classList.toggle("hide", !user);
   if (unsub) { unsub(); unsub = null; }
   if (unsubS) { unsubS(); unsubS = null; }
-  if (user) { listen(); listenSettings(); watchPT(); }
+  if (user) { listen(); listenSettings(); watchPT(); bankListen(); }
 });
 
 // ===== 영업시간·할인 설정 =====
@@ -1669,6 +1669,57 @@ $("sSave").onclick = async () => {
   catch (err) { console.error(err); $("sErr").textContent = "저장하지 못했어요. Firebase 규칙에 settings가 추가됐는지 확인해 주세요."; }
   finally { $("sSave").disabled = false; $("sSave").textContent = "설정 저장"; }
 };
+// ===== 농협 입금 문자 → 계좌이체 주문 자동 입금 확인 =====
+// 가게 폰(매크로드로이드)이 문자를 bankIn 에 올리면: 금액 + 입금자명이 맞는 입금 대기 주문이 딱 1건일 때만 자동 확인
+let BANK = [];
+const bankSeen = new Map();   // 문자 id → 처음 본 시각
+const nmz = s => String(s || "").replace(/[\s()（）·.\-]/g, "");
+function parseBank(t) {
+  t = String(t || "").replace(/\r/g, "");
+  if (/출금/.test(t) && !/입금/.test(t)) return null;
+  const m = t.match(/입금\s*([\d,]+)\s*원/); if (!m) return null;
+  const rest = t.slice(m.index + m[0].length).split(/잔액/)[0];
+  const name = rest.split(/[\n\/|]+/).map(x => x.trim()).filter(Boolean)[0] || "";
+  return { amount: +m[1].replace(/,/g, ""), name: name.replace(/^\(|\)$/g, "").slice(0, 20) };
+}
+function bankListen() {
+  onSnapshot(collection(db, "bankIn"), snap => { BANK = snap.docs.map(d => ({ id: d.id, ...d.data() })); bankMatch(); }, e => console.error(e));
+}
+async function bankMatch() {
+  for (const b of BANK) {
+    if (b.done || typeof b.text !== "string") continue;
+    if (!bankSeen.has(b.id)) bankSeen.set(b.id, Date.now());
+    const p = parseBank(b.text);
+    const waits = orders.filter(o => isPayWait(o) && Date.now() - msOf(o.createdAt) < 30 * 60000);
+    let hit = null, why = "";
+    if (p) {
+      const same = waits.filter(o => +o.total === p.amount);
+      const n = nmz(p.name);
+      const named = same.filter(o => { const d = nmz((o.payment || {}).depositor || (o.customer || {}).name); return n && d && (d.startsWith(n) || n.startsWith(d)); });
+      if (named.length === 1) hit = named[0];
+      else if (same.length) why = same.length > 1 ? "같은 금액 주문이 여러 건" : "입금자 이름이 달라요";
+      else why = "맞는 금액의 주문이 없어요";
+    }
+    const old = Date.now() - bankSeen.get(b.id) > 10 * 60000;
+    if (!p) { await bankClaim(b, null, null); continue; }              // 입금 문자가 아니면 정리만
+    if (!hit && !old) { if (!b._noted) { b._noted = 1; if (waits.length) printNote(`💰 입금 ${won(p.amount)} (${p.name || "이름 없음"}) — ${why}. 직접 확인해 주세요`, true); } continue; }
+    await bankClaim(b, p, hit);
+  }
+}
+async function bankClaim(b, p, hit) {
+  try {
+    const ok = await runTransaction(db, async t => {
+      const r = doc(db, "bankIn", b.id), d = await t.get(r);
+      if (!d.exists() || d.data().done) return false;
+      if (hit) { const or = doc(db, "onlineOrders", hit.id), od = await t.get(or); if (!od.exists() || !od.data().payWait) hit = null; else t.update(or, { payWait: false, "payment.paid": true, paidAt: serverTimestamp(), payAuto: true }); }
+      // 문자 원문(잔액 등)은 지우고 금액·이름만 남겨요
+      t.update(r, { done: true, text: deleteField(), key: deleteField(), amount: p ? p.amount : null, name: p ? p.name : null, order: hit ? hit.id : null, doneAt: Date.now() });
+      return true;
+    });
+    if (ok && hit) printNote(`💰 입금 확인 자동 완료 · ${hit.code || ""} ${won(p.amount)} (${p.name})`);
+  } catch (e) { console.error(e); }
+}
+
 function listen() {
   const kst = new Date(Date.now() + 9 * 3600e3);
   const start = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3600e3);
@@ -1678,6 +1729,7 @@ function listen() {
     render();
     ringCheck();
     autoPrintNew();
+    bankMatch();
   }, e => { console.error(e); $("newList").innerHTML = `<p class="empty">주문을 불러오지 못했어요. Firestore 규칙을 확인해 주세요.</p>`; });
 }
 

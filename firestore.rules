@@ -63,6 +63,14 @@ service cloud.firestore {
       allow write: if request.auth != null;
     }
     // 배달앱 영수증 (영수증 중계기가 저장)
+    // 농협 입금 문자 → 입금 자동 확인 (가게 폰 매크로드로이드가 비밀 키를 붙여서 보냄)
+    match /bankIn/{id} {
+      allow read, update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow create: if request.resource.data.keys().hasOnly(['text', 'key', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() < 500
+        && request.resource.data.key is string
+        && hashing.sha256(request.resource.data.key).toHexString() == 'A3CCC8AED04E2C76EE8DE05804D2890C826097C084A660D6D56C84474457ABF0';
+    }
     match /receipts/{id} {
       allow read, write: if request.auth != null;
     }
