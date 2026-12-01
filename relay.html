@@ -738,7 +738,7 @@ document.addEventListener("click", async e => {
   } catch (err) { msg.style.color = "#c0392b"; msg.textContent = "보내기 실패: " + err.message; }
 });
 function watchJobs() {
-  onSnapshot(query(collection(db, "printJobs"), orderBy("at", "desc"), limit(20)), snap => { jobDocs = snap.docs || []; renderJobs(); processJobs(); },
+  onSnapshot(query(collection(db, "printJobs"), orderBy("at", "desc"), limit(60)), snap => { jobDocs = snap.docs || []; renderJobs(); processJobs(); },
     e => log("출력 대기열 오류: " + e.message));
 }
 let jobDocs = [];
