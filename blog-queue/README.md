@@ -33,3 +33,4 @@
 | 2026-12-02_07_보온박스배달.jpg (안내문 거래처 문구 흐림) | 보온박스 두 줄 가득 싣고 단체 도시락 배달 도착 | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
 | 2026-12-02_08_수저닦기.jpg | 마감 후 숟가락·젓가락 하나하나 닦기 (손만 나옴) | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
 | 2026-12-02_09_안심수저집.jpg | 닦은 수저를 안심수저집에 쏙 | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
+| shorts/rain-commute/2026-12-03_비오는출근길.mp4 (영상, 번호판 흐림·무료 음악) | 비 오는 새벽 출근길 드라이브 | 대기 (오늘 묶음) | 대기 |
