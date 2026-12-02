@@ -1860,7 +1860,7 @@ const val = name => document.querySelector(`input[name=${name}]:checked`).value;
 // ===== 토스페이먼츠 결제위젯 (지금은 테스트 키 · ?paytest=1 로 켜요) =====
 const TOSS_CK = "test_gck_c19BLMAjehUoVvVRc0aMy5dQDSIrV5IfgP";
 const TOSS_TEST = TOSS_CK.startsWith("test_");
-const TOSS_CONFIRM = "";   // 결제 승인 서버 주소 (Cloudflare Worker). 비어 있으면 승인 없이 주문만 넣어요(테스트용)
+const TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";   // 결제 승인 서버 주소 (Cloudflare Worker). 비어 있으면 승인 없이 주문만 넣어요(테스트용)
 const TOSS_ON = (() => { const q = new URLSearchParams(location.search).get("paytest"); try { if (q === "1") localStorage.setItem("mbjPayTest", "1"); if (q === "0") localStorage.removeItem("mbjPayTest"); return localStorage.getItem("mbjPayTest") === "1"; } catch { return q === "1"; } })();
 if (TOSS_ON) { $("tossPick").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
 let tossW = null, tossReady = null;
