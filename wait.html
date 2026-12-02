@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>맛있는밥집 대기 등록</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f6f3ee;color:#222;padding-bottom:110px}
+header{background:#7a3b16;color:#fff;text-align:center;padding:16px 10px}
+header h1{font-size:20px}
+header p{font-size:13px;opacity:.85;margin-top:4px}
+.box{background:#fff;margin:12px;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.box h2{font-size:16px;margin-bottom:10px}
+.board{display:flex;justify-content:space-around;text-align:center}
+.board b{display:block;font-size:28px;color:#7a3b16}
+.board span{font-size:13px;color:#666}
+label{display:block;font-size:14px;margin:10px 0 4px;font-weight:600}
+input,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+textarea{height:60px;resize:none}
+.size{display:flex;align-items:center;gap:14px}
+.size button,.qty button{width:42px;height:42px;border-radius:50%;border:none;background:#eee;font-size:22px}
+.size b{font-size:22px;min-width:40px;text-align:center}
+.cat{font-size:13px;color:#7a3b16;font-weight:700;margin:14px 0 6px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0}
+.item .n{font-size:15px}.item .p{font-size:13px;color:#888}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;font-size:18px}
+.qty b{min-width:20px;text-align:center}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:12px;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+.bottom .sum{font-size:14px;margin-bottom:8px;text-align:center}
+.btn{width:100%;padding:16px;border:none;border-radius:12px;background:#7a3b16;color:#fff;font-size:18px;font-weight:700}
+.btn:disabled{background:#bbb}
+.btn.gray{background:#888;margin-top:10px}
+.my{text-align:center}
+.my .no{font-size:72px;font-weight:800;color:#7a3b16;line-height:1.1}
+.my .st{font-size:20px;font-weight:700;margin:8px 0}
+.my .ahead{font-size:17px}
+.called{background:#d62828!important;color:#fff;animation:blink 1s infinite}
+.called .no,.called .st{color:#fff}
+@keyframes blink{50%{opacity:.75}}
+.list{font-size:14px;text-align:left;margin-top:12px;color:#444;line-height:1.6}
+.msg{text-align:center;padding:30px 16px;font-size:16px;color:#555}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>맛있는밥집 쌍촌본점</h1><p>대기 등록 · 미리 주문</p></header>
+
+<div id="loading" class="msg">불러오는 중…</div>
+<div id="closed" class="msg hide">지금은 대기 접수를 받지 않습니다.<br>직원에게 문의해 주세요.</div>
+
+<!-- 등록 화면 -->
+<div id="form" class="hide">
+  <div class="box board">
+    <div><b id="bWait">0</b><span>대기 팀</span></div>
+    <div><b id="bTime">0분</b><span>예상 대기</span></div>
+  </div>
+  <div class="box">
+    <h2>대기 정보</h2>
+    <label>전화번호 (필수)</label>
+    <input id="phone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
+    <label>이름 (선택)</label>
+    <input id="name" maxlength="10" placeholder="예: 김OO">
+    <label>인원</label>
+    <div class="size"><button onclick="chSize(-1)">−</button><b id="size">2</b><button onclick="chSize(1)">+</button></div>
+  </div>
+  <div class="box">
+    <h2>미리 주문 (선택)</h2>
+    <p style="font-size:13px;color:#888">주문하시면 접수 즉시 조리를 시작해 자리에 앉으시면 바로 나갑니다. 결제는 식사 후 카운터에서 해주세요.</p>
+    <div id="menu"></div>
+    <label>요청사항</label>
+    <textarea id="memo" maxlength="100" placeholder="예: 아이 의자 필요해요"></textarea>
+  </div>
+</div>
+
+<!-- 내 순번 화면 -->
+<div id="mine" class="hide">
+  <div class="box my" id="myBox">
+    <div style="font-size:15px;color:#888" id="myLabel">내 대기번호</div>
+    <div class="no" id="myNo">-</div>
+    <div class="st" id="mySt"></div>
+    <div class="ahead" id="myAhead"></div>
+    <div class="list" id="myItems"></div>
+  </div>
+  <div class="box" style="font-size:13px;color:#666;line-height:1.6">
+    이 화면을 켜 두시면 차례가 됐을 때 진동과 소리로 알려 드립니다.<br>
+    호출 후 5분 안에 오지 않으시면 다음 손님이 먼저 입장할 수 있어요.
+  </div>
+  <div style="margin:12px"><button class="btn gray" id="cancelBtn" onclick="cancelMe()">대기 취소하기</button>
+  <button class="btn hide" id="againBtn" onclick="localStorage.removeItem('waitId');location.href='wait.html'">새로 대기 등록하기</button></div>
+</div>
+
+<div class="bottom hide" id="bottom">
+  <div class="sum" id="sum">주문 없이 대기만 등록</div>
+  <button class="btn" id="submit" onclick="submitWait()">대기 등록하기</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const MENU=[
+ ["백반",[["백반",8000],["고등어구이 백반",13000],["삼치구이 백반",13000],["갈치구이 백반",13000],["영광굴비 백반",15000]]],
+ ["고기·국",[["소고기불백(1인분)",12000],["쭈꾸미삼겹살(1인분)",12000],["육개장",10000],["물갈비(1인분)",12000]]],
+ ["탕·조림",[["닭볶음탕",30000],["갈치조림(1인분)",20000],["고등어조림(1인분)",30000],["고등어김치조림(1인분)",30000]]]
+];
+const $=id=>document.getElementById(id);
+const won=n=>n.toLocaleString()+"원";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let db,board={},cart={},size=2,myId=null,myDoc=null,lastStatus=null;
+
+var FIREBASE_CONFIG={apiKey:"AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",authDomain:"house-order-a689f.firebaseapp.com",projectId:"house-order-a689f",storageBucket:"house-order-a689f.firebasestorage.app",messagingSenderId:"621901289473",appId:"1:621901289473:web:952c5951744cd9f5b40800"};
+
+function drawMenu(){
+  let h="";
+  MENU.forEach(([c,items])=>{
+    h+=`<div class="cat">${c}</div>`;
+    items.forEach(([n,p])=>{
+      const q=cart[n]||0;
+      h+=`<div class="item"><div><div class="n">${n}</div><div class="p">${won(p)}</div></div>
+      <div class="qty"><button onclick="chQty('${n}',-1)">−</button><b>${q}</b><button onclick="chQty('${n}',1)">+</button></div></div>`;
+    });
+  });
+  $("menu").innerHTML=h;
+  const items=cartItems(),cnt=items.reduce((a,i)=>a+i.qty,0),tot=items.reduce((a,i)=>a+i.qty*i.price,0);
+  $("sum").textContent=cnt?`미리 주문 ${cnt}개 · ${won(tot)} (식후 결제)`:"주문 없이 대기만 등록";
+}
+function cartItems(){const r=[];MENU.forEach(([,it])=>it.forEach(([n,p])=>{if(cart[n])r.push({name:n,qty:cart[n],price:p})}));return r}
+function chQty(n,d){cart[n]=Math.max(0,Math.min(20,(cart[n]||0)+d));drawMenu()}
+function chSize(d){size=Math.max(1,Math.min(20,size+d));$("size").textContent=size}
+$("phone").addEventListener("input",e=>{let v=e.target.value.replace(/\D/g,"").slice(0,11);
+  e.target.value=v.length>7?v.replace(/(\d{3})(\d{3,4})(\d{4})/,"$1-$2-$3"):v.length>3?v.slice(0,3)+"-"+v.slice(3):v});
+
+function showBoard(){
+  const w=(board.waiting||[]).length;
+  $("bWait").textContent=w;
+  $("bTime").textContent=(w*(board.perTeam||5))+"분";
+  if(myDoc) drawMine();
+}
+
+async function nextNumber(){
+  const ref=db.collection("waitSeq").doc(today());
+  return db.runTransaction(async tx=>{
+    const s=await tx.get(ref);
+    const n=s.exists?s.data().n+1:1;
+    tx.set(ref,{n});
+    return n;
+  });
+}
+
+async function submitWait(){
+  const phone=$("phone").value.trim();
+  if(phone.replace(/\D/g,"").length<10){alert("전화번호를 정확히 입력해 주세요.");return}
+  const items=cartItems();
+  if(!items.length&&!confirm("메뉴를 미리 주문하지 않고 대기만 등록할까요?"))return;
+  $("submit").disabled=true;$("submit").textContent="등록 중…";
+  try{
+    const no=await nextNumber();
+    const ref=db.collection("waitlist").doc();
+    await ref.set({no,day:today(),phone,name:$("name").value.trim(),size,items,
+      total:items.reduce((a,i)=>a+i.qty*i.price,0),memo:$("memo").value.trim(),
+      status:"waiting",by:"customer",kitchenSent:false,time:Date.now()});
+    localStorage.setItem("waitId",ref.id);localStorage.setItem("waitDay",today());
+    history.replaceState(null,"","?id="+ref.id);
+    watchMine(ref.id);
+  }catch(e){
+    alert("등록에 실패했습니다. 잠시 후 다시 시도하거나 직원에게 말씀해 주세요.");
+    $("submit").disabled=false;$("submit").textContent="대기 등록하기";
+  }
+}
+
+function watchMine(id){
+  myId=id;
+  db.collection("waitlist").doc(id).onSnapshot(s=>{
+    if(!s.exists){localStorage.removeItem("waitId");location.href="wait.html";return}
+    myDoc=s.data();drawMine();
+  });
+}
+
+function drawMine(){
+  ["form","bottom","closed","loading"].forEach(x=>$(x).classList.add("hide"));
+  $("mine").classList.remove("hide");
+  const d=myDoc,box=$("myBox");
+  $("myNo").textContent=d.no+"번";
+  box.classList.toggle("called",d.status==="called");
+  const w=board.waiting||[],ahead=w.filter(n=>n<d.no).length;
+  const st={waiting:"대기 중",called:"지금 입장해 주세요!",seated:"입장 완료",cancel:"취소된 대기",noshow:"호출 후 미입장으로 취소됨"}[d.status]||"";
+  $("mySt").textContent=st;
+  $("myAhead").innerHTML=d.status==="waiting"?(ahead?`내 앞에 <b>${ahead}팀</b> · 약 ${ahead*(board.perTeam||5)}분`:"곧 입장 차례입니다"):"";
+  $("myItems").innerHTML=(d.items&&d.items.length?"<b>미리 주문</b><br>"+d.items.map(i=>`${i.name} ${i.qty}개`).join("<br>")+`<br>합계 ${won(d.total)} (식후 결제)`:"미리 주문 없음")+
+    (d.items&&d.items.length&&d.kitchenSent?"<br><span style='color:#2a7a2a'>✔ 주방 접수 완료</span>":"");
+  $("cancelBtn").classList.toggle("hide",!["waiting","called"].includes(d.status));
+  $("againBtn").classList.toggle("hide",!["cancel","noshow"].includes(d.status));
+  if(d.status==="called"&&lastStatus!=="called") alarm();
+  lastStatus=d.status;
+}
+
+function alarm(){
+  try{navigator.vibrate&&navigator.vibrate([400,200,400,200,800])}catch(e){}
+  try{const a=new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.4,0.8].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);
+      g.gain.setValueAtTime(.3,a.currentTime+t);o.start(a.currentTime+t);o.stop(a.currentTime+t+.25)})}catch(e){}
+}
+
+async function cancelMe(){
+  if(!confirm("대기를 취소할까요? 미리 주문한 메뉴도 함께 취소됩니다."))return;
+  try{await db.collection("waitlist").doc(myId).update({status:"cancel",cancelAt:Date.now()})}
+  catch(e){alert("취소에 실패했습니다. 직원에게 말씀해 주세요.")}
+}
+
+(async()=>{
+  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();}
+  catch(e){$("loading").textContent="연결에 실패했습니다. 새로고침해 주세요.";return}
+  drawMenu();
+  db.collection("settings").doc("waitboard").onSnapshot(s=>{
+    board=s.exists?s.data():{};showBoard();
+    if(!myId){
+      $("loading").classList.add("hide");
+      const open=board.open!==false;
+      $("closed").classList.toggle("hide",open);
+      $("form").classList.toggle("hide",!open);$("bottom").classList.toggle("hide",!open);
+    }
+  });
+  const q=new URLSearchParams(location.search).get("id");
+  const saved=localStorage.getItem("waitDay")===today()?localStorage.getItem("waitId"):null;
+  if(q||saved) watchMine(q||saved);
+})();
+</script>
+</body>
+</html>

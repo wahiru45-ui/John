@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대기 관리 - 맛있는밥집</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f2efea;color:#222}
+.hide{display:none!important}
+#login{max-width:340px;margin:80px auto;background:#fff;padding:24px;border-radius:14px}
+#login input{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{cursor:pointer;font-family:inherit}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#7a3b16;color:#fff;padding:10px 14px}
+.top h1{font-size:18px;margin-right:auto}
+.top label{font-size:14px;display:flex;align-items:center;gap:6px}
+.top input[type=number]{width:56px;padding:6px;border-radius:6px;border:none;font-size:15px}
+.tog{padding:8px 14px;border-radius:20px;border:none;font-size:15px;font-weight:700}
+.tog.on{background:#3ab54a;color:#fff}.tog.off{background:#ccc;color:#333}
+.top .s{background:transparent;border:1px solid #fff;color:#fff;padding:6px 10px;border-radius:6px}
+.wrap{display:flex;gap:12px;padding:12px;align-items:flex-start}
+.add{width:360px;flex-shrink:0;background:#fff;border-radius:12px;padding:14px}
+.add h2,.list h2{font-size:16px;margin-bottom:8px}
+.add input,.add textarea{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-bottom:6px}
+.add textarea{height:46px;resize:none}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.sz button{width:38px;height:38px;border-radius:50%;border:none;background:#eee;font-size:20px}
+.sz b{font-size:20px;min-width:34px;text-align:center}
+.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.mbtns button{padding:10px 4px;border:1px solid #ddd;background:#faf7f3;border-radius:8px;font-size:14px;position:relative}
+.mbtns button i{position:absolute;top:-6px;right:-6px;background:#d62828;color:#fff;border-radius:10px;font-style:normal;font-size:12px;padding:1px 6px}
+.cartline{font-size:13px;color:#555;min-height:18px;margin-bottom:6px}
+.big{width:100%;padding:14px;border:none;border-radius:10px;background:#7a3b16;color:#fff;font-size:17px;font-weight:700}
+.small{padding:4px 8px;border:1px solid #ccc;background:#fff;border-radius:6px;font-size:13px}
+.list{flex:1;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:#fff;border-radius:12px;padding:12px;border-left:6px solid #7a3b16}
+.card.called{border-left-color:#d62828;background:#fff4f4}
+.card .h{display:flex;justify-content:space-between;align-items:baseline}
+.card .no{font-size:30px;font-weight:800}
+.card .meta{font-size:13px;color:#666;margin:4px 0}
+.card .it{font-size:14px;line-height:1.5;margin:6px 0}
+.card .k{font-size:12px;color:#2a7a2a}
+.card .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.card .acts button{padding:10px;border:none;border-radius:8px;font-size:15px;font-weight:700}
+.b-call{background:#d62828;color:#fff}.b-seat{background:#3ab54a;color:#fff}
+.b-no{background:#eee}.b-cx{background:#eee}
+.done{margin-top:16px;font-size:13px;color:#666;background:#fff;border-radius:10px;padding:10px;line-height:1.7}
+#toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:14px 20px;border-radius:10px;font-size:16px;z-index:9;max-width:90%}
+.empty{padding:40px;text-align:center;color:#888;background:#fff;border-radius:12px}
+@media(max-width:760px){.wrap{flex-direction:column}.add{width:100%}}
+</style>
+</head>
+<body>
+<div id="login" class="hide">
+  <h2 style="margin-bottom:10px">대기 관리 로그인</h2>
+  <input id="em" type="email" placeholder="이메일">
+  <input id="pw" type="password" placeholder="비밀번호">
+  <button class="big" onclick="doLogin()">로그인</button>
+  <p id="lerr" style="color:#d62828;font-size:13px;margin-top:8px"></p>
+</div>
+
+<div id="app" class="hide">
+  <div class="top">
+    <h1>대기 관리 <span id="cnt" style="font-size:14px;opacity:.85"></span></h1>
+    <button id="openBtn" class="tog" onclick="toggleOpen()">접수</button>
+    <label>팀당 <input id="per" type="number" min="1" max="60" onchange="setPer()">분</label>
+    <button class="s" onclick="copyLink()">손님용 주소 복사</button>
+    <button class="s" onclick="auth.signOut()">로그아웃</button>
+  </div>
+  <div class="wrap">
+    <div class="add">
+      <h2>직원이 대기 등록</h2>
+      <input id="aPhone" type="tel" inputmode="numeric" placeholder="전화번호 (선택)">
+      <input id="aName" placeholder="이름 (선택)" maxlength="10">
+      <div class="row sz">인원 <button onclick="chS(-1)">−</button><b id="aSize">2</b><button onclick="chS(1)">+</button></div>
+      <div class="mbtns" id="mbtns"></div>
+      <div class="cartline" id="cartline"></div>
+      <button class="small" onclick="cart={};drawAdd()">메뉴 비우기</button>
+      <textarea id="aMemo" placeholder="요청사항" style="margin-top:6px"></textarea>
+      <button class="big" id="aBtn" onclick="addStaff()">대기 등록 (주방 바로 전송)</button>
+    </div>
+    <div class="list">
+      <div id="cards" class="cards"></div>
+      <div id="done" class="done"></div>
+    </div>
+  </div>
+</div>
+<div id="toast" class="hide"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const MENU=[["백반",8000],["고등어구이 백반",13000],["삼치구이 백반",13000],["갈치구이 백반",13000],["영광굴비 백반",15000],
+ ["소고기불백(1인분)",12000],["쭈꾸미삼겹살(1인분)",12000],["육개장",10000],["물갈비(1인분)",12000],
+ ["닭볶음탕",30000],["갈치조림(1인분)",20000],["고등어조림(1인분)",30000],["고등어김치조림(1인분)",30000]];
+const $=id=>document.getElementById(id);
+const won=n=>(n||0).toLocaleString()+"원";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db,auth,docs=[],board={},cart={},aSize=2,unsub=null,curDay=null,seen=new Set(),first=true;
+
+var FIREBASE_CONFIG={apiKey:"AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",authDomain:"house-order-a689f.firebaseapp.com",projectId:"house-order-a689f",storageBucket:"house-order-a689f.firebasestorage.app",messagingSenderId:"621901289473",appId:"1:621901289473:web:952c5951744cd9f5b40800"};
+function toast(m,ms=5000){$("toast").textContent=m;$("toast").classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.add("hide"),ms)}
+function beep(n=2){try{const a=new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=a.createOscillator(),g=a.createGain();o.frequency.value=990;o.connect(g);g.connect(a.destination);g.gain.value=.3;o.start(a.currentTime+i*.35);o.stop(a.currentTime+i*.35+.2)}}catch(e){}}
+
+/* ---------- 직원 등록 ---------- */
+function drawAdd(){
+  $("mbtns").innerHTML=MENU.map(([n,p])=>`<button onclick="cart['${n}']=(cart['${n}']||0)+1;drawAdd()">${n}${cart[n]?`<i>${cart[n]}</i>`:""}</button>`).join("");
+  const it=items();$("cartline").textContent=it.length?it.map(i=>i.name+" "+i.qty).join(", ")+" · "+won(it.reduce((a,i)=>a+i.qty*i.price,0)):"메뉴 미선택 (대기만 등록)";
+}
+function items(){return MENU.filter(([n])=>cart[n]).map(([n,p])=>({name:n,qty:cart[n],price:p}))}
+function chS(d){aSize=Math.max(1,Math.min(20,aSize+d));$("aSize").textContent=aSize}
+async function nextNumber(){
+  const ref=db.collection("waitSeq").doc(today());
+  return db.runTransaction(async tx=>{const s=await tx.get(ref);const n=s.exists?s.data().n+1:1;tx.set(ref,{n});return n});
+}
+async function addStaff(){
+  $("aBtn").disabled=true;
+  try{
+    const it=items(),no=await nextNumber();
+    await db.collection("waitlist").doc().set({no,day:today(),phone:$("aPhone").value.trim(),name:$("aName").value.trim(),size:aSize,
+      items:it,total:it.reduce((a,i)=>a+i.qty*i.price,0),memo:$("aMemo").value.trim(),status:"waiting",by:"staff",kitchenSent:false,time:Date.now()});
+    toast(no+"번 대기 등록 완료");
+    cart={};aSize=2;$("aSize").textContent=2;["aPhone","aName","aMemo"].forEach(x=>$(x).value="");drawAdd();
+  }catch(e){alert("등록 실패: "+e.message)}
+  $("aBtn").disabled=false;
+}
+
+/* ---------- 목록 ---------- */
+function listen(){
+  if(unsub)unsub();
+  curDay=today();first=true;seen=new Set();
+  unsub=db.collection("waitlist").where("day","==",curDay).onSnapshot(s=>{
+    docs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.no-b.no);
+    docs.forEach(d=>{
+      if(!first&&!seen.has(d.id)&&d.by==="customer"){beep(2);toast(`새 대기 ${d.no}번 (${d.size}명)${d.items&&d.items.length?" · 미리주문 있음":""}`)}
+      seen.add(d.id);
+      relay(d);
+    });
+    first=false;draw();syncBoard();
+  },e=>toast("목록 오류: "+e.message,10000));
+}
+
+// 예약 주문을 주방(orders)으로 자동 전송 / 취소 시 주방 주문 삭제
+async function relay(d){
+  const active=["waiting","called","seated"].includes(d.status);
+  if(active&&d.items&&d.items.length&&!d.kitchenSent){
+    const wref=db.collection("waitlist").doc(d.id),oref=db.collection("orders").doc("wait-"+d.id);
+    try{await db.runTransaction(async tx=>{
+      const w=await tx.get(wref);if(!w.exists||w.data().kitchenSent)return;
+      const x=w.data();
+      tx.set(oref,{id:"wait-"+d.id,table:"",waitNo:x.no,items:x.items,time:Date.now(),status:"new",
+        memo:`[대기 ${x.no}번 · ${x.size}명]`+(x.memo?" "+x.memo:""),closed:false,wait:true});
+      tx.update(wref,{kitchenSent:true,orderId:"wait-"+d.id,sentAt:Date.now()});
+    })}catch(e){console.log(e)}
+  }
+  if(d.status==="cancel"&&d.kitchenSent&&d.orderId&&!d.orderRemoved){
+    try{
+      await db.collection("orders").doc(d.orderId).delete();
+      await db.collection("waitlist").doc(d.id).update({orderRemoved:true});
+      beep(3);toast(`⚠ ${d.no}번 대기 취소 → 주방 주문(${d.items.map(i=>i.name+" "+i.qty).join(", ")})도 삭제했습니다`,10000);
+    }catch(e){console.log(e)}
+  }
+}
+
+async function syncBoard(){
+  const waiting=docs.filter(d=>d.status==="waiting").map(d=>d.no);
+  const called=docs.filter(d=>d.status==="called").map(d=>d.no);
+  if(JSON.stringify(waiting)!==JSON.stringify(board.waiting||[])||JSON.stringify(called)!==JSON.stringify(board.called||[])||board.day!==curDay)
+    await db.collection("settings").doc("waitboard").set({waiting,called,day:curDay,updated:Date.now()},{merge:true});
+}
+
+function mins(t){return Math.max(0,Math.floor((Date.now()-t)/60000))}
+function draw(){
+  const act=docs.filter(d=>["waiting","called"].includes(d.status));
+  $("cnt").textContent=`· 대기 ${docs.filter(d=>d.status==="waiting").length}팀 · 호출 ${docs.filter(d=>d.status==="called").length}팀`;
+  $("cards").innerHTML=act.length?act.map(d=>`
+   <div class="card ${d.status}">
+    <div class="h"><span class="no">${d.no}번</span><b>${d.size}명</b></div>
+    <div class="meta">${esc(d.name)} ${d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:""} · ${mins(d.time)}분 대기 · ${d.by==="staff"?"직원등록":"QR등록"}</div>
+    ${d.status==="called"?`<div style="color:#d62828;font-weight:700">호출 중 (${mins(d.calledAt||Date.now())}분 경과)</div>`:""}
+    <div class="it">${d.items&&d.items.length?d.items.map(i=>esc(i.name)+" "+i.qty).join("<br>")+`<br><b>${won(d.total)}</b>`:"미리 주문 없음"}</div>
+    ${d.memo?`<div class="meta">📝 ${esc(d.memo)}</div>`:""}
+    ${d.items&&d.items.length?`<div class="k">${d.kitchenSent?"✔ 주방 전송됨":"주방 전송 중…"}</div>`:""}
+    <div class="acts">
+     ${d.status==="waiting"?`<button class="b-call" onclick="setSt('${d.id}','called')">호출</button>`:`<button class="b-call" onclick="setSt('${d.id}','called')">다시 호출</button>`}
+     <button class="b-seat" onclick="setSt('${d.id}','seated')">입장</button>
+     <button class="b-no" onclick="setSt('${d.id}','noshow')">노쇼</button>
+     <button class="b-cx" onclick="setSt('${d.id}','cancel')">취소</button>
+    </div>
+   </div>`).join(""):`<div class="empty">대기 중인 손님이 없습니다</div>`;
+  const fin=docs.filter(d=>!["waiting","called"].includes(d.status));
+  const lab={seated:"입장",cancel:"취소",noshow:"노쇼"};
+  $("done").innerHTML=fin.length?"<b>오늘 처리됨</b><br>"+fin.map(d=>`${d.no}번 ${d.size}명 - ${lab[d.status]||d.status}`+(d.status!=="seated"?` <button class="small" onclick="setSt('${d.id}','waiting')">되돌리기</button>`:"")).join("<br>"):"";
+}
+
+async function setSt(id,st){
+  const d=docs.find(x=>x.id===id);
+  if(st==="cancel"&&!confirm(`${d.no}번 대기를 취소할까요?`+(d.kitchenSent?"\n주방에 들어간 주문도 삭제됩니다.":"")))return;
+  if(st==="noshow"&&!confirm(`${d.no}번을 노쇼 처리할까요? (주방 주문은 그대로 둡니다)`))return;
+  const u={status:st};
+  if(st==="called")u.calledAt=Date.now();
+  if(st==="seated")u.seatedAt=Date.now();
+  if(st==="waiting"&&d.orderRemoved){u.orderRemoved=false;u.kitchenSent=false}
+  try{await db.collection("waitlist").doc(id).update(u)}catch(e){alert("실패: "+e.message)}
+}
+
+/* ---------- 설정 ---------- */
+function drawBoard(){
+  const open=board.open!==false;
+  $("openBtn").textContent=open?"QR 접수 중":"QR 접수 멈춤";
+  $("openBtn").className="tog "+(open?"on":"off");
+  if(document.activeElement!==$("per"))$("per").value=board.perTeam||5;
+}
+function toggleOpen(){db.collection("settings").doc("waitboard").set({open:board.open===false},{merge:true})}
+function setPer(){const v=Math.max(1,Math.min(60,+$("per").value||5));db.collection("settings").doc("waitboard").set({perTeam:v},{merge:true})}
+function copyLink(){const u=location.href.replace(/wait-admin\.html.*/,"wait.html");navigator.clipboard&&navigator.clipboard.writeText(u);toast("복사됨: "+u)}
+async function doLogin(){try{await auth.signInWithEmailAndPassword($("em").value.trim(),$("pw").value)}catch(e){$("lerr").textContent="로그인 실패"}}
+
+(async()=>{
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db=firebase.firestore();auth=firebase.auth();
+  drawAdd();
+  auth.onAuthStateChanged(u=>{
+    $("login").classList.toggle("hide",!!u);$("app").classList.toggle("hide",!u);
+    if(!u){if(unsub)unsub();return}
+    db.collection("settings").doc("waitboard").onSnapshot(s=>{board=s.exists?s.data():{};drawBoard()});
+    listen();
+  });
+  setInterval(()=>{if(auth.currentUser){if(today()!==curDay)listen();else draw()}},30000);
+})();
+</script>
+</body>
+</html>

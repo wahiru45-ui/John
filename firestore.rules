@@ -78,5 +78,30 @@ service cloud.firestore {
     match /printJobs/{id} {
       allow read, write: if request.auth != null;
     }
+    // ===== 대기순번 · 예약 자동주문 (wait.html / wait-admin.html) =====
+    match /waitlist/{id} {
+      allow get: if true;
+      allow list, delete: if request.auth != null;
+      allow create: if request.auth != null
+        || (request.resource.data.status == 'waiting'
+            && request.resource.data.kitchenSent == false
+            && request.resource.data.no is int
+            && request.resource.data.size is int
+            && request.resource.data.size >= 1 && request.resource.data.size <= 20
+            && request.resource.data.items is list
+            && request.resource.data.items.size() <= 60
+            && request.resource.data.phone is string
+            && request.resource.data.phone.size() <= 20);
+      allow update: if request.auth != null
+        || (resource.data.status in ['waiting', 'called']
+            && request.resource.data.status == 'cancel'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelAt']));
+    }
+    match /waitSeq/{day} {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      allow delete: if request.auth != null;
+    }
   }
 }
