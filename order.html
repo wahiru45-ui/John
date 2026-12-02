@@ -143,6 +143,12 @@ li.in{background:var(--pick)}
 .rq.off{opacity:.35;pointer-events:none}
 .rq.off span{text-decoration:line-through}
 .rq input{width:20px;height:20px;accent-color:var(--red);margin:0;flex:none}
+.tossPick{display:block;margin-top:10px;cursor:pointer}
+.tossPick input{position:absolute;opacity:0;pointer-events:none}
+.tossPick span{display:block;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;text-align:center;font-size:15px;background:#fff}
+.tossPick input:checked+span{border-color:#3182f6;background:#eef5ff;color:#1b64da}
+.tossPick em{font-style:normal;font-size:12px;background:#ffe9a8;color:#7a5a00;border-radius:999px;padding:2px 7px;margin-left:4px}
+#tossBox{margin-top:8px}
 .panel{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;overscroll-behavior:contain}
 .panel.on{transform:none;visibility:visible;transition:transform .28s ease}
 .ptop{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;z-index:2}
@@ -317,6 +323,8 @@ li.in{background:var(--pick)}
         <label><input type="radio" name="pay" value="cash"><span>만나서<br>현금</span></label>
         <label><input type="radio" name="pay" value="transfer"><span>계좌이체<br><small style="font-weight:600;font-size:12px">미리 보내기</small></span></label>
       </div>
+      <label class="tossPick hide" id="tossPick"><input type="radio" name="pay" value="toss"><span>💳 <b>앱에서 바로 결제</b> (카드·간편결제) <em id="tossTag">테스트</em></span></label>
+      <div id="tossBox" class="hide"><div id="tossMethods"></div><div id="tossAgree"></div></div>
       <div class="soon" aria-disabled="true">💳 <b>앱에서 바로 결제</b> (카드·간편결제) <span>12월 중순 오픈 예정</span></div>
       <p class="hint" id="payHint"></p>
       <div id="bankBox" class="bank hide">
@@ -1722,6 +1730,7 @@ const baseNow = sub => val("how") === "delivery" ? baseFeeOf(sub) : 0;
 const baseHint = sub => { const nx = baseList().find(t => t.min > sub && (+t.fee || 0) < baseFeeOf(sub)); return nx ? `${won(nx.min - sub)} 더 담으면 ${nx.fee ? won(nx.fee) : "무료"}` : ""; };
 const tipNow = () => val("how") === "delivery" && G.status === "ok" ? G.tip : 0;
 function renderCart() {
+  tossSync();
   $("cartList").innerHTML = cartLines().map(l => `<div class="row"><span>${esc(l.name)}${l.note ? `<span class="note">${esc(l.note)}</span>` : ""}<small style="display:block;color:var(--soft)">${l.price ? won(l.price * l.qty) : "서비스 (무료)"}</small></span><div class="step"><button data-minus="${l.id}" aria-label="빼기">−</button><b>${l.qty}</b><button class="plus" data-plus="${l.id}" aria-label="더하기">+</button></div></div>`).join("");
   const sub = subTotal(), dc = discountOf(sub);
   $("mSub").textContent = won(sub);
@@ -1848,7 +1857,66 @@ $("addrBtn").onclick = async () => {
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = closePanel);
 
 const val = name => document.querySelector(`input[name=${name}]:checked`).value;
-const PAYHINT = { card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
+// ===== 토스페이먼츠 결제위젯 (지금은 테스트 키 · ?paytest=1 로 켜요) =====
+const TOSS_CK = "test_gck_c19BLMAjehUoVvVRc0aMy5dQDSIrV5IfgP";
+const TOSS_TEST = TOSS_CK.startsWith("test_");
+const TOSS_ON = (() => { const q = new URLSearchParams(location.search).get("paytest"); try { if (q === "1") localStorage.setItem("mbjPayTest", "1"); if (q === "0") localStorage.removeItem("mbjPayTest"); return localStorage.getItem("mbjPayTest") === "1"; } catch { return q === "1"; } })();
+if (TOSS_ON) { $("tossPick").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
+let tossW = null, tossReady = null;
+const tossAmount = () => { const sub = subTotal(); return sub - discountOf(sub) - stampOf(sub) + baseNow(sub) + tipNow(); };
+function loadTossSdk() {
+  if (window.TossPayments) return Promise.resolve();
+  return new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://js.tosspayments.com/v2/standard"; sc.onload = ok; sc.onerror = () => no(new Error("토스 결제 모듈을 불러오지 못했어요")); document.head.appendChild(sc); });
+}
+function tossInit() {
+  if (tossReady) return tossReady;
+  tossReady = (async () => {
+    await loadTossSdk();
+    tossW = TossPayments(TOSS_CK).widgets({ customerKey: TossPayments.ANONYMOUS });
+    await tossW.setAmount({ currency: "KRW", value: Math.max(0, tossAmount()) });
+    await Promise.all([tossW.renderPaymentMethods({ selector: "#tossMethods", variantKey: "DEFAULT" }), tossW.renderAgreement({ selector: "#tossAgree", variantKey: "AGREEMENT" })]);
+  })();
+  tossReady.catch(e => { console.error(e); tossReady = null; tossW = null; $("err").textContent = "결제창을 불러오지 못했어요. 다른 결제 방법을 골라 주세요."; });
+  return tossReady;
+}
+function tossSync() { if (tossW) tossW.setAmount({ currency: "KRW", value: Math.max(0, tossAmount()) }).catch(() => {}); }
+async function tossPay(order) {
+  $("submit").disabled = true; $("submit").textContent = "결제창 여는 중…";
+  try {
+    await tossInit();
+    order.payment = { method: "toss", receipt: false, test: TOSS_TEST };
+    const orderId = "MBJ" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
+    await tossW.setAmount({ currency: "KRW", value: order.total });
+    const { createdAt, ...rest } = order;
+    localStorage.setItem("mbjTossPend", JSON.stringify({ orderId, amount: order.total, at: Date.now(), order: rest }));
+    const back = location.origin + location.pathname;
+    const n = order.items.length, first = order.items[0].name;
+    await tossW.requestPayment({
+      orderId, orderName: (n > 1 ? `${first} 외 ${n - 1}건` : first).slice(0, 100),
+      successUrl: back + "?toss=ok", failUrl: back + "?toss=fail",
+      ...(order.customer.name ? { customerName: order.customer.name } : {}),
+      customerMobilePhone: order.customer.phone
+    });
+  } catch (e) {
+    console.error(e);
+    $("err").textContent = e && e.code === "USER_CANCEL" ? "결제를 취소했어요." : "결제를 시작하지 못했어요: " + (e && e.message || e);
+  } finally { $("submit").disabled = false; renderCart(); }
+}
+// 결제하고 돌아왔을 때: 금액·주문번호가 맞으면 주문을 넣어요 (결제 승인은 다음 단계에서 서버가 해요)
+async function tossReturn() {
+  const q = new URLSearchParams(location.search), t = q.get("toss"); if (!t) return;
+  history.replaceState(history.state, "", location.pathname);
+  let p = null; try { p = JSON.parse(localStorage.getItem("mbjTossPend") || "null"); } catch {}
+  if (t !== "ok") { if (cart.size) $("goCheckout").onclick(); $("err").textContent = "결제가 완료되지 않았어요" + (q.get("message") ? ": " + q.get("message") : "."); return; }
+  const paymentKey = q.get("paymentKey"), orderId = q.get("orderId"), amount = +q.get("amount");
+  if (!p || p.orderId !== orderId || +p.amount !== amount) { if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제 정보가 주문과 맞지 않아요. 가게로 전화해 주세요 (${SHOP.phone}).`; return; }
+  localStorage.removeItem("mbjTossPend");
+  const order = { ...p.order, createdAt: serverTimestamp(), payment: { ...p.order.payment, paid: true, confirmed: false, paymentKey, tossOrderId: orderId } };
+  try { order.code = await nextCode(); const ref = await addDoc(collection(db, "onlineOrders"), order); showDone(ref.id, order); }
+  catch (e) { console.error(e); if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제는 됐는데 주문이 전송되지 않았어요. 가게로 전화해 주세요 (${SHOP.phone}).`; }
+}
+
+const PAYHINT = { toss: "토스 결제창에서 카드·간편결제로 바로 결제해요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
 function syncForm() {
   const pay = val("pay");
   $("addrField").classList.toggle("hide", val("how") !== "delivery");
@@ -1861,7 +1929,9 @@ function syncForm() {
   $("riderTxtF").classList.toggle("hide", val("rider") !== "직접 입력");
   $("payHint").textContent = PAYHINT[pay];
   $("bankBox").classList.toggle("hide", pay !== "transfer");
-  $("receiptBox").classList.toggle("hide", pay === "card");
+  $("receiptBox").classList.toggle("hide", pay === "card" || pay === "toss");
+  $("tossBox").classList.toggle("hide", pay !== "toss");
+  if (pay === "toss") tossInit();
   $("rcDetail").classList.toggle("hide", val("rc") !== "yes");
   const biz = val("rcType") === "business";
   $("rcLabel").textContent = biz ? "사업자등록번호 (10자리)" : "휴대폰 번호";
@@ -1889,7 +1959,7 @@ function loadInfo() {
   if (s.sides) setRadio("sides", s.sides);
   if (s.memo) $("memo").value = s.memo;
   if (s.riderTxt) $("riderTxt").value = s.riderTxt;
-  if (s.pay) setRadio("pay", s.pay);
+  if (s.pay && (s.pay !== "toss" || TOSS_ON)) setRadio("pay", s.pay);
   if (s.rc) setRadio("rc", s.rc);
   if (s.rcType) setRadio("rcType", s.rcType);
   if (s.keep === false) $("keepInfo").checked = false;
@@ -1973,6 +2043,7 @@ $("submit").onclick = async () => {
   order.payment = pay;
   if (pay.method === "transfer") order.payWait = true;
   saveInfo();
+  if (pay.method === "toss") { await tossPay(order); return; }
   $("submit").disabled = true; $("submit").textContent = "주문 넣는 중…";
   try {
     order.code = await nextCode();
@@ -2129,7 +2200,7 @@ function saveCart() {
   if (!d || !Array.isArray(d.items) || Date.now() - (d.at || 0) > 3600000) { try { localStorage.removeItem(CART_KEY); } catch {} return; }
   for (const [name, q] of d.items) { const it = items.find(x => x.name === name); if (it && q > 0) { cart.set(it.id, Math.min(q, 99)); updateRow(it.id); } }
   updateBar();
-  if (!cart.size) return;
+  if (!cart.size || new URLSearchParams(location.search).get("toss")) return;
   // 새로고침 전에 열려 있던 창을 다시 열어요 (방문 기록 칸은 이미 있으니 새로 만들지 않아요)
   const reuse = history.state && history.state.mbjLayer;
   if (d.view === "checkout") { $("goCheckout").onclick(); }
@@ -2137,6 +2208,7 @@ function saveCart() {
   else return;
   if (reuse && layers.length) { skipPop++; try { history.back(); } catch { skipPop--; } }   // 방금 만든 칸 대신 원래 칸을 써요
 })();
+tossReturn();
 setInterval(saveCart, 1500);
 addEventListener("pagehide", saveCart);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveCart(); });
