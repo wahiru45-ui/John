@@ -107,9 +107,11 @@ function beep(n=2){try{const a=new (window.AudioContext||window.webkitAudioConte
 
 /* ---------- 직원 등록 ---------- */
 function drawAdd(){
-  $("mbtns").innerHTML=MENU.map(([n,p])=>`<button onclick="cart['${n}']=(cart['${n}']||0)+1;drawAdd()">${n}${cart[n]?`<i>${cart[n]}</i>`:""}</button>`).join("");
+  $("mbtns").innerHTML=MENU.map(([n,p])=>`<button onclick="addQ('${n}')">${n}${cart[n]?`<i>${cart[n]}</i>`:""}</button>`).join("");
   const it=items();$("cartline").textContent=it.length?it.map(i=>i.name+" "+i.qty).join(", ")+" · "+won(it.reduce((a,i)=>a+i.qty*i.price,0)):"메뉴 미선택 (대기만 등록)";
 }
+const MIN2=["쭈꾸미삼겹살(1인분)","갈치조림(1인분)","고등어조림(1인분)","고등어김치조림(1인분)"];
+function addQ(n){cart[n]=(cart[n]||0)+(MIN2.includes(n)&&!cart[n]?2:1);drawAdd()}
 function items(){return MENU.filter(([n])=>cart[n]).map(([n,p])=>({name:n,qty:cart[n],price:p}))}
 function chS(d){aSize=Math.max(1,Math.min(20,aSize+d));$("aSize").textContent=aSize}
 async function nextNumber(){
@@ -152,7 +154,7 @@ async function relay(d){
       const w=await tx.get(wref);if(!w.exists||w.data().kitchenSent)return;
       const x=w.data();
       tx.set(oref,{id:"wait-"+d.id,table:"",waitNo:x.no,items:x.items,time:Date.now(),status:"new",
-        memo:`[대기 ${x.no}번 · ${x.size}명]`+(x.memo?" "+x.memo:""),closed:false,wait:true});
+        memo:`[대기 ${x.no}번${x.size?" · "+x.size+"명":""}]`+(x.memo?" "+x.memo:""),closed:false,wait:true});
       tx.update(wref,{kitchenSent:true,orderId:"wait-"+d.id,sentAt:Date.now()});
     })}catch(e){console.log(e)}
   }
@@ -178,7 +180,7 @@ function draw(){
   $("cnt").textContent=`· 대기 ${docs.filter(d=>d.status==="waiting").length}팀 · 호출 ${docs.filter(d=>d.status==="called").length}팀`;
   $("cards").innerHTML=act.length?act.map(d=>`
    <div class="card ${d.status}">
-    <div class="h"><span class="no">${d.no}번</span><b>${d.size}명</b></div>
+    <div class="h"><span class="no">${d.no}번</span><b>${d.size?d.size+"명":""}</b></div>
     <div class="meta">${esc(d.name)} ${d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:""} · ${mins(d.time)}분 대기 · ${d.by==="staff"?"직원등록":"QR등록"}</div>
     ${d.status==="called"?`<div style="color:#d62828;font-weight:700">호출 중 (${mins(d.calledAt||Date.now())}분 경과)</div>`:""}
     <div class="it">${d.items&&d.items.length?d.items.map(i=>esc(i.name)+" "+i.qty).join("<br>")+`<br><b>${won(d.total)}</b>`:"미리 주문 없음"}</div>
@@ -193,7 +195,7 @@ function draw(){
    </div>`).join(""):`<div class="empty">대기 중인 손님이 없습니다</div>`;
   const fin=docs.filter(d=>!["waiting","called"].includes(d.status));
   const lab={seated:"입장",cancel:"취소",noshow:"노쇼"};
-  $("done").innerHTML=fin.length?"<b>오늘 처리됨</b><br>"+fin.map(d=>`${d.no}번 ${d.size}명 - ${lab[d.status]||d.status}`+(d.status!=="seated"?` <button class="small" onclick="setSt('${d.id}','waiting')">되돌리기</button>`:"")).join("<br>"):"";
+  $("done").innerHTML=fin.length?"<b>오늘 처리됨</b><br>"+fin.map(d=>`${d.no}번 - ${lab[d.status]||d.status}`+(d.status!=="seated"?` <button class="small" onclick="setSt('${d.id}','waiting')">되돌리기</button>`:"")).join("<br>"):"";
 }
 
 async function setSt(id,st){

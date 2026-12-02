@@ -57,15 +57,6 @@ textarea{height:60px;resize:none}
     <div><b id="bTime">0분</b><span>예상 대기</span></div>
   </div>
   <div class="box">
-    <h2>대기 정보</h2>
-    <label>전화번호 (필수)</label>
-    <input id="phone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
-    <label>이름 (선택)</label>
-    <input id="name" maxlength="10" placeholder="예: 김OO">
-    <label>인원</label>
-    <div class="size"><button onclick="chSize(-1)">−</button><b id="size">2</b><button onclick="chSize(1)">+</button></div>
-  </div>
-  <div class="box">
     <h2>미리 주문 (선택)</h2>
     <p style="font-size:13px;color:#888">주문하시면 접수 즉시 조리를 시작해 자리에 앉으시면 바로 나갑니다. 결제는 식사 후 카운터에서 해주세요.</p>
     <div id="menu"></div>
@@ -107,7 +98,7 @@ const MENU=[
 const $=id=>document.getElementById(id);
 const won=n=>n.toLocaleString()+"원";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-let db,board={},cart={},size=2,myId=null,myDoc=null,lastStatus=null;
+let db,board={},cart={},myId=null,myDoc=null,lastStatus=null;
 
 var FIREBASE_CONFIG={apiKey:"AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",authDomain:"house-order-a689f.firebaseapp.com",projectId:"house-order-a689f",storageBucket:"house-order-a689f.firebasestorage.app",messagingSenderId:"621901289473",appId:"1:621901289473:web:952c5951744cd9f5b40800"};
 
@@ -117,7 +108,7 @@ function drawMenu(){
     h+=`<div class="cat">${c}</div>`;
     items.forEach(([n,p])=>{
       const q=cart[n]||0;
-      h+=`<div class="item"><div><div class="n">${n}</div><div class="p">${won(p)}</div></div>
+      h+=`<div class="item"><div><div class="n">${n}</div><div class="p">${won(p)}${MIN2.includes(n)?" · 2인분 이상":""}</div></div>
       <div class="qty"><button onclick="chQty('${n}',-1)">−</button><b>${q}</b><button onclick="chQty('${n}',1)">+</button></div></div>`;
     });
   });
@@ -126,10 +117,8 @@ function drawMenu(){
   $("sum").textContent=cnt?`미리 주문 ${cnt}개 · ${won(tot)} (식후 결제)`:"주문 없이 대기만 등록";
 }
 function cartItems(){const r=[];MENU.forEach(([,it])=>it.forEach(([n,p])=>{if(cart[n])r.push({name:n,qty:cart[n],price:p})}));return r}
-function chQty(n,d){cart[n]=Math.max(0,Math.min(20,(cart[n]||0)+d));drawMenu()}
-function chSize(d){size=Math.max(1,Math.min(20,size+d));$("size").textContent=size}
-$("phone").addEventListener("input",e=>{let v=e.target.value.replace(/\D/g,"").slice(0,11);
-  e.target.value=v.length>7?v.replace(/(\d{3})(\d{3,4})(\d{4})/,"$1-$2-$3"):v.length>3?v.slice(0,3)+"-"+v.slice(3):v});
+const MIN2=["쭈꾸미삼겹살(1인분)","갈치조림(1인분)","고등어조림(1인분)","고등어김치조림(1인분)"];
+function chQty(n,d){let q=(cart[n]||0)+d;if(MIN2.includes(n)){if(d>0&&q<2)q=2;if(d<0&&q<2)q=0}cart[n]=Math.max(0,Math.min(20,q));drawMenu()}
 
 function showBoard(){
   const w=(board.waiting||[]).length;
@@ -149,15 +138,13 @@ async function nextNumber(){
 }
 
 async function submitWait(){
-  const phone=$("phone").value.trim();
-  if(phone.replace(/\D/g,"").length<10){alert("전화번호를 정확히 입력해 주세요.");return}
   const items=cartItems();
   if(!items.length&&!confirm("메뉴를 미리 주문하지 않고 대기만 등록할까요?"))return;
   $("submit").disabled=true;$("submit").textContent="등록 중…";
   try{
     const no=await nextNumber();
     const ref=db.collection("waitlist").doc();
-    await ref.set({no,day:today(),phone,name:$("name").value.trim(),size,items,
+    await ref.set({no,day:today(),phone:"",name:"",size:0,items,
       total:items.reduce((a,i)=>a+i.qty*i.price,0),memo:$("memo").value.trim(),
       status:"waiting",by:"customer",kitchenSent:false,time:Date.now()});
     localStorage.setItem("waitId",ref.id);localStorage.setItem("waitDay",today());

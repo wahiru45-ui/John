@@ -87,7 +87,7 @@ service cloud.firestore {
             && request.resource.data.kitchenSent == false
             && request.resource.data.no is int
             && request.resource.data.size is int
-            && request.resource.data.size >= 1 && request.resource.data.size <= 20
+            && request.resource.data.size >= 0 && request.resource.data.size <= 20
             && request.resource.data.items is list
             && request.resource.data.items.size() <= 60
             && request.resource.data.phone is string
