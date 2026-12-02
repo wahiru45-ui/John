@@ -27,9 +27,9 @@
 | 2026-12-02_02_새벽출근길.jpg (번호판·행인·동 표지 흐림) | 새벽 6:19 아직 깜깜한 아파트 단지, 출근 출발 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
 | 2026-12-02_03_새벽도로.jpg | 새벽 6:45 텅 빈 도로, 빨간 신호 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
 | shorts/dawn/2026-12-02_새벽출근길_쇼츠.mp4 (영상, 번호판 흐림·무료 음악) | 새벽 6시 반 출근길 드라이브 | 올림 (12/2 새벽 묶음) 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ · X https://x.com/delicioushouses/status/2127886199562093045 · 유튜브 https://youtube.com/shorts/oScr2clrOmw | 대기 (티스토리 로그인 필요) |
-| 2026-12-02_04_아침주문전표.jpg (주문번호·QR·주문ID 흐림) | 아침 7시대 배달 주문 3건 (배민 닭도리탕·불고기+갈치조림, 쿠팡이츠 삼겹살+쭈꾸미볶음도시락) | 대기 (다음 묶음) | 대기 |
-| 2026-12-02_05_야채전.jpg | 아침에 부친 초록 야채전 (메뉴명 확인 필요) | 대기 (다음 묶음) | 대기 |
-| 2026-12-02_06_육개장.jpg | 빨간 국물 두 그릇 (육개장으로 보임, 메뉴명 확인 필요) | 대기 (다음 묶음) | 대기 |
-| 2026-12-02_07_보온박스배달.jpg (안내문 거래처 문구 흐림) | 보온박스 두 줄 가득 싣고 단체 도시락 배달 도착 | 대기 (다음 묶음) | 대기 |
-| 2026-12-02_08_수저닦기.jpg | 마감 후 숟가락·젓가락 하나하나 닦기 (손만 나옴) | 대기 (다음 묶음) | 대기 |
-| 2026-12-02_09_안심수저집.jpg | 닦은 수저를 안심수저집에 쏙 | 대기 (다음 묶음) | 대기 |
+| 2026-12-02_04_아침주문전표.jpg (주문번호·QR·주문ID 흐림) | 아침 7시대 배달 주문 3건 (배민 닭도리탕·불고기+갈치조림, 쿠팡이츠 삼겹살+쭈꾸미볶음도시락) | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_05_야채전.jpg | 아침에 부친 초록 야채전 (메뉴명 확인 필요) | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_06_육개장.jpg | 빨간 국물 두 그릇 (육개장으로 보임, 메뉴명 확인 필요) | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_07_보온박스배달.jpg (안내문 거래처 문구 흐림) | 보온박스 두 줄 가득 싣고 단체 도시락 배달 도착 | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_08_수저닦기.jpg | 마감 후 숟가락·젓가락 하나하나 닦기 (손만 나옴) | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
+| 2026-12-02_09_안심수저집.jpg | 닦은 수저를 안심수저집에 쏙 | 올림 (12/2 주문부터 마감까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ · X https://x.com/delicioushouses/status/2128083869090132073 · 유튜브 https://youtube.com/shorts/FLlq9y_CGHM | 대기 (티스토리 로그인 필요) |
