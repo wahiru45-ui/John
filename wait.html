@@ -117,7 +117,7 @@ function drawMenu(){
   $("sum").textContent=cnt?`미리 주문 ${cnt}개 · ${won(tot)} (식후 결제)`:"주문 없이 대기만 등록";
 }
 function cartItems(){const r=[];MENU.forEach(([,it])=>it.forEach(([n,p])=>{if(cart[n])r.push({name:n,qty:cart[n],price:p})}));return r}
-const MIN2=["쭈꾸미삼겹살(1인분)","갈치조림(1인분)","고등어조림(1인분)","고등어김치조림(1인분)"];
+const MIN2=["소고기불백(1인분)","물갈비(1인분)","쭈꾸미삼겹살(1인분)","갈치조림(1인분)","고등어조림(1인분)","고등어김치조림(1인분)"];
 function chQty(n,d){let q=(cart[n]||0)+d;if(MIN2.includes(n)){if(d>0&&q<2)q=2;if(d<0&&q<2)q=0}cart[n]=Math.max(0,Math.min(20,q));drawMenu()}
 
 function showBoard(){
