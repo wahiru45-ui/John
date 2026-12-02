@@ -1869,7 +1869,7 @@ function payText(o) {
   if (o.type === "table") return "카운터 계산";
   const p = o.payment || {};
   if (p.method === "card") return "💳 카드 (받을 때 결제)";
-  if (p.method === "toss") return `💳 앱 결제 완료${p.test ? " (테스트)" : ""}<span class="paid">결제됨</span>`;
+  if (p.method === "toss") return `💳 앱 결제${p.tossMethod ? " · " + esc(p.tossMethod) : ""}${p.test ? " (테스트)" : ""}${p.confirmed ? (p.paidAmount != null && +p.paidAmount !== +o.total ? `<span class="unpaid">결제금액 ${won(p.paidAmount)} ≠ 주문 ${won(o.total)}</span>` : '<span class="paid">결제 완료</span>') : '<span class="unpaid">승인 전</span>'}`;
   let t = p.method === "transfer" ? `🏦 계좌이체${p.depositor ? " (입금자 " + esc(p.depositor) + ")" : ""}${p.paid ? '<span class="paid">입금 확인</span>' : '<span class="unpaid">입금 전</span>'}` : "💵 현금 (받을 때 결제)";
   t += p.receipt ? ` · 현금영수증 ${p.receiptType === "business" ? "사업자" : "개인"} ${esc(p.receiptType === "business" ? p.receiptNo : fmtPhone(p.receiptNo))}` : " · 현금영수증 필요 없음";
   return t;

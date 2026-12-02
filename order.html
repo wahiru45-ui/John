@@ -1860,6 +1860,7 @@ const val = name => document.querySelector(`input[name=${name}]:checked`).value;
 // ===== 토스페이먼츠 결제위젯 (지금은 테스트 키 · ?paytest=1 로 켜요) =====
 const TOSS_CK = "test_gck_c19BLMAjehUoVvVRc0aMy5dQDSIrV5IfgP";
 const TOSS_TEST = TOSS_CK.startsWith("test_");
+const TOSS_CONFIRM = "";   // 결제 승인 서버 주소 (Cloudflare Worker). 비어 있으면 승인 없이 주문만 넣어요(테스트용)
 const TOSS_ON = (() => { const q = new URLSearchParams(location.search).get("paytest"); try { if (q === "1") localStorage.setItem("mbjPayTest", "1"); if (q === "0") localStorage.removeItem("mbjPayTest"); return localStorage.getItem("mbjPayTest") === "1"; } catch { return q === "1"; } })();
 if (TOSS_ON) { $("tossPick").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
 let tossW = null, tossReady = null;
@@ -1902,6 +1903,8 @@ async function tossPay(order) {
     $("err").textContent = e && e.code === "USER_CANCEL" ? "결제를 취소했어요." : "결제를 시작하지 못했어요: " + (e && e.message || e);
   } finally { $("submit").disabled = false; renderCart(); }
 }
+function showWait(t) { let w = document.getElementById("tossWait"); if (!w) { w = document.createElement("div"); w.id = "tossWait"; w.style.cssText = "position:fixed;inset:0;z-index:99;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700"; document.body.appendChild(w); } w.textContent = t; }
+function hideWait() { const w = document.getElementById("tossWait"); if (w) w.remove(); }
 // 결제하고 돌아왔을 때: 금액·주문번호가 맞으면 주문을 넣어요 (결제 승인은 다음 단계에서 서버가 해요)
 async function tossReturn() {
   const q = new URLSearchParams(location.search), t = q.get("toss"); if (!t) return;
@@ -1910,8 +1913,24 @@ async function tossReturn() {
   if (t !== "ok") { if (cart.size) $("goCheckout").onclick(); $("err").textContent = "결제가 완료되지 않았어요" + (q.get("message") ? ": " + q.get("message") : "."); return; }
   const paymentKey = q.get("paymentKey"), orderId = q.get("orderId"), amount = +q.get("amount");
   if (!p || p.orderId !== orderId || +p.amount !== amount) { if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제 정보가 주문과 맞지 않아요. 가게로 전화해 주세요 (${SHOP.phone}).`; return; }
+  // 승인 서버로 결제를 최종 확정해요 (시크릿 키는 서버에만 있어요)
+  let conf = null;
+  if (TOSS_CONFIRM) {
+    showWait("결제를 확인하고 있어요…");
+    try {
+      const r = await fetch(TOSS_CONFIRM, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentKey, orderId, amount }) });
+      conf = await r.json();
+      if (!r.ok || conf.status !== "DONE") throw new Error(conf.message || "결제 승인이 안 됐어요");
+    } catch (e) {
+      hideWait(); console.error(e);
+      if (cart.size) $("goCheckout").onclick();
+      $("err").textContent = `결제가 완료되지 않았어요 (${e.message}). 돈은 빠져나가지 않아요. 다시 시도해 주세요.`;
+      return;
+    }
+    hideWait();
+  }
   localStorage.removeItem("mbjTossPend");
-  const order = { ...p.order, createdAt: serverTimestamp(), payment: { ...p.order.payment, paid: true, confirmed: false, paymentKey, tossOrderId: orderId } };
+  const order = { ...p.order, createdAt: serverTimestamp(), payment: { ...p.order.payment, paid: true, confirmed: !!conf, paymentKey, tossOrderId: orderId, ...(conf ? { paidAmount: conf.totalAmount, tossMethod: conf.easyPay || conf.method || "", approvedAt: conf.approvedAt || "" } : {}) } };
   try { order.code = await nextCode(); const ref = await addDoc(collection(db, "onlineOrders"), order); showDone(ref.id, order); }
   catch (e) { console.error(e); if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제는 됐는데 주문이 전송되지 않았어요. 가게로 전화해 주세요 (${SHOP.phone}).`; }
 }
