@@ -108,7 +108,7 @@ function drawMenu(){
     h+=`<div class="cat">${c}</div>`;
     items.forEach(([n,p])=>{
       const q=cart[n]||0;
-      h+=`<div class="item"><div><div class="n">${n}</div><div class="p">${won(p)}${MIN2.includes(n)?" · 2인분 이상":""}</div></div>
+      h+=`<div class="item"><div><div class="n">${n}</div><div class="p">${won(p)}${MIN2.includes(n)?" · 2인분 이상":""}${NORICE.includes(n)?" · 공기밥 미포함":""}</div></div>
       <div class="qty"><button onclick="chQty('${n}',-1)">−</button><b>${q}</b><button onclick="chQty('${n}',1)">+</button></div></div>`;
     });
   });
@@ -117,6 +117,7 @@ function drawMenu(){
   $("sum").textContent=cnt?`미리 주문 ${cnt}개 · ${won(tot)} (식후 결제)`:"주문 없이 대기만 등록";
 }
 function cartItems(){const r=[];MENU.forEach(([,it])=>it.forEach(([n,p])=>{if(cart[n])r.push({name:n,qty:cart[n],price:p})}));return r}
+const NORICE=["쭈꾸미삼겹살(1인분)","물갈비(1인분)","갈치조림(1인분)"];
 const MIN2=["소고기불백(1인분)","물갈비(1인분)","쭈꾸미삼겹살(1인분)","갈치조림(1인분)","고등어조림(1인분)","고등어김치조림(1인분)"];
 function chQty(n,d){let q=(cart[n]||0)+d;if(MIN2.includes(n)){if(d>0&&q<2)q=2;if(d<0&&q<2)q=0}cart[n]=Math.max(0,Math.min(20,q));drawMenu()}
 

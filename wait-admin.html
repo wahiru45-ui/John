@@ -107,9 +107,10 @@ function beep(n=2){try{const a=new (window.AudioContext||window.webkitAudioConte
 
 /* ---------- 직원 등록 ---------- */
 function drawAdd(){
-  $("mbtns").innerHTML=MENU.map(([n,p])=>`<button onclick="addQ('${n}')">${n}${cart[n]?`<i>${cart[n]}</i>`:""}</button>`).join("");
+  $("mbtns").innerHTML=MENU.map(([n,p])=>`<button onclick="addQ('${n}')">${n}${NORICE.includes(n)?'<br><small style="color:#888">공기밥 미포함</small>':''}${cart[n]?`<i>${cart[n]}</i>`:""}</button>`).join("");
   const it=items();$("cartline").textContent=it.length?it.map(i=>i.name+" "+i.qty).join(", ")+" · "+won(it.reduce((a,i)=>a+i.qty*i.price,0)):"메뉴 미선택 (대기만 등록)";
 }
+const NORICE=["쭈꾸미삼겹살(1인분)","물갈비(1인분)","갈치조림(1인분)"];
 const MIN2=["소고기불백(1인분)","물갈비(1인분)","쭈꾸미삼겹살(1인분)","갈치조림(1인분)","고등어조림(1인분)","고등어김치조림(1인분)"];
 function addQ(n){cart[n]=(cart[n]||0)+(MIN2.includes(n)&&!cart[n]?2:1);drawAdd()}
 function items(){return MENU.filter(([n])=>cart[n]).map(([n,p])=>({name:n,qty:cart[n],price:p}))}
