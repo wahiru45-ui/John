@@ -1721,7 +1721,7 @@ function parseBank(t) {
   return { amount: +m[1].replace(/,/g, ""), name: name.replace(/^\(|\)$/g, "").slice(0, 20) };
 }
 function bankListen() {
-  onSnapshot(collection(db, "bankIn"), snap => { BANK = snap.docs.map(d => ({ id: d.id, ...d.data() })); bankMatch(); bankLogRender(); }, e => console.error(e));
+  onSnapshot(collection(db, "bankIn"), snap => { BANK = snap.docs.map(d => ({ id: d.id, ...d.data() })); bankMatch(); bankLogRender(); }, e => { console.error(e); const el = $("bankLog"); if (el) el.innerHTML = `<span style="color:#c0392b;font-weight:700">⚠ 입금 문자를 못 읽어요 (권한 오류: ${esc(e.code || e.message)}). Firestore 규칙에 bankIn 읽기 허용이 빠졌을 수 있어요.</span>`; });
 }
 function bankLogRender() {
   const el = $("bankLog"); if (!el) return;
@@ -1734,7 +1734,7 @@ function bankLogRender() {
     if (!b.done) return `<div>${hm} · <span style="color:#b26a00">⏳ 처리 전 (${esc(String(b.text || "").split(/잔액/)[0].slice(0, 40))})</span></div>`;
     if (!b.amount) return `<div>${hm} · <span style="color:#c0392b">✖ 입금 문자로 못 읽음${b.raw ? ": " + esc(b.raw) : ""}</span></div>`;
     return `<div>${hm} · ${won(b.amount)} · ${esc(b.name || "이름 못 읽음")} → ${res}</div>`;
-  }).join("") : "아직 기록이 없어요";
+  }).join("") : `아직 기록이 없어요 (받은 문자 ${BANK.length}건)`;
 }
 async function bankMatch() {
   for (const b of BANK) {
