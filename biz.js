@@ -19,7 +19,7 @@
       " <a href='https://www.ftc.go.kr/bizCommPop.do?wrkr_no=" + BIZ.regNo.replace(/-/g, "") + "' target='_blank' rel='noopener' style='color:#999'>[사업자정보확인]</a><br>" +
       (BIZ.mailOrder ? "통신판매업 신고번호 " + BIZ.mailOrder + "<br>" : "") +
       "주소 " + BIZ.addr + "<br>" +
-      "전화 " + BIZ.tel.map(function (t) { return "<a href='tel:" + t.replace(/-/g, "") + "' style='color:#888'>" + t + "</a>"; }).join(" · ") +
+      "고객센터 " + BIZ.tel.map(function (t) { return "<a href='tel:" + t.replace(/-/g, "") + "' style='color:#888'>" + t + "</a>"; }).join(" · ") +
       "<br><a href='policy.html#terms' style='color:#666'>이용약관</a> · <a href='policy.html#refund' style='color:#666'>취소·환불 정책</a> · <a href='policy.html#privacy' style='color:#666;font-weight:700'>개인정보처리방침</a>";
     document.body.appendChild(f);
   }
