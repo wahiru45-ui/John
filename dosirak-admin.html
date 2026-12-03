@@ -70,6 +70,7 @@
   .addday { display: flex; gap: 8px; margin-top: 10px; }
   .addday input { flex: 1; }
   .addday button { padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; }
+  .edhead button.dmv, .addday button.dmv { padding: 6px 12px; border-radius: 8px; border: 1px solid #bbb; background: #fff; color: #333; font-size: 15px; font-weight: 700; margin: 0; }
   .btns .del { color: #c33; border-color: #e0a0a0; }
   .btns .save { background: #2a8a4a; color: #fff; border-color: #2a8a4a; }
   .addbtn { width: 100%; padding: 14px; border-radius: 12px; border: none; background: #d9532b; color: #fff; font-size: 16px; font-weight: 700; }
@@ -1106,7 +1107,7 @@ function editView() {
     <label>요청사항</label><input data-f="memo" value="${esc(d.memo)}">
     ${days.map(o => `
       <div class="edday">
-        <div class="edhead"><span><input type="date" class="dsel" data-dateday="${o.uid}" value="${o.date}"><span class="dw">(${WD[new Date(o.date + "T00:00").getDay()]})</span><button type="button" class="tday" data-tday="${o.uid}">오늘</button><select class="msel" data-mealday="${o.uid}">${MEALS.map(m => `<option ${(o.meal || "점심") === m ? "selected" : ""}>${m}</option>`).join("")}</select></span><button data-rmday="${o.uid}">이 식사 빼기</button></div>
+        <div class="edhead"><span><button type="button" class="dmv" data-dmv="${o.uid}" data-dv="-1">◀</button><input type="date" class="dsel" data-dateday="${o.uid}" value="${o.date}"><button type="button" class="dmv" data-dmv="${o.uid}" data-dv="1">▶</button><span class="dw">(${WD[new Date(o.date + "T00:00").getDay()]})</span><button type="button" class="tday" data-tday="${o.uid}">오늘</button><select class="msel" data-mealday="${o.uid}">${MEALS.map(m => `<option ${(o.meal || "점심") === m ? "selected" : ""}>${m}</option>`).join("")}</select></span><button data-rmday="${o.uid}">이 식사 빼기</button></div>
         ${MENUS.map(m => `
           <div class="edm"><span>${m.name}</span>
             <div class="q"><button data-dd="${o.uid}" data-mn="${m.name}" data-v="-1">−</button>
@@ -1114,7 +1115,7 @@ function editView() {
             <button data-dd="${o.uid}" data-mn="${m.name}" data-v="1">+</button></div>
           </div>`).join("")}
       </div>`).join("")}
-    <div class="addday"><input type="date" id="newDay" value="${nextFreeDay(d)}"><button data-addday="1">날짜·식사 추가</button></div>
+    <div class="addday"><button type="button" class="dmv" data-nmv="-1">◀</button><input type="date" id="newDay" value="${nextFreeDay(d)}"><button type="button" class="dmv" data-nmv="1">▶</button><button data-addday="1">날짜·식사 추가</button></div>
     <div class="od" style="font-weight:700;margin-top:10px"><span>합계</span><b>${won(total)}</b></div>
     <div class="btns">
       <button data-cancel="1">닫기</button>
@@ -1356,6 +1357,19 @@ document.addEventListener("click", async e => {
     const o = draft.orders.find(x => x.uid === t.dataset.dd);
     o.q[t.dataset.mn] = Math.max(0, (o.q[t.dataset.mn] || 0) + Number(t.dataset.v));
     render();
+  }
+  if (t.dataset.dmv) {
+    const o = draft.orders.find(x => x.uid === t.dataset.dmv); if (!o) return;
+    const v = addDays(o.date, Number(t.dataset.dv));
+    if (draft.orders.some(x => x !== o && x.date === v && x.meal === o.meal)) {
+      alert(`${label(v)} ${o.meal}은 이미 있어요. 식사(아침·점심·저녁)를 바꾸거나 그 칸에서 개수를 바꿔 주세요.`); return;
+    }
+    o.date = v; render(); return;
+  }
+  if (t.dataset.nmv) {
+    const el = document.getElementById("newDay");
+    if (el) el.value = addDays(el.value || ymd(new Date()), Number(t.dataset.nmv));
+    return;
   }
   if (t.dataset.tday) {
     const o = draft.orders.find(x => x.uid === t.dataset.tday); if (!o) return;
