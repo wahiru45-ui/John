@@ -62,6 +62,7 @@ body.ptopen .ptg{display:flex!important}
 .tabs{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto}
 .tabs button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:700;min-height:42px}
 .tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+.appPaid{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#e6f4ea;color:#1e6b3f;font-weight:700;font-size:14px}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 16px 0}
 .sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .sum small{display:block;color:var(--soft);font-size:13px}
@@ -166,7 +167,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 .tdel{border:0;background:#eee;border-radius:8px;height:36px;color:var(--red);font-weight:700}
 .pause{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pause input{width:24px;height:24px;accent-color:var(--red)}
-.sum{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sum{grid-template-columns:repeat(6,minmax(0,1fr))}
 .card .body,.card .cl,.card .cr{display:flex;flex-direction:column;gap:8px}
 @media(min-width:900px){
 #app:not(.hide){display:flex;flex-direction:column;height:100vh;overflow:hidden}
@@ -1915,7 +1916,7 @@ function card(o) {
       ${c.name ? `<div class="line nm"><span>이름</span><b>${esc(c.name)}</b></div>` : ""}
       <div class="line ph"><span>전화</span><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></div>
       ${o.type === "delivery" ? `<div class="line"><span>주소</span><b style="text-align:right">${esc(c.address)}</b></div>` : ""}` : ""}
-    <div class="pay">${payText(o)}</div>
+    <div class="pay">${payText(o)}</div>${o.payment?.method === "toss" ? `<div class="appPaid">💳 앱 결제 완료 · 돈 받지 마세요</div>` : ""}
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}${o.spoon != null ? `<div class="memo">수저 ${o.spoon ? "O" : "X"} · 반찬 ${o.sides ? "O" : "X"}</div>` : ""}
     <div class="acts">
       ${act ? `<button class="go" data-id="${o.id}" data-to="${act[0]}">${act[1]}</button>` : ""}
@@ -1948,7 +1949,8 @@ function render() {
   $("sum").innerHTML = `
     <div><small>오늘 배달·포장</small><b>${live.length}건</b></div>
     <div><small>합계</small><b>${won(sumBy(() => true))}</b></div>
-    <div><small>카드</small><b>${won(sumBy(o => o.payment?.method === "card"))}</b></div>
+    <div><small>앱 결제 (결제 완료)</small><b>${won(sumBy(o => o.payment?.method === "toss"))}</b></div>
+    <div><small>만나서 카드</small><b>${won(sumBy(o => o.payment?.method === "card"))}</b></div>
     <div><small>계좌이체</small><b>${won(sumBy(o => o.payment?.method === "transfer"))}</b></div>
     <div><small>현금 (영수증 ${live.filter(o => o.payment?.receipt).length}건)</small><b>${won(sumBy(o => o.payment?.method === "cash"))}</b></div>`;
 }
