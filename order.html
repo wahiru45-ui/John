@@ -1943,7 +1943,7 @@ async function tossReturn() {
   catch (e) { console.error(e); if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제는 됐는데 주문이 전송되지 않았어요. 가게로 전화해 주세요 (${SHOP.phone}).`; }
 }
 
-const PAYHINT = { toss: TOSS_TEST ? "12월 중순부터 사용할 수 있어요. 지금은 시험 중이라 실제로 결제되지 않으니, 음식 받을 때 따로 결제해 주세요." : "토스 결제창에서 카드·간편결제로 바로 결제해요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
+const PAYHINT = { toss: "⚠ 카드·간편결제는 카드사 심사 중이라 지금은 휴대폰 결제만 가능해요. 카드는 '만나서 카드결제'를 골라 주세요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
 function syncForm() {
   const pay = val("pay");
   $("addrField").classList.toggle("hide", val("how") !== "delivery");
