@@ -357,6 +357,10 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
         <div style="font-size:12px;color:#666;margin:4px 0 6px">접수되면 배민 영수증 모양으로 1번 포스 생각대로 포트에 한 장 보내요. 1번 포스 주방 주문지 공유에서 생각대로 프린터에 "이 포스 배달앱 주문지만"이 체크돼 있어야 해요.</div>
         <button type="button" id="sgdTest" style="border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:700">생각대로 접수 테스트 (가짜 주문)</button>
       </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
+        <b>💰 최근 입금 문자 (자동 확인 기록)</b>
+        <div id="bankLog" style="font-size:13px;line-height:1.7;margin-top:6px;color:#444"></div>
+      </div>
       
     </div>
     <p class="err" id="sErr"></p>
@@ -1709,12 +1713,25 @@ function parseBank(t) {
   if (/출금/.test(t) && !/입금/.test(t)) return null;
   if (/자동입금/.test(t)) return null;   // 배달앱·카드사 정산(자동입금)은 손님 입금이 아니라 건너뜀
   const m = t.match(/입금\s*([\d,]+)\s*원/); if (!m) return null;
+  // 금액 뒤(없으면 앞)에서 날짜·시간·계좌번호를 빼고 처음 나오는 이름을 써요
+  const clean = x => x.replace(/\[[^\]]*\]/g, " ").replace(/\d{1,2}\/\d{1,2}/g, " ").replace(/\d{1,2}:\d{2}(:\d{2})?/g, " ").replace(/[\d*]+(-[\d*]+)+/g, " ").replace(/농협|입금|출금|원/g, " ");
+  const pick = x => clean(x).split(/[\n\/|]+/).map(y => y.replace(/[\d,.:*\-]+/g, " ").trim()).filter(y => /[가-힣A-Za-z]/.test(y))[0] || "";
   const rest = t.slice(m.index + m[0].length).split(/잔액/)[0];
-  const name = rest.split(/[\n\/|]+/).map(x => x.trim()).filter(Boolean)[0] || "";
+  const name = pick(rest) || pick(t.slice(0, m.index));
   return { amount: +m[1].replace(/,/g, ""), name: name.replace(/^\(|\)$/g, "").slice(0, 20) };
 }
 function bankListen() {
-  onSnapshot(collection(db, "bankIn"), snap => { BANK = snap.docs.map(d => ({ id: d.id, ...d.data() })); bankMatch(); }, e => console.error(e));
+  onSnapshot(collection(db, "bankIn"), snap => { BANK = snap.docs.map(d => ({ id: d.id, ...d.data() })); bankMatch(); bankLogRender(); }, e => console.error(e));
+}
+function bankLogRender() {
+  const el = $("bankLog"); if (!el) return;
+  const rows = BANK.filter(b => b.done && b.amount).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 10);
+  el.innerHTML = rows.length ? rows.map(b => {
+    const t = new Date(b.doneAt || 0), hm = `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    const o = b.order && orders.find(x => x.id === b.order);
+    const res = b.order ? `<span style="color:#1a7f37;font-weight:700">✔ 자동 확인${o ? " " + esc(o.code || "") : ""}</span>` : `<span style="color:#c0392b">✖ ${esc(b.why || "맞는 주문 없음")}</span>`;
+    return `<div>${hm} · ${won(b.amount)} · ${esc(b.name || "이름 못 읽음")} → ${res}</div>`;
+  }).join("") : "아직 기록이 없어요";
 }
 async function bankMatch() {
   for (const b of BANK) {
@@ -1734,17 +1751,17 @@ async function bankMatch() {
     const old = Date.now() - bankSeen.get(b.id) > 10 * 60000;
     if (!p) { await bankClaim(b, null, null); continue; }              // 입금 문자가 아니면 정리만
     if (!hit && !old) { if (!b._noted) { b._noted = 1; if (waits.length) printNote(`💰 입금 ${won(p.amount)} (${p.name || "이름 없음"}) — ${why}. 직접 확인해 주세요`, true); } continue; }
-    await bankClaim(b, p, hit);
+    await bankClaim(b, p, hit, why);
   }
 }
-async function bankClaim(b, p, hit) {
+async function bankClaim(b, p, hit, why) {
   try {
     const ok = await runTransaction(db, async t => {
       const r = doc(db, "bankIn", b.id), d = await t.get(r);
       if (!d.exists() || d.data().done) return false;
       if (hit) { const or = doc(db, "onlineOrders", hit.id), od = await t.get(or); if (!od.exists() || !od.data().payWait) hit = null; else t.update(or, { payWait: false, "payment.paid": true, paidAt: serverTimestamp(), payAuto: true }); }
       // 문자 원문(잔액 등)은 지우고 금액·이름만 남겨요
-      t.update(r, { done: true, text: deleteField(), key: deleteField(), amount: p ? p.amount : null, name: p ? p.name : null, order: hit ? hit.id : null, doneAt: Date.now() });
+      t.update(r, { done: true, text: deleteField(), key: deleteField(), amount: p ? p.amount : null, name: p ? p.name : null, order: hit ? hit.id : null, why: hit ? "" : (why || ""), doneAt: Date.now() });
       return true;
     });
     if (ok && hit) printNote(`💰 입금 확인 자동 완료 · ${hit.code || ""} ${won(p.amount)} (${p.name})`);
