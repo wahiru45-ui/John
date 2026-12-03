@@ -22,9 +22,15 @@ textarea{height:60px;resize:none}
 .size button,.qty button{width:42px;height:42px;border-radius:50%;border:none;background:#eee;font-size:22px}
 .size b{font-size:22px;min-width:40px;text-align:center}
 .cat{font-size:13px;color:#7a3b16;font-weight:700;margin:14px 0 6px}
-.item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0}
-.item .n{font-size:15px}.item .p{font-size:13px;color:#888}
-.qty{display:flex;align-items:center;gap:8px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.item .info{flex:1;min-width:0}
+.item .n{font-size:16px;font-weight:600}
+.item .tags{margin-top:3px;display:flex;flex-wrap:wrap;gap:4px}
+.item .tags span{font-size:11px;padding:2px 6px;border-radius:6px;background:#f6ede4;color:#7a3b16;white-space:nowrap}
+.item .tags span.r{background:#eee;color:#666}
+.item .p{width:78px;text-align:right;font-size:15px;font-weight:600;white-space:nowrap}
+.item .p small{display:block;font-size:11px;font-weight:400;color:#999}
+.qty{display:flex;align-items:center;justify-content:space-between;width:104px;flex-shrink:0}
 .qty button{width:34px;height:34px;font-size:18px}
 .qty b{min-width:20px;text-align:center}
 .bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:12px;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
@@ -108,7 +114,9 @@ function drawMenu(){
     h+=`<div class="cat">${c}</div>`;
     items.forEach(([n,p])=>{
       const q=cart[n]||0;
-      h+=`<div class="item"><div><div class="n">${n}</div><div class="p">${won(p)}${MIN2.includes(n)?" · 2인분 이상":""}${NORICE.includes(n)?" · 공기밥 미포함":""}</div></div>
+      const one=n.includes("(1인분)"),tags=(MIN2.includes(n)?'<span>2인분 이상</span>':'')+(NORICE.includes(n)?'<span class="r">공기밥 미포함</span>':'');
+      h+=`<div class="item"><div class="info"><div class="n">${n.replace("(1인분)","")}</div>${tags?`<div class="tags">${tags}</div>`:""}</div>
+      <div class="p">${won(p)}${one?"<small>1인분</small>":""}</div>
       <div class="qty"><button onclick="chQty('${n}',-1)">−</button><b>${q}</b><button onclick="chQty('${n}',1)">+</button></div></div>`;
     });
   });
