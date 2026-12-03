@@ -1725,11 +1725,14 @@ function bankListen() {
 }
 function bankLogRender() {
   const el = $("bankLog"); if (!el) return;
-  const rows = BANK.filter(b => b.done && b.amount).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 10);
+  const when = b => b.doneAt || Date.parse(b.at) || 0;
+  const rows = [...BANK].sort((a, b) => when(b) - when(a)).slice(0, 10);
   el.innerHTML = rows.length ? rows.map(b => {
-    const t = new Date(b.doneAt || 0), hm = `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    const t = new Date(when(b)), hm = `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
     const o = b.order && orders.find(x => x.id === b.order);
     const res = b.order ? `<span style="color:#1a7f37;font-weight:700">✔ 자동 확인${o ? " " + esc(o.code || "") : ""}</span>` : `<span style="color:#c0392b">✖ ${esc(b.why || "맞는 주문 없음")}</span>`;
+    if (!b.done) return `<div>${hm} · <span style="color:#b26a00">⏳ 처리 전 (${esc(String(b.text || "").split(/잔액/)[0].slice(0, 40))})</span></div>`;
+    if (!b.amount) return `<div>${hm} · <span style="color:#c0392b">✖ 입금 문자로 못 읽음${b.raw ? ": " + esc(b.raw) : ""}</span></div>`;
     return `<div>${hm} · ${won(b.amount)} · ${esc(b.name || "이름 못 읽음")} → ${res}</div>`;
   }).join("") : "아직 기록이 없어요";
 }
@@ -1761,7 +1764,7 @@ async function bankClaim(b, p, hit, why) {
       if (!d.exists() || d.data().done) return false;
       if (hit) { const or = doc(db, "onlineOrders", hit.id), od = await t.get(or); if (!od.exists() || !od.data().payWait) hit = null; else t.update(or, { payWait: false, "payment.paid": true, paidAt: serverTimestamp(), payAuto: true }); }
       // 문자 원문(잔액 등)은 지우고 금액·이름만 남겨요
-      t.update(r, { done: true, text: deleteField(), key: deleteField(), amount: p ? p.amount : null, name: p ? p.name : null, order: hit ? hit.id : null, why: hit ? "" : (why || ""), doneAt: Date.now() });
+      t.update(r, { done: true, text: deleteField(), raw: p ? deleteField() : String(b.text || "(빈 문자)").split(/잔액/)[0].replace(/\d{3,}/g, m => "*".repeat(m.length)).slice(0, 80), key: deleteField(), amount: p ? p.amount : null, name: p ? p.name : null, order: hit ? hit.id : null, why: hit ? "" : (why || ""), doneAt: Date.now() });
       return true;
     });
     if (ok && hit) printNote(`💰 입금 확인 자동 완료 · ${hit.code || ""} ${won(p.amount)} (${p.name})`);
