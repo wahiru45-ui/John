@@ -2,7 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
-| 2026-12-03 | confession/2026-12-03_사장님실수고백.mp4 (삼치 도시락 대신 토막 발송 → 부분취소 → 정산 2,989원 → 배달 사장님들 화이팅, 직접 만든 음악) | https://youtube.com/shorts/zZ2wJbr1Ow4 · X https://x.com/delicioushouses/status/2128479124339732721 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgfN-VKEie1/ |
+| 2026-12-03 | confession/2026-12-03_사장님실수고백.mp4 (삼치 도시락 대신 토막 발송 → 부분취소 → 실제 정산 화면 스크롤 → 정산 2,989원 → 배달 사장님들 화이팅, 직접 만든 음악) | https://youtube.com/shorts/uLLyqcF4SUc · X https://x.com/delicioushouses/status/2128479124339732721 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgfPecykihy/ |
 | 2026-12-03 | rain-commute/2026-12-03_목빠지는목요일.mp4 (비 오는 출근길 → 한가한 골목 → 가게 문 → 목요일 저녁 투표, 번호판 흐림·직접 만든 음악) | https://youtube.com/shorts/MR_5-QLrfIE · X https://x.com/delicioushouses/status/2128429139690680482 · 인스타 https://www.instagram.com/thedelicoushouse/p/Dge3OYwkjLL/ |
 | 2026-12-02 | day/2026-12-02_주문부터마감까지.mp4 (아침 주문전표 → 야채전 → 국 → 보온박스 배달 → 수저 닦기 → 안심수저집 → 다음 영상 투표, 직접 만든 음악) | https://youtube.com/shorts/FLlq9y_CGHM · X https://x.com/delicioushouses/status/2128083869090132073 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgcaMOCEjWr/ |
 | 2026-12-02 | dawn/2026-12-02_사장님의하루_새벽.mp4 (6:18 기상 → 깜깜한 단지 → 텅 빈 도로 → 출근 드라이브, 번호판 흐림·직접 만든 음악·점심 투표) | https://youtube.com/shorts/oScr2clrOmw · X https://x.com/delicioushouses/status/2127886199562093045 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgbAMnrkkfF/ |
