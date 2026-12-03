@@ -322,7 +322,7 @@ li.in{background:var(--pick)}
       </div>
     </div>
 
-    <div class="box" id="payBox"><h4 style="margin-bottom:4px">결제 방법</h4><p style="margin:0 0 10px;font-size:13px;font-weight:600;color:var(--red);line-height:1.4">현재 만나서 카드결제 · 만나서 현금 · 계좌이체만 가능합니다</p>
+    <div class="box" id="payBox"><h4>결제 방법</h4>
       <div class="seg" style="--n:3">
         <label><input type="radio" name="pay" value="card" checked><span>만나서<br>카드결제</span></label>
         <label><input type="radio" name="pay" value="cash"><span>만나서<br>현금</span></label>
@@ -1866,7 +1866,7 @@ document.querySelectorAll("[data-close]").forEach(b => b.onclick = closePanel);
 
 const val = name => document.querySelector(`input[name=${name}]:checked`).value;
 // ===== 토스페이먼츠 결제위젯 (지금은 테스트 키 · ?paytest=1 로 켜요) =====
-const TOSS_CK = "test_gck_c19BLMAjehUoVvVRc0aMy5dQDSIrV5IfgP";
+const TOSS_CK = "live_gck_c19BLMAHFIDr4nySKtZNYuiAE6ssQqKvOf";   // 라이브 키 (2026-12-03)
 const TOSS_TEST = TOSS_CK.startsWith("test_");
 const TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";   // 결제 승인 서버 주소 (Cloudflare Worker). 비어 있으면 승인 없이 주문만 넣어요(테스트용)
 const TOSS_ON = true;   // 카드사 심사를 위해 모든 손님에게 결제창을 보여줘요 (테스트 키일 동안은 "테스트" 표시)
