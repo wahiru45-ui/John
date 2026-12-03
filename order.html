@@ -151,6 +151,19 @@ li.in{background:var(--pick)}
 #tossBox{margin-top:8px}
 .agreeBox{display:flex;gap:10px;align-items:flex-start;margin:14px 2px 10px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-size:13px;line-height:1.6;color:var(--soft);cursor:pointer}
 .agreeBox b{color:var(--ink,#222);font-size:14px}
+.alcM{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.5)}
+.alcM.on{display:flex}
+.alcM .abox{width:100%;max-width:400px;background:#fff;border-radius:18px;padding:20px 18px 16px}
+.alcM h3{margin:0 0 4px;font-size:18px}
+.alcM p{margin:0 0 12px;font-size:13px;color:var(--soft)}
+.alcM label{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.alcM label input{width:20px;height:20px;flex:none;accent-color:var(--red)}
+.alcM label.all{border:0;margin-top:4px;font-weight:800}
+.alcM .abtn{display:flex;gap:8px;margin-top:12px}
+.alcM .abtn button{flex:1;padding:13px;border-radius:12px;border:0;font-size:15px;font-weight:700}
+.alcM .abtn .no{background:#eee;color:#555}
+.alcM .abtn .ok{background:var(--red);color:#fff}
+.alcM .abtn .ok:disabled{opacity:.4}
 .agreeBox a{color:#1b64da}
 .agreeBox input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)}
 .agreeBox.need{border-color:var(--red);background:#fdecea}
@@ -264,6 +277,16 @@ li.in{background:var(--pick)}
 <main class="wrap"><div id="list"></div><p class="empty" id="empty">찾는 메뉴가 없어요.</p></main>
 
 <div class="toast" id="toast"></div>
+<!-- 주류 담을 때 동의 창 -->
+<div class="alcM" id="alcM" role="dialog" aria-modal="true"><div class="abox">
+  <h3>🔞 주류 주문 확인</h3>
+  <p>주류는 아래 내용에 모두 동의해야 담을 수 있어요.</p>
+  <label><input type="checkbox" class="ac"> 만 19세 이상입니다</label>
+  <label><input type="checkbox" class="ac"> 주류는 문 앞에 두고 갈 수 없습니다</label>
+  <label><input type="checkbox" class="ac"> 기사님이 받을 때 신분증을 확인합니다</label>
+  <label class="all"><input type="checkbox" id="acAll"> 전부 동의</label>
+  <div class="abtn"><button type="button" class="no" id="acNo">취소</button><button type="button" class="ok" id="acOk" disabled>동의하고 담기</button></div>
+</div></div>
 <div class="cartbar" id="cartbar"><div class="mdeal" id="mDeal"><div class="mtop"><span id="mDealMsg"></span></div><div class="mbar"><div class="mfill" id="mDealFill"></div><div id="mDealMarks"></div></div></div><button id="openCart"><span><span class="n" id="cartN">0</span>🛒 장바구니</span><span class="amt"><span id="cartSum"></span><small id="cartDisc"></small></span></button></div>
 
 <!-- 장바구니 (아래에서 올라오는 창) -->
@@ -1622,7 +1645,16 @@ function toast(msg) {
   // 할인 막대(또는 주문서 버튼) 바로 위에 붙여요
   const cb = $("cartbar"); // 올라오는 중이어도 같은 자리가 되게 높이로 계산 (위쪽 여백 10px 빼기)
   t.style.bottom = cb.classList.contains("show") ? (cb.offsetHeight - 10 + 8) + "px" : ""; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1200); }
+let alcOK = false; try { alcOK = sessionStorage.getItem("mbjAlcOK") === "1"; } catch {}
+let alcWant = null;
+function alcSync() { const cs = [...document.querySelectorAll("#alcM .ac")]; const all = cs.every(c => c.checked); $("acAll").checked = all; $("acOk").disabled = !all; }
+document.querySelectorAll("#alcM .ac").forEach(c => c.onchange = alcSync);
+$("acAll").onchange = () => { document.querySelectorAll("#alcM .ac").forEach(c => c.checked = $("acAll").checked); alcSync(); };
+$("acNo").onclick = () => { $("alcM").classList.remove("on"); alcWant = null; };
+$("acOk").onclick = () => { alcOK = true; try { sessionStorage.setItem("mbjAlcOK", "1"); } catch {} $("alcM").classList.remove("on"); const id = alcWant; alcWant = null; if (id != null) change(id, 1); };
 function change(id, d) {
+  // 주류는 처음 담을 때 동의 창을 띄워요
+  if (items[id].alc && d > 0 && !alcOK) { alcWant = id; document.querySelectorAll("#alcM input").forEach(c => c.checked = false); alcSync(); $("alcM").classList.add("on"); return; }
   // 서비스는 주문당 1개만: 다른 서비스를 고르면 바꿔줘요
   if (items[id].svc && d > 0) {
     if (cart.has(id)) { toast("서비스는 1개만 고를 수 있어요"); return; }
@@ -1852,7 +1884,7 @@ function renderSheet() {
   $("sheetMsg").style.color = sh ? "var(--red)" : "#1f6b3a";
 }
 $("openCart").onclick = () => { renderSheet(); $("cartSheet").classList.add("on"); document.body.style.overflow = "hidden"; pushLayer("sheet"); };
-$("goCheckout").onclick = () => { swapLayer("sheet", "checkout"); $("checkout").classList.add("on"); $("checkout").scrollTop = 0; document.body.style.overflow = "hidden"; renderCart(); $("err").textContent = ""; editing = false; showInfo(); checkGeo(true); };
+$("goCheckout").onclick = () => { swapLayer("sheet", "checkout"); $("checkout").classList.add("on"); $("checkout").scrollTop = 0; document.body.style.overflow = "hidden"; renderCart(); syncForm(); $("err").textContent = ""; editing = false; showInfo(); checkGeo(true); };
 $("cartSheet").addEventListener("click", e => {
   if (e.target.closest("[data-sclose]")) { popLayer("sheet"); return; }
   const d = e.target.closest("[data-del]");
@@ -1973,9 +2005,12 @@ function syncForm() {
   $("riderBox").classList.toggle("hide", val("how") !== "delivery");
   // 만나서 결제(카드·현금)면 문 앞에 두기 3가지는 못 고르게
   const meet = pay === "card" || pay === "cash";
-  document.querySelectorAll('input[name=rider]').forEach((r, i) => { const off = meet && i < 3; r.disabled = off; r.closest(".rq").classList.toggle("off", off); });
-  if (meet && document.querySelector('input[name=rider]:checked').disabled) document.querySelector('input[name=rider][value="직접 받을게요"]').checked = true;
-  $("riderNote").classList.toggle("hide", !meet);
+  const hasAlc = [...cart.keys()].some(id => items[id].alc);
+  const noDoor = meet || hasAlc;
+  document.querySelectorAll('input[name=rider]').forEach((r, i) => { const off = noDoor && i < 3; r.disabled = off; r.closest(".rq").classList.toggle("off", off); });
+  if (noDoor && document.querySelector('input[name=rider]:checked').disabled) document.querySelector('input[name=rider][value="직접 받을게요"]').checked = true;
+  $("riderNote").textContent = hasAlc ? "주류가 있어서 문 앞 두기는 안 돼요. 기사님이 신분증을 확인해요." : "만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요.";
+  $("riderNote").classList.toggle("hide", !noDoor);
   $("riderTxtF").classList.toggle("hide", val("rider") !== "직접 입력");
   $("payHint").textContent = PAYHINT[pay];
   $("bankBox").classList.toggle("hide", pay !== "transfer");
@@ -2078,6 +2113,7 @@ $("submit").onclick = async () => {
     ...(val("how") === "delivery" && G.status === "fail" ? { tipCheck: true } : {}),
     memo: $("memo").value.trim().slice(0, 300),
     spoon: val("spoon") === "yes", sides: val("sides") === "yes",
+    ...([...cart.keys()].some(id => items[id].alc) ? { alc: true } : {}),
     ...(val("how") === "delivery" ? { riderReq: (val("rider") === "직접 입력" ? $("riderTxt").value.trim() : val("rider")).slice(0, 100) } : {}),
     status: "new",
     code: "",
