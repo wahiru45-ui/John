@@ -1564,9 +1564,11 @@ function updateBar(bump) {
   const n = [...cart.values()].reduce((a, b) => a + b, 0), sub = subTotal(), dc = discountOf(sub);
   $("cartbar").classList.toggle("show", n > 0);
   $("cartN").textContent = n;
-  $("cartSum").textContent = n ? won(sub - dc - stampOf(sub) + baseNow(sub) + tipNow()) : "";
+  // 큰 글씨 = 담은 메뉴 합계(메뉴 가격 그대로), 작은 글씨 = 할인·배달비 반영한 결제 예정 금액
+  const pay = sub - dc - stampOf(sub) + baseNow(sub) + tipNow(), bf = baseNow(sub) + tipNow();
+  $("cartSum").textContent = n ? won(sub) : "";
   const nx = nextTier(S, sub), ts = tiersOf(S);
-  $("cartDisc").textContent = n && dc ? `−${won(dc)} 할인 적용` : "";
+  $("cartDisc").textContent = n ? [dc ? `−${won(dc)} 할인` : "", bf ? `배달비 +${won(bf)}` : "", `결제 ${won(pay)}`].filter(Boolean).join(" · ") : "";
   drawDeal(sub, dc, nx, ts);
   if (bump) { const b = $("openCart"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
 }
