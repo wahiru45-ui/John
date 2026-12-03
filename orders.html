@@ -352,6 +352,11 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
         <b id="cwVal" style="min-width:52px;text-align:center">64mm</b>
         <button type="button" id="cwPlus" style="width:44px;height:40px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-weight:700;font-size:18px">+</button></div>
       <button type="button" id="testPrint" style="margin-top:10px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;width:100%;font-weight:700">🖨 테스트 인쇄</button>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="sgdOn" style="width:20px;height:20px"> 배달 주문을 생각대로에 자동 접수 (1번 포스)</label>
+        <div style="font-size:12px;color:#666;margin:4px 0 6px">접수되면 배민 영수증 모양으로 1번 포스 생각대로 포트에 한 장 보내요. 1번 포스 주방 주문지 공유에서 생각대로 프린터에 "이 포스 배달앱 주문지만"이 체크돼 있어야 해요.</div>
+        <button type="button" id="sgdTest" style="border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:700">생각대로 접수 테스트 (가짜 주문)</button>
+      </div>
       
     </div>
     <p class="err" id="sErr"></p>
@@ -1506,7 +1511,7 @@ function drawPT() {
 }
 function watchPT() {
   setTimeout(() => { if (!ptReady) { ptReady = true; try { autoPrintNew(); } catch {} } }, 8000);   // 혹시 설정을 못 불러와도 8초 뒤엔 출력
-  onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; drawPT(); ptSeen("op"); }, () => ptSeen("op"));
+  onSnapshot(doc(db, "settings", "orderPrint"), s => { PT = (s.exists() && s.data().targets) || []; SGD = !!(s.exists() && s.data().sgd); if ($("sgdOn")) $("sgdOn").checked = SGD; autoPrintNew(); drawPT(); ptSeen("op"); }, () => ptSeen("op"));
   onSnapshot(doc(db, "settings", "relay-control"), s => { CTRL = s.exists() ? s.data() : {}; drawPT(); }, () => {});
   ["pos1", "pos2", "pos3"].forEach(p => onSnapshot(doc(db, "settings", "relay-" + p), s => { RLY[p] = s.exists() ? s.data() : null; drawPT(); ptSeen(p); }, () => ptSeen(p)));
   setInterval(drawPT, 20000);
@@ -1734,6 +1739,7 @@ function listen() {
     ringCheck();
     autoPrintNew();
     bankMatch();
+    sgdAuto();
   }, e => { console.error(e); $("newList").innerHTML = `<p class="empty">주문을 불러오지 못했어요. Firestore 규칙을 확인해 주세요.</p>`; });
 }
 
@@ -1748,6 +1754,62 @@ $("accBtn").onclick = async () => {
   const b = $("accBtn"), next = !AA;
   AA = next; drawAccBtn();   // 바로 바뀐 걸 보여주고, 저장이 안 되면 되돌려요
   try { await setDoc(doc(db, "settings", "autoAccept"), { on: next, at: Date.now() }); printNote(next ? "✔ 자동 접수를 켰어요 (모든 기기)" : "자동 접수를 껐어요"); autoPrintNew(); } catch (e) { console.error(e); AA = !next; drawAccBtn(); printNote("자동 접수 저장 실패: " + e.message, true); }
+};
+// ===== 생각대로 자동 접수: 배민 가게배달 영수증 모양으로 1번 포스 생각대로 포트에 출력 =====
+let SGD = false;
+const SGD_POS = "pos1";
+function sgdBytes(o) {
+  const cols = 42, B = [];
+  const raw = (...x) => B.push(...x), text = t => B.push(...encKR(String(t)), 0x0A);
+  const lr = (l, r) => l + " ".repeat(Math.max(1, cols - dispW(l) - dispW(r))) + r;
+  const line = () => text("-".repeat(cols));
+  const num = n => Number(n || 0).toLocaleString("ko-KR");
+  const c = o.customer || {}, p = o.payment || {};
+  const t = o.createdAt?.toDate ? o.createdAt.toDate() : new Date();
+  const z = n => String(n).padStart(2, "0");
+  const ts = `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`;
+  const code = String(o.code || o.id.slice(0, 4)).replace(/-/g, "");
+  const pay = p.method === "card" ? "후불카드" : p.method === "cash" ? "후불현금" : "선결제";
+  const items = o.items || [], qty = items.reduce((a, i) => a + (+i.qty || 0), 0);
+  const sub = o.subtotal ?? items.reduce((a, i) => a + i.price * i.qty, 0);
+  const tip = (+o.baseFee || 0) + (+o.deliveryTip || 0);
+  raw(0x1B, 0x40); raw(0x1C, 0x26);
+  raw(0x1B, 0x61, 2); text("[고객용]"); raw(0x1B, 0x61, 1);
+  text("배달 주문전표"); text("주문번호 " + code); raw(0x1B, 0x61, 0);
+  text("결제방식 " + pay); line();
+  text("배달주소:"); text("- 지번 : " + (c.address || "")); text("- 도로명 : " + (c.address || "")); line();
+  text("연락처:"); text(String(c.phone || "").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3")); line();
+  text("요청사항:"); text("가게 : " + (o.memo || "")); text("배달 : " + (o.riderReq || ""));
+  if (o.spoon != null) { text("친환경:"); text("수저포크 " + (o.spoon ? 1 : 0)); text("기본반찬 " + (o.sides ? 1 : 0)); }
+  line(); text(lr("메뉴", "수량   금액")); line();
+  items.forEach(i => text(lr(String(i.name).slice(0, 20), `${i.qty}  ${num(i.price * i.qty).padStart(7)}`)));
+  line(); text(lr("주문금액", `${qty}  ${num(sub).padStart(7)}`));
+  text(lr("배달팁", num(tip))); text(lr("ㄴ 기본 배달팁", num(tip))); text(lr("ㄴ 할증 배달팁", "0")); text(lr("ㄴ 배달팁 할인", "0"));
+  if (o.discount) text(lr("할인", "-" + num(o.discount)));
+  line(); text(lr("총 결제금액", num(o.total))); line();
+  text("주문번호: MBJ" + code); text(ts);
+  raw(0x0A, 0x0A, 0x0A, 0x0A); raw(0x1D, 0x56, 0x01);
+  return Uint8Array.from(B);
+}
+async function sendSgd(o) {
+  await addDoc(collection(db, "printJobs"), { targets: [SGD_POS + ":@own"], data: toB64(sgdBytes(o)), what: `생각대로 접수 ${o.code || ""}`, at: Date.now(), doneBy: {} });
+}
+async function sgdAuto() {
+  if (!SGD) return;
+  for (const o of orders) {
+    if (o.type !== "delivery" || o.status !== "accepted" || o.sgdSent || isPayWait(o) || autoTried.has(o.id + "#sgd")) continue;
+    if (Date.now() - msOf(o.paidAt || o.createdAt) > 60 * 60000) continue;
+    autoTried.add(o.id + "#sgd");
+    try {
+      const ok = await runTransaction(db, async t => { const r = doc(db, "onlineOrders", o.id), d = await t.get(r); if (!d.exists() || d.data().sgdSent || d.data().status !== "accepted") return false; t.update(r, { sgdSent: Date.now() }); return true; });
+      if (ok) { await sendSgd(o); printNote(`🛵 생각대로로 보냈어요 · ${o.code || ""}`); }
+    } catch (e) { console.error(e); autoTried.delete(o.id + "#sgd"); }
+  }
+}
+$("sgdOn").onchange = async e => { try { await setDoc(doc(db, "settings", "orderPrint"), { sgd: e.target.checked }, { merge: true }); printNote(e.target.checked ? "✔ 생각대로 자동 접수를 켰어요" : "생각대로 자동 접수를 껐어요"); } catch (err) { alert("저장 실패: " + err.message); } };
+$("sgdTest").onclick = async () => {
+  const fake = { id: "TEST", code: "TEST", type: "delivery", createdAt: null, customer: { name: "테스트", phone: "01000000000", address: "광주 서구 쌍촌동 1325 (테스트 주문 - 기사 배정하지 마세요)" }, payment: { method: "card" }, items: [{ name: "테스트 도시락", qty: 1, price: 15000 }], subtotal: 15000, baseFee: 1500, total: 16500, memo: "테스트", riderReq: "테스트", spoon: true, sides: true };
+  try { await sendSgd(fake); printNote("🛵 생각대로 테스트 영수증을 1번 포스로 보냈어요"); } catch (err) { alert("보내기 실패: " + err.message); }
 };
 async function autoPrintNew() {
   for (const o of orders) {
