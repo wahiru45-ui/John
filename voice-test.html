@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주방 음성 테스트</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Noto Sans KR", sans-serif; background: #111; color: #fff; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  #start { width: 100%; padding: 22px; font-size: 22px; font-weight: bold; border: 0; border-radius: 14px; background: #2b7cff; color: #fff; }
+  #start.on { background: #e5484d; }
+  #status { margin: 12px 0; font-size: 15px; color: #aaa; }
+  #now { min-height: 48px; font-size: 22px; padding: 12px; background: #222; border-radius: 10px; }
+  #hit { margin-top: 14px; min-height: 90px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: bold; border-radius: 14px; background: #222; }
+  #hit.ok { background: #1a9e55; }
+  #log { margin-top: 14px; font-size: 14px; color: #ccc; max-height: 40vh; overflow-y: auto; }
+  #log div { padding: 6px 0; border-bottom: 1px solid #333; }
+  .tag { color: #4ade80; font-weight: bold; }
+  .help { font-size: 13px; color: #888; margin-top: 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>주방 음성 테스트</h1>
+<button id="start">듣기 시작</button>
+<div id="status">버튼을 누르고 마이크를 허용해 주세요.</div>
+<div id="now"></div>
+<div id="hit">명령 대기 중</div>
+<div class="help">
+  말해 보세요: "주방 배민 준비완료" / "주방 쿠팡 준비완료" / "주방 요기요 준비완료"<br>
+  테스트 페이지라 포스기에는 아무것도 누르지 않아요. 알아들었는지만 보여 줘요.
+</div>
+<div id="log"></div>
+
+<script>
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const btn = document.getElementById('start');
+const statusEl = document.getElementById('status');
+const nowEl = document.getElementById('now');
+const hitEl = document.getElementById('hit');
+const logEl = document.getElementById('log');
+
+let rec = null;
+let listening = false;
+let lastHitAt = 0;
+
+// 발음이 조금 달라도 통과시키는 핵심 단어
+const APPS = [
+  { name: '배민', words: ['배민', '베민', '배 민', '배달의민족', '배달의 민족'] },
+  { name: '쿠팡', words: ['쿠팡', '쿠 팡', '쿠빵', '쿠팡이츠'] },
+  { name: '요기요', words: ['요기요', '요기 요', '여기요'] },
+];
+const DONE_WORDS = ['완료', '왈료', '완뇨'];
+
+function norm(t) { return t.replace(/\s+/g, ''); }
+
+function detect(text) {
+  const t = norm(text);
+  if (!t.includes('주방')) return null;
+  if (!DONE_WORDS.some(w => t.includes(norm(w)))) return null;
+  for (const app of APPS) {
+    if (app.words.some(w => t.includes(norm(w)))) return app.name;
+  }
+  return null;
+}
+
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+    g.gain.value = 0.3; o.start(); o.stop(ctx.currentTime + 0.25);
+  } catch (e) {}
+}
+
+function addLog(text, app) {
+  const d = document.createElement('div');
+  const time = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+  d.innerHTML = time + ' · ' + text.replace(/</g, '&lt;') + (app ? ' <span class="tag">→ ' + app + ' 준비완료</span>' : '');
+  logEl.prepend(d);
+}
+
+function onFinal(text) {
+  const app = detect(text);
+  addLog(text, app);
+  if (app && Date.now() - lastHitAt > 3000) {
+    lastHitAt = Date.now();
+    hitEl.textContent = app + ' 준비완료 인식!';
+    hitEl.classList.add('ok');
+    beep();
+    setTimeout(() => { hitEl.textContent = '명령 대기 중'; hitEl.classList.remove('ok'); }, 4000);
+  }
+}
+
+function start() {
+  if (!SR) { statusEl.textContent = '이 브라우저는 음성 인식을 지원하지 않아요. 크롬으로 열어 주세요.'; return; }
+  rec = new SR();
+  rec.lang = 'ko-KR';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onstart = () => { statusEl.textContent = '듣는 중… (화면을 켜 두세요)'; };
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) onFinal(r[0].transcript.trim());
+      else interim += r[0].transcript;
+    }
+    nowEl.textContent = interim;
+  };
+  rec.onerror = (e) => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      statusEl.textContent = '마이크 권한이 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.';
+      listening = false; btn.textContent = '듣기 시작'; btn.classList.remove('on');
+    } else {
+      statusEl.textContent = '잠시 끊김(' + e.error + '), 다시 듣는 중…';
+    }
+  };
+  rec.onend = () => { if (listening) { try { rec.start(); } catch (e) { setTimeout(() => { try { rec.start(); } catch (_) {} }, 500); } } else { statusEl.textContent = '멈춤'; } };
+  try { rec.start(); } catch (e) {}
+}
+
+btn.addEventListener('click', () => {
+  listening = !listening;
+  if (listening) { btn.textContent = '듣기 멈추기'; btn.classList.add('on'); start(); }
+  else { btn.textContent = '듣기 시작'; btn.classList.remove('on'); try { rec && rec.stop(); } catch (e) {} }
+});
+</script>
+</body>
+</html>
