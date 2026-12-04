@@ -42,3 +42,4 @@
 | 2026-12-04_03_안개출근길.jpg (번호판·대시보드 전화번호 흐림) | 9시 안개 낀 출근길 교차로 | 올림 (12/4 안개에서 정체까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DghUg2kkpNn/ · X https://x.com/delicioushouses/status/2128775000559943744 · 유튜브 https://youtube.com/shorts/OIO9LDe5OK0 | 대기 (티스토리 로그인 필요) |
 | shorts/traffic/2026-12-04_퇴근길정체.mp4 (영상, 앞차 번호판 흐림·무료 음악) | 금요일 퇴근길 정체 — 출퇴근 시간 차가 막혀요 | 올림 (12/4 안개에서 정체까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DghUg2kkpNn/ · X https://x.com/delicioushouses/status/2128775000559943744 · 유튜브 https://youtube.com/shorts/OIO9LDe5OK0 | 대기 (티스토리 로그인 필요) |
 | 2026-12-04_04_텅빈상무지구.jpg | 손님이 없는 상무지구 — 텅 빈 저녁 거리 | 올림 (12/4 안개에서 정체까지) 인스타 https://www.instagram.com/thedelicoushouse/p/DghUg2kkpNn/ · X https://x.com/delicioushouses/status/2128775000559943744 · 유튜브 https://youtube.com/shorts/OIO9LDe5OK0 | 대기 (티스토리 로그인 필요) |
+| 2026-12-05_01_토요일출근길.jpg (번호판·대시보드 전화번호·행인·현수막 얼굴 흐림) | 토요일 아침 9시 흐린 출근길 교차로 | 대기 (오늘 묶음) | 대기 |
