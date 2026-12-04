@@ -27,7 +27,7 @@
 <div id="now"></div>
 <div id="hit">명령 대기 중</div>
 <div class="help">
-  말해 보세요:<br>
+  아래 문장을 <b>순서대로 붙여서</b> 말해야 인식해요 (중간에 다른 말이 끼면 무시):<br>
   "주방 배민원 준비완료" → 배민 앱<br>
   "주방 배민 가게배달 준비완료" → 생각대로<br>
   "주방 쿠팡 준비완료" → 쿠팡이츠<br>
@@ -50,25 +50,23 @@ let listening = false;
 let lastHitAt = 0;
 
 // 발음이 조금 달라도 통과시키는 핵심 단어
+// 엄격 모드: 띄어쓰기를 무시하고 "주방 + 가게이름 + 준비완료"가 이 순서로 붙어서 들려야만 인식
 // 위에서부터 먼저 맞는 것으로 판단 (가게배달을 배민원보다 먼저 확인)
-const BAEMIN = ['배민', '베민', '배 민', '배달의민족', '배달의 민족'];
 const APPS = [
-  { name: '배민 가게배달', target: '생각대로', all: [BAEMIN, ['가게배달', '가게 배달', '가계배달', '가게빼달']] },
-  { name: '배민원', target: '배민 앱', all: [BAEMIN, ['원', '1', '일']] },
-  { name: '쿠팡', target: '쿠팡이츠', all: [['쿠팡', '쿠 팡', '쿠빵', '쿠팡이츠']] },
-  { name: '요기배달', target: '요기요 앱', all: [['요기배달', '요기 배달', '여기배달', '여기 배달']] },
-  { name: '요기요', target: '생각대로', all: [['요기요', '요기 요', '여기요']] },
+  { name: '배민 가게배달', target: '생각대로', pat: '(배민|베민)(가게|가계)(배달|빼달)' },
+  { name: '배민원',        target: '배민 앱',  pat: '(배민|베민)(원|1|일)' },
+  { name: '쿠팡',          target: '쿠팡이츠', pat: '(쿠팡|쿠빵)' },
+  { name: '요기배달',      target: '요기요 앱', pat: '(요기|여기)(배달|빼달)' },
+  { name: '요기요',        target: '생각대로', pat: '(요기요|여기요)' },
 ];
-const DONE_WORDS = ['완료', '왈료', '완뇨'];
+const DONE = '준비(완료|왈료|완뇨)';
 
-function norm(t) { return t.replace(/\s+/g, ''); }
+function norm(t) { return t.replace(/[\s.,!?]+/g, ''); }
 
 function detect(text) {
   const t = norm(text);
-  if (!t.includes('주방')) return null;
-  if (!DONE_WORDS.some(w => t.includes(norm(w)))) return null;
   for (const app of APPS) {
-    if (app.all.every(group => group.some(w => t.includes(norm(w))))) return app;
+    if (new RegExp('주방' + app.pat + DONE).test(t)) return app;
   }
   return null;
 }
