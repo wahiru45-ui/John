@@ -37,3 +37,6 @@
 | 2026-12-03_01_한가한골목.jpg (번호판 흐림) | 저녁 6:54 한가한 가게 앞 골목 | 올림 (12/3 목빠지는 목요일) 인스타 https://www.instagram.com/thedelicoushouse/p/Dge3OYwkjLL/ · X https://x.com/delicioushouses/status/2128429139690680482 · 유튜브 https://youtube.com/shorts/MR_5-QLrfIE | 대기 (티스토리 로그인 필요) |
 | 2026-12-03_02_가게문.jpg (안쪽 직원 흐림) | 문 활짝 열고 목 빼고 기다리는 가게 입구 | 올림 (12/3 목빠지는 목요일) 인스타 https://www.instagram.com/thedelicoushouse/p/Dge3OYwkjLL/ · X https://x.com/delicioushouses/status/2128429139690680482 · 유튜브 https://youtube.com/shorts/MR_5-QLrfIE | 대기 (티스토리 로그인 필요) |
 | 2026-12-03_03~05_취소정산.jpg (주문번호·영수증·상태바 흐림) | 삼치구이 도시락 대신 사이드 토막 발송 → 쿠팡이츠 부분취소 16,500원, 최초 26,200원 → 정산 예정 2,989원 (사장님 실수 고백·배달 사장님들 화이팅) | 올림 (12/3 사장님 실수 고백) 인스타 https://www.instagram.com/thedelicoushouse/p/DgfPecykihy/ (정산 사진 첫 장으로 재게시) · X https://x.com/delicioushouses/status/2128479124339732721 (정산 사진 답글 https://x.com/delicioushouses/status/2128482875360370976) · 유튜브 https://youtube.com/shorts/uLLyqcF4SUc | 대기 (티스토리 로그인 필요) |
+| 2026-12-04_01_안개나무.jpg (번호판 흐림) | 안개 낀 아침, 메타세쿼이아·소나무 | 대기 (오늘 묶음) | 대기 |
+| 2026-12-04_02_흐린하늘.jpg | 잿빛 하늘과 전깃줄 한 줄 | 대기 (오늘 묶음) | 대기 |
+| 2026-12-04_03_안개출근길.jpg (번호판·대시보드 전화번호 흐림) | 9시 안개 낀 출근길 교차로 | 대기 (오늘 묶음) | 대기 |
