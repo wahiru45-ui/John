@@ -27,7 +27,11 @@
 <div id="now"></div>
 <div id="hit">명령 대기 중</div>
 <div class="help">
-  말해 보세요: "주방 배민 준비완료" / "주방 쿠팡 준비완료" / "주방 요기요 준비완료"<br>
+  말해 보세요:<br>
+  "주방 배민1 준비완료" → 배민 앱<br>
+  "주방 배민 가게배달 준비완료" → 생각대로<br>
+  "주방 쿠팡 준비완료" → 쿠팡이츠<br>
+  "주방 요기요 준비완료" → 요기요<br>
   테스트 페이지라 포스기에는 아무것도 누르지 않아요. 알아들었는지만 보여 줘요.
 </div>
 <div id="log"></div>
@@ -45,10 +49,13 @@ let listening = false;
 let lastHitAt = 0;
 
 // 발음이 조금 달라도 통과시키는 핵심 단어
+// 위에서부터 먼저 맞는 것으로 판단 (가게배달을 배민1보다 먼저 확인)
+const BAEMIN = ['배민', '베민', '배 민', '배달의민족', '배달의 민족'];
 const APPS = [
-  { name: '배민', words: ['배민', '베민', '배 민', '배달의민족', '배달의 민족'] },
-  { name: '쿠팡', words: ['쿠팡', '쿠 팡', '쿠빵', '쿠팡이츠'] },
-  { name: '요기요', words: ['요기요', '요기 요', '여기요'] },
+  { name: '배민 가게배달', target: '생각대로', all: [BAEMIN, ['가게배달', '가게 배달', '가계배달', '가게빼달']] },
+  { name: '배민1', target: '배민 앱', all: [BAEMIN, ['1', '일', '원', '하나']] },
+  { name: '쿠팡', target: '쿠팡이츠', all: [['쿠팡', '쿠 팡', '쿠빵', '쿠팡이츠']] },
+  { name: '요기요', target: '요기요', all: [['요기요', '요기 요', '여기요']] },
 ];
 const DONE_WORDS = ['완료', '왈료', '완뇨'];
 
@@ -59,7 +66,7 @@ function detect(text) {
   if (!t.includes('주방')) return null;
   if (!DONE_WORDS.some(w => t.includes(norm(w)))) return null;
   for (const app of APPS) {
-    if (app.words.some(w => t.includes(norm(w)))) return app.name;
+    if (app.all.every(group => group.some(w => t.includes(norm(w))))) return app;
   }
   return null;
 }
@@ -76,7 +83,7 @@ function beep() {
 function addLog(text, app) {
   const d = document.createElement('div');
   const time = new Date().toLocaleTimeString('ko-KR', { hour12: false });
-  d.innerHTML = time + ' · ' + text.replace(/</g, '&lt;') + (app ? ' <span class="tag">→ ' + app + ' 준비완료</span>' : '');
+  d.innerHTML = time + ' · ' + text.replace(/</g, '&lt;') + (app ? ' <span class="tag">→ ' + app.name + ' 준비완료 (' + app.target + ')</span>' : '');
   logEl.prepend(d);
 }
 
@@ -85,7 +92,7 @@ function onFinal(text) {
   addLog(text, app);
   if (app && Date.now() - lastHitAt > 3000) {
     lastHitAt = Date.now();
-    hitEl.textContent = app + ' 준비완료 인식!';
+    hitEl.textContent = app.name + ' 준비완료 인식! → ' + app.target;
     hitEl.classList.add('ok');
     beep();
     setTimeout(() => { hitEl.textContent = '명령 대기 중'; hitEl.classList.remove('ok'); }, 4000);
