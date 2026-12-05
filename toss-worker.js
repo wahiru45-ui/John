@@ -10,6 +10,10 @@ export default {
     const cors = { "Access-Control-Allow-Origin": ALLOW, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
     const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (new URL(req.url).pathname === "/rider") {
+      try { return json(await rider(req, env)); }
+      catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
+    }
     if (new URL(req.url).pathname === "/push") {
       try { return json(await push(req, env)); }
       catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
@@ -73,6 +77,32 @@ async function push(req, env) {
     return { ok: sent.ok, status: f.status, fcm: sent.status };
   }
 
+  // 1-2) 외부 기사 콜·음식 준비 알림
+  if (b.job) {
+    const id = String(b.job);
+    if (!/^[A-Za-z0-9_-]{10,40}$/.test(id)) throw Object.assign(new Error("잘못된 번호"), { status: 400 });
+    const { doc, f } = await fsGet(tok, "riderJobs/" + id);
+    if (!doc) return { ok: false, skip: "콜 없음" };
+    if (f.status === "open" && !f.callPushed) {
+      if (!(await fsMark(tok, "riderJobs/" + id, doc.updateTime, { callPushed: true }))) return { ok: true, skip: "이미 처리 중" };
+      const riders = await fsList(tok, "freeRiders");
+      let n = 0;
+      for (const r of riders) {
+        if (r.f.approved !== true || !r.f.pushToken) continue;
+        const res = await fcm(tok, { token: r.f.pushToken }, "🛵 새 배달 콜", `${f.area || "배달"} · ${f.fee ? Number(f.fee).toLocaleString() + "원" : "배달료 가게 문의"} · 먼저 누르면 배정돼요`, SITE + "freerider.html");
+        if (res.ok) n++;
+      }
+      return { ok: true, sent: n };
+    }
+    if (["taken", "out"].includes(f.status) && f.ready === true && !f.readyPushed && f.riderId) {
+      if (!(await fsMark(tok, "riderJobs/" + id, doc.updateTime, { readyPushed: true }))) return { ok: true, skip: "이미 처리 중" };
+      const { f: r } = await fsGet(tok, "freeRiders/" + f.riderId);
+      if (r && r.pushToken) await fcm(tok, { token: r.pushToken }, "🍱 음식이 준비됐어요", `주문 ${f.code || ""} 가지러 와 주세요`, SITE + "freerider.html");
+      return { ok: true, ready: true };
+    }
+    return { ok: true, skip: "보낼 것 없음" };
+  }
+
   // 2) 도시락 손님 전체 공지 (직원만)
   if (b.topic) {
     if (b.topic !== "dosirak") throw Object.assign(new Error("잘못된 대상"), { status: 400 });
@@ -126,4 +156,136 @@ async function gToken(env) {
   if (!d.access_token) throw new Error("구글 열쇠를 못 받았어요: " + (d.error_description || d.error || r.status));
   cached = { t: d.access_token, exp: Date.now() + 50 * 60 * 1000 };
   return cached.t;
+}
+
+// ===================== 외부 배달기사 (/rider) =====================
+// 기사는 Firebase에 직접 접근하지 않고 이 서버만 써요. 기사 열쇠(key)는 기사 폰에만 있고,
+// 서버에는 열쇠의 지문(sha256)을 문서 번호로만 저장해요. 배달이 끝나면 손님 정보를 지워요.
+const ACTIVE = ["taken", "out"];
+async function rider(req, env) {
+  if (req.method !== "POST") return { ok: true, msg: "외부 기사 서버 작동 중" };
+  if (!env.FIREBASE_SA) throw Object.assign(new Error("서버 설정이 아직 안 됐어요 (FIREBASE_SA)"), { status: 500 });
+  const b = await req.json().catch(() => ({}));
+  const tok = await gToken(env);
+  const S = (x, n) => String(x ?? "").trim().slice(0, n);
+
+  if (b.act === "register") {
+    const name = S(b.name, 20), phone = S(b.phone, 13).replace(/\D/g, ""), insurer = S(b.insurer, 30), policy = S(b.policy, 40);
+    if (!name || phone.length < 10 || !insurer || !policy) throw Object.assign(new Error("이름·전화번호·보험사·증권번호를 모두 넣어 주세요"), { status: 400 });
+    if (b.agree !== true) throw Object.assign(new Error("확인 항목에 모두 동의해 주세요"), { status: 400 });
+    const key = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, "0")).join("");
+    const id = await sha(key);
+    await fsSet(tok, "freeRiders/" + id, { name, phone, insurer, policy, approved: false, agreedAt: new Date().toISOString(), createdAt: new Date().toISOString() });
+    return { ok: true, key };
+  }
+
+  // 아래는 등록된 기사만
+  const key = S(b.key, 100);
+  if (!/^[0-9a-f]{48}$/.test(key)) throw Object.assign(new Error("등록이 필요해요"), { status: 401 });
+  const rid = await sha(key);
+  const { doc: rdoc, f: me } = await fsGet(tok, "freeRiders/" + rid);
+  if (!rdoc) throw Object.assign(new Error("등록 정보가 없어요. 다시 등록해 주세요"), { status: 401 });
+  const profile = { name: me.name, phone: me.phone, approved: me.approved === true, blocked: me.blocked === true };
+
+  if (b.act === "token") {
+    await fsPatch(tok, "freeRiders/" + rid, { pushToken: S(b.token, 300) });
+    return { ok: true };
+  }
+  if (b.act === "me") return { ok: true, me: profile };
+  if (!profile.approved || profile.blocked) return { ok: true, me: profile, open: [], mine: [] };
+
+  if (b.act === "jobs") {
+    const jobs = await fsList(tok, "riderJobs");
+    const dayAgo = Date.now() - 12 * 3600e3;
+    const open = jobs.filter(j => j.f.status === "open" && Date.parse(j.f.createdAt || 0) > dayAgo)
+      .map(j => ({ id: j.id, area: j.f.area, items: j.f.items, fee: j.f.fee, created: j.f.createdAt, ready: j.f.ready === true }));
+    const mine = jobs.filter(j => j.f.riderId === rid && ACTIVE.includes(j.f.status))
+      .map(j => ({ id: j.id, status: j.f.status, code: j.f.code, area: j.f.area, fee: j.f.fee, ready: j.f.ready === true, items: j.f.items, priv: j.f.priv || {} }));
+    return { ok: true, me: profile, open, mine };
+  }
+
+  const jid = S(b.job, 40);
+  if (!/^[A-Za-z0-9_-]{10,40}$/.test(jid)) throw Object.assign(new Error("잘못된 콜"), { status: 400 });
+  const { doc: jdoc, f: job } = await fsGet(tok, "riderJobs/" + jid);
+  if (!jdoc) throw Object.assign(new Error("없는 콜이에요"), { status: 404 });
+
+  if (b.act === "take") {
+    if (job.status !== "open") return { ok: false, message: "다른 기사님이 먼저 가져갔어요" };
+    const ok = await fsMark(tok, "riderJobs/" + jid, jdoc.updateTime,
+      { status: "taken", riderId: rid, riderName: me.name, riderPhone: me.phone, takenAt: new Date().toISOString() });
+    return ok ? { ok: true } : { ok: false, message: "다른 기사님이 먼저 가져갔어요" };
+  }
+  if (job.riderId !== rid || !ACTIVE.includes(job.status)) throw Object.assign(new Error("내 배달이 아니에요"), { status: 403 });
+
+  if (b.act === "out" || b.act === "done") {
+    const now = new Date().toISOString();
+    const up = b.act === "out" ? { status: "out", outAt: now } : { status: "done", doneAt: now, priv: null };
+    await fsPatch(tok, "riderJobs/" + jid, up);   // 완료하면 손님 정보(priv)를 지워요
+    if (job.orderId) {
+      const order = b.act === "out" ? { status: "out" } : { status: "done", doneBy: "외부기사 " + (me.name || "") };
+      await fsPatch(tok, "onlineOrders/" + job.orderId, order).catch(() => {});
+      try { await push(new Request("https://x/push", { method: "POST", body: JSON.stringify({ order: job.orderId }) }), env); } catch {}
+    }
+    return { ok: true };
+  }
+  throw Object.assign(new Error("잘못된 요청"), { status: 400 });
+}
+
+async function sha(x) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x));
+  return [...new Uint8Array(h)].map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+// ---- Firestore 도우미 ----
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/`;
+function toFs(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFs) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFs(x)])) } };
+}
+function fromFs(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFs);
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fromFs(x)]));
+  return null;
+}
+const fields = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, toFs(v)]));
+async function fsGet(tok, path) {
+  const r = await fetch(FS + path, { headers: { Authorization: "Bearer " + tok } });
+  if (!r.ok) return { doc: null, f: {} };
+  const doc = await r.json();
+  return { doc, f: Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromFs(v)])) };
+}
+async function fsList(tok, col) {
+  const out = []; let page = "";
+  for (let i = 0; i < 10; i++) {
+    const r = await fetch(`${FS}${col}?pageSize=300${page ? "&pageToken=" + page : ""}`, { headers: { Authorization: "Bearer " + tok } });
+    if (!r.ok) break;
+    const d = await r.json();
+    for (const doc of d.documents || []) out.push({ id: doc.name.split("/").pop(), f: Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromFs(v)])) });
+    if (!d.nextPageToken) break; page = d.nextPageToken;
+  }
+  return out;
+}
+async function fsPatch(tok, path, obj, pre) {
+  const mask = Object.keys(obj).map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+  const r = await fetch(`${FS}${path}?${mask}${pre ? "&currentDocument.updateTime=" + encodeURIComponent(pre) : ""}`, {
+    method: "PATCH", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ fields: fields(obj) })
+  });
+  if (!r.ok && !pre) throw new Error("저장 실패 " + r.status);
+  return r.ok;
+}
+const fsMark = (tok, path, updateTime, obj) => fsPatch(tok, path, obj, updateTime);
+async function fsSet(tok, path, obj) {
+  const r = await fetch(FS + path, { method: "PATCH", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ fields: fields(obj) }) });
+  if (!r.ok) throw new Error("저장 실패 " + r.status);
 }

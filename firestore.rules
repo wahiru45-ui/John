@@ -64,6 +64,13 @@ service cloud.firestore {
     }
     // 배달앱 영수증 (영수증 중계기가 저장)
     // 농협 입금 문자 → 입금 자동 확인 (가게 폰 매크로드로이드가 비밀 키를 붙여서 보냄)
+    // 외부 배달기사: 기사는 직접 못 들어오고 알림 서버(Cloudflare)만 써요. 가게 직원만 읽고 써요.
+    match /freeRiders/{id} {
+      allow read, update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    match /riderJobs/{id} {
+      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
+    }
     match /bankIn/{id} {
       allow read, update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
       allow create: if (request.resource.data.keys().hasOnly(['text', 'key', 'at'])

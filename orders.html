@@ -92,6 +92,8 @@ h2{font:400 22px "Do Hyeon",sans-serif;margin:18px 16px 8px}
 .line a{color:var(--blue);font-weight:700}
 .pay{font-weight:700}
 .memo{background:#fff6d6;border-radius:10px;padding:8px 10px;font-size:15px}
+.frl{background:#eaf1fb;border-radius:10px;padding:8px 10px;font-size:14px;margin-top:6px;display:flex;flex-direction:column;gap:6px}
+.frl div{display:flex;gap:6px;flex-wrap:wrap}.frl button{min-height:36px}.frok{color:#2f7d4f;font-weight:700}
 .total{font-size:18px;font-weight:700;text-align:right}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700;min-height:48px;color:#fff;background:var(--ink)}
@@ -1783,7 +1785,70 @@ function pushSync() {
     fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: o.id }) }).catch(() => {});
   }
 }
+// ===== 외부 배달기사 콜 =====
+let FR = {};   // 주문 id → 가장 최근 콜
+const FR_ST = { open: "📣 콜 대기 중 (아직 아무도 안 받음)", taken: "🙋 배정됨", out: "🛵 배달 출발", done: "✅ 배달 완료", canceled: "콜 취소됨" };
+function frListen() {
+  const since = Timestamp.fromDate(new Date(Date.now() - 24 * 3600e3));
+  onSnapshot(query(collection(db, "riderJobs"), where("createdAt", ">=", since)), snap => {
+    FR = {};
+    snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0))
+      .forEach(j => { if (j.orderId) FR[j.orderId] = j; });
+    render();
+    frSync();
+  }, e => console.error(e));
+}
+// 가게에서 주문을 완료·취소하면 외부 기사 콜도 닫고 손님 정보를 지워요
+const frClosing = new Set();
+function frSync() {
+  for (const o of orders) {
+    const j = FR[o.id];
+    if (!j || !["open", "taken", "out"].includes(j.status) || !["done", "canceled"].includes(o.status) || frClosing.has(j.id)) continue;
+    frClosing.add(j.id);
+    updateDoc(doc(db, "riderJobs", j.id), { status: o.status === "done" ? "done" : "canceled", priv: deleteField() }).catch(() => frClosing.delete(j.id));
+  }
+}
+function frLine(o) {
+  const j = FR[o.id];
+  if (!j || j.status === "canceled") {
+    return ["done", "canceled"].includes(o.status) ? "" : `<div class="frl"><button class="sub" data-frcall="${o.id}">🛵 외부기사 콜 보내기</button></div>`;
+  }
+  const who = j.riderName ? ` · ${esc(j.riderName)} <a href="tel:${esc(j.riderPhone || "")}">${esc(fmtPhone(String(j.riderPhone || "")))}</a>` : "";
+  const btns = [
+    j.status === "open" ? `<button class="warn" data-frcancel="${j.id}">콜 취소</button>` : "",
+    ["taken", "out"].includes(j.status) && !j.ready ? `<button class="go" data-frready="${j.id}">🍱 음식 준비됐어요 (기사 알림)</button>` : "",
+    ["taken", "out"].includes(j.status) && j.ready ? `<span class="frok">🍱 준비 알림 보냄</span>` : ""
+  ].join("");
+  return `<div class="frl"><b>외부기사: ${FR_ST[j.status] || j.status}${who}</b>${j.fee ? ` · 배달료 ${won(j.fee)}` : ""}<div>${btns}</div></div>`;
+}
+const areaOf = a => { const t = String(a || "").split(/\s+/); const i = t.findIndex(x => /(동|읍|면|가)$/.test(x) && !/\d/.test(x)); return i >= 0 ? t[i] : t.slice(0, 3).join(" "); };
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-frcall],[data-frcancel],[data-frready]"); if (!b) return;
+  try {
+    if (b.dataset.frcall) {
+      const o = orders.find(x => x.id === b.dataset.frcall); if (!o) return;
+      const feeTxt = prompt(`주문 ${o.code} 외부 기사 콜을 보낼까요?\n\n기사님께 줄 배달료(원)를 적어 주세요. 비워 두면 "가게 문의"로 보여요.`, "");
+      if (feeTxt === null) return;
+      const c = o.customer || {};
+      b.disabled = true;
+      const ref = await addDoc(collection(db, "riderJobs"), {
+        orderId: o.id, code: o.code || "", area: areaOf(c.address), items: (o.items || []).reduce((a, i) => a + (Number(i.qty) || 1), 0),
+        fee: Math.max(0, parseInt(String(feeTxt).replace(/\D/g, ""), 10) || 0), status: "open", ready: o.status === "ready", createdAt: serverTimestamp(),
+        priv: { name: c.name || "", phone: c.phone || "", address: c.address || "", door: c.door || "", memo: o.memo || "", riderReq: o.riderReq || "",
+                collect: o.payment?.method === "toss" || o.payment?.paid ? "앱 결제 완료 · 돈 받지 마세요" : payText(o).replace(/<[^>]+>/g, "") }
+      });
+      fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: ref.id }) }).catch(() => {});
+    } else if (b.dataset.frcancel) {
+      if (!confirm("이 콜을 취소할까요?")) return;
+      await updateDoc(doc(db, "riderJobs", b.dataset.frcancel), { status: "canceled", priv: deleteField() });
+    } else if (b.dataset.frready) {
+      await updateDoc(doc(db, "riderJobs", b.dataset.frready), { ready: true });
+      fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: b.dataset.frready }) }).catch(() => {});
+    }
+  } catch (err) { alert("처리하지 못했어요: " + err.message); b.disabled = false; }
+});
 function listen() {
+  frListen();
   const kst = new Date(Date.now() + 9 * 3600e3);
   const start = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3600e3);
   const q = query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromDate(start)), orderBy("createdAt", "desc"));
@@ -1795,6 +1860,7 @@ function listen() {
     bankMatch();
     sgdAuto();
     pushSync();
+    frSync();
   }, e => { console.error(e); $("newList").innerHTML = `<p class="empty">주문을 불러오지 못했어요. Firestore 규칙을 확인해 주세요.</p>`; });
 }
 
@@ -2035,6 +2101,7 @@ function card(o) {
       ${o.type === "delivery" ? `<div class="line"><span>주소</span><b style="text-align:right">${esc(c.address)}</b></div>` : ""}${o.type === "delivery" && c.door ? `<div class="line"><span>🔑 공동현관</span><b>${esc(c.door)}</b></div>` : ""}` : ""}
     <div class="pay">${payText(o)}</div>${o.payment?.method === "toss" ? `<div class="appPaid">💳 앱 결제 완료 · 돈 받지 마세요</div>` : ""}
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}${o.spoon != null ? `<div class="memo">수저 ${o.spoon ? "O" : "X"} · 반찬 ${o.sides ? "O" : "X"}</div>` : ""}${o.alc ? `<div class="memo" style="color:#d00;font-weight:800">🔞 주류 포함 · 신분증 확인 · 문 앞 두기 금지</div>` : ""}
+    ${o.type === "delivery" && o.source !== "table" ? frLine(o) : ""}
     <div class="acts">
       ${act ? `<button class="go" data-id="${o.id}" data-to="${act[0]}">${act[1]}</button>` : ""}
       ${["out", "ready"].includes(o.status) && c.phone ? `<a class="sms" href="sms:${esc(c.phone)}?body=${encodeURIComponent(`[맛있는밥집] 주문번호 ${o.code} ${o.status === "out" ? "음식이 배달 출발했어요. 맛있게 드세요!" : "포장이 준비됐어요. 가게로 와주세요."}`)}">📩 문자</a>` : ""}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f1a15">
+<title>맛있는밥집 외부 배달기사</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e8;--ink:#1f1a15;--soft:#6f6358;--line:#e3d7c4;--red:#c3321c;--ok:#2f7d4f;--blue:#2556a8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font:400 24px "Do Hyeon",sans-serif;margin:0;flex:1}
+header span{font-size:14px;color:#d9cfc2}
+main{padding:14px;max-width:640px;margin:0 auto}
+.hide{display:none!important}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:18px 2px 8px}
+label.f{display:block;margin:10px 0}
+label.f span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+input[type=text],input[type=tel]{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px}
+.chk input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;min-height:50px;cursor:pointer}
+.go{background:var(--ok);color:#fff;width:100%}
+.red{background:var(--red);color:#fff}
+.blue{background:var(--blue);color:#fff}
+.gray{background:#e7dfd2;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row>*{flex:1 1 120px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.note{font-size:14px;color:var(--soft)}
+.err{color:var(--red);font-weight:700;min-height:22px}
+.job .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.job .area{font-size:22px;font-weight:800}
+.job .fee{font-size:20px;font-weight:800;color:var(--ok)}
+.addr{font-size:20px;font-weight:800;margin:8px 0}
+.door{background:#fff6d6;border-radius:10px;padding:10px;font-size:20px;font-weight:800;margin:6px 0}
+.memo{background:#f4eadb;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:15px}
+.collect{background:#fde8e4;color:var(--red);border-radius:10px;padding:10px;font-weight:800;margin:6px 0}
+.ready{background:var(--ok);color:#fff;border-radius:10px;padding:10px;font-weight:800;text-align:center;font-size:18px}
+.wait{background:#efe7da;border-radius:10px;padding:10px;text-align:center;color:var(--soft)}
+.empty{text-align:center;color:var(--soft);padding:20px}
+.badge{display:inline-block;background:var(--ok);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;margin-left:6px}
+</style>
+</head>
+<body>
+<header><h1>🛵 외부 배달기사</h1><span id="who"></span></header>
+<main>
+  <div id="loading" class="empty">불러오는 중…</div>
+
+  <!-- 등록 -->
+  <section id="reg" class="hide">
+    <div class="card">
+      <b style="font-size:19px">맛있는밥집 배달 콜 받기 등록</b>
+      <p class="note">이름과 전화번호, 배달용 보험 정보만 있으면 돼요. 사장님이 확인하고 승인하면 콜을 받을 수 있어요.</p>
+      <label class="f"><span>이름</span><input type="text" id="rName" maxlength="20" autocomplete="name"></label>
+      <label class="f"><span>전화번호</span><input type="tel" id="rPhone" maxlength="13" inputmode="numeric" placeholder="01012345678"></label>
+      <label class="f"><span>유상운송보험(배달용 보험) 보험사</span><input type="text" id="rIns" maxlength="30" placeholder="예: DB손해보험"></label>
+      <label class="f"><span>보험 증권번호</span><input type="text" id="rPol" maxlength="40"></label>
+      <label class="chk"><input type="checkbox" id="a1"><span>저는 <b>유상운송보험(배달용 보험)</b>에 가입되어 있고, 보험이 끝나면 콜을 받지 않겠습니다.</span></label>
+      <label class="chk"><input type="checkbox" id="a2"><span>저는 맛있는밥집 직원이 아니며, 원하는 콜만 골라 받는 <b>독립 배달 사업자</b>입니다.</span></label>
+      <label class="chk"><input type="checkbox" id="a3"><span>배달하며 알게 된 손님 정보(주소·전화번호·현관 비밀번호)는 <b>배달에만 쓰고</b> 저장하거나 남에게 알리지 않겠습니다.</span></label>
+      <div class="err" id="rErr"></div>
+      <button class="go" id="rGo">등록 신청</button>
+    </div>
+  </section>
+
+  <!-- 승인 대기 / 중지 -->
+  <section id="pending" class="hide">
+    <div class="card" style="text-align:center">
+      <div style="font-size:44px">⏳</div>
+      <b style="font-size:19px" id="pendTitle">사장님 승인을 기다리는 중이에요</b>
+      <p class="note" id="pendNote">승인되면 이 화면에서 바로 콜을 받을 수 있어요.</p>
+      <button class="gray" id="pendRe" style="width:100%">다시 확인</button>
+    </div>
+  </section>
+
+  <!-- 콜 -->
+  <section id="work" class="hide">
+    <h2>내 배달</h2>
+    <div id="mine"></div>
+    <h2>새 콜 <span class="note">(먼저 누른 기사님께 배정돼요)</span></h2>
+    <div id="open"></div>
+    <p class="note" style="text-align:center">배달이 끝나면 손님 정보는 자동으로 지워져서 다시 볼 수 없어요.</p>
+  </section>
+</main>
+<script>
+const API = "https://plain-sunset-1525.wahiru45.workers.dev/rider";
+const KEY = "mbjFreeRiderKey";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
+const fmtPhone = p => { p = String(p || "").replace(/\D/g, ""); return p.length === 11 ? `${p.slice(0, 3)}-${p.slice(3, 7)}-${p.slice(7)}` : p; };
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t || 0)) / 60000)); return isFinite(m) ? (m < 1 ? "방금" : m + "분 전") : ""; };
+let key = ""; try { key = localStorage.getItem(KEY) || ""; } catch {}
+let seenOpen = new Set(), firstLoad = true, busy = false;
+
+async function api(body) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({ ok: false, message: "서버 응답 오류" }));
+  if (r.status === 401) { try { localStorage.removeItem(KEY); } catch {} key = ""; show("reg"); }
+  if (!r.ok && !d.message) d.message = "오류 " + r.status;
+  return d;
+}
+function show(id) { ["loading", "reg", "pending", "work"].forEach(x => $(x).classList.toggle("hide", x !== id)); }
+
+// 설치 앱이면 알림 받을 주소 보내기
+let tokenSent = false;
+function sendToken() {
+  if (tokenSent || !key) return;
+  let t = ""; try { t = (window.MatbapNative && window.MatbapNative.getPushToken()) || ""; } catch {}
+  if (!t) return;
+  tokenSent = true;
+  api({ act: "token", key, token: t }).catch(() => { tokenSent = false; });
+}
+
+$("rGo").onclick = async () => {
+  const name = $("rName").value.trim(), phone = $("rPhone").value.replace(/\D/g, ""), insurer = $("rIns").value.trim(), policy = $("rPol").value.trim();
+  if (!name || phone.length < 10 || !insurer || !policy) { $("rErr").textContent = "이름·전화번호·보험사·증권번호를 모두 넣어 주세요"; return; }
+  if (!$("a1").checked || !$("a2").checked || !$("a3").checked) { $("rErr").textContent = "확인 항목 3개에 모두 체크해 주세요"; return; }
+  $("rGo").disabled = true; $("rErr").textContent = "";
+  try {
+    const d = await api({ act: "register", name, phone, insurer, policy, agree: true });
+    if (!d.ok || !d.key) { $("rErr").textContent = d.message || "등록하지 못했어요"; return; }
+    key = d.key; try { localStorage.setItem(KEY, key); } catch {}
+    tokenSent = false; sendToken(); load();
+  } catch { $("rErr").textContent = "인터넷 연결을 확인해 주세요"; }
+  finally { $("rGo").disabled = false; }
+};
+$("pendRe").onclick = () => load();
+
+async function load() {
+  if (!key) { show("reg"); return; }
+  if (busy) return; busy = true;
+  try {
+    const d = await api({ act: "jobs", key });
+    if (!key) return;
+    if (!d.ok) { if (d.message) console.warn(d.message); return; }
+    sendToken();
+    $("who").textContent = d.me ? d.me.name + " 기사님" : "";
+    if (d.me && d.me.blocked) { $("pendTitle").textContent = "사용이 중지됐어요"; $("pendNote").textContent = "가게에 문의해 주세요 (062-385-3450)"; show("pending"); return; }
+    if (!d.me || !d.me.approved) { $("pendTitle").textContent = "사장님 승인을 기다리는 중이에요"; $("pendNote").textContent = "승인되면 이 화면에서 바로 콜을 받을 수 있어요."; show("pending"); return; }
+    show("work");
+    drawMine(d.mine || []);
+    drawOpen(d.open || []);
+  } catch { /* 다음에 다시 */ }
+  finally { busy = false; }
+}
+
+function drawMine(list) {
+  $("mine").innerHTML = list.length ? list.map(j => {
+    const p = j.priv || {};
+    const map = encodeURIComponent(p.address || "");
+    return `<div class="card job">
+      <div class="top"><span class="area">주문 ${esc(j.code)} <span class="badge">${j.status === "out" ? "배달 중" : "배정됨"}</span></span>${j.fee ? `<span class="fee">${won(j.fee)}</span>` : ""}</div>
+      ${j.ready ? `<div class="ready" style="margin-top:8px">🍱 음식 준비 완료! 가지러 와 주세요</div>` : (j.status === "taken" ? `<div class="wait" style="margin-top:8px">음식 준비 중이에요. 다 되면 알림이 가요</div>` : "")}
+      <div class="addr">${esc(p.address)}</div>
+      ${p.door ? `<div class="door">🔑 공동현관 ${esc(p.door)}</div>` : ""}
+      ${p.collect ? `<div class="collect">💰 ${esc(p.collect)}</div>` : ""}
+      ${p.riderReq ? `<div class="memo">기사님께: ${esc(p.riderReq)}</div>` : ""}
+      ${p.memo ? `<div class="memo">요청: ${esc(p.memo)}</div>` : ""}
+      <div class="row">
+        ${p.phone ? `<a class="gray" style="border-radius:12px;padding:14px;color:inherit" href="tel:${esc(p.phone)}">📞 손님 전화</a>` : ""}
+        <a class="gray" style="border-radius:12px;padding:14px;color:inherit" href="https://map.kakao.com/link/search/${map}">🗺 카카오맵</a>
+        <a class="gray" style="border-radius:12px;padding:14px;color:inherit" href="https://map.naver.com/p/search/${map}">🧭 네이버지도</a>
+      </div>
+      <div class="row">
+        ${j.status === "taken" ? `<button class="blue" data-out="${j.id}">🛵 배달 출발</button>` : ""}
+        <button class="red" data-done="${j.id}">✅ 배달 완료</button>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">지금 맡은 배달이 없어요</div>`;
+}
+
+function drawOpen(list) {
+  let fresh = false;
+  list.forEach(j => { if (!seenOpen.has(j.id)) { seenOpen.add(j.id); if (!firstLoad) fresh = true; } });
+  firstLoad = false;
+  if (fresh) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {} beep(); }
+  $("open").innerHTML = list.length ? list.map(j => `<div class="card job">
+      <div class="top"><span class="area">📍 ${esc(j.area || "배달")}</span><span class="fee">${j.fee ? won(j.fee) : "배달료 가게 문의"}</span></div>
+      <div class="note">메뉴 ${Number(j.items) || 0}개 · ${ago(j.created)}${j.ready ? " · 🍱 음식 준비 완료" : ""}</div>
+      <div class="row"><button class="go" data-take="${j.id}">🙋 이 콜 받기</button></div>
+    </div>`).join("") : `<div class="empty">새 콜이 없어요. 콜이 오면 알림이 가요</div>`;
+}
+
+function beep() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.value = 0.3; o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.2); });
+  } catch {}
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-take],[data-out],[data-done]"); if (!b) return;
+  let act = "", job = "";
+  if (b.dataset.take) { act = "take"; job = b.dataset.take; }
+  if (b.dataset.out) { act = "out"; job = b.dataset.out; }
+  if (b.dataset.done) {
+    if (!confirm("배달을 완료할까요?\n완료하면 손님 정보가 지워져서 다시 볼 수 없어요.")) return;
+    act = "done"; job = b.dataset.done;
+  }
+  b.disabled = true;
+  try {
+    const d = await api({ act, key, job });
+    if (!d.ok) alert(d.message || "처리하지 못했어요");
+  } catch { alert("인터넷 연결을 확인해 주세요"); }
+  b.disabled = false;
+  load();
+});
+
+load();
+setInterval(load, 12000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

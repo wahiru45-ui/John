@@ -1,0 +1,31 @@
+name: Firebase 안드로이드 앱 등록
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/firebase-android-apps.yml']
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: house-order-a689f
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: 등록
+        run: |
+          set -uo pipefail
+          TOKEN=$(gcloud auth print-access-token)
+          API=https://firebase.googleapis.com/v1beta1/projects/$PROJECT
+          H=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -H "x-goog-user-project: $PROJECT")
+          LIST=$(curl -sS "${H[@]}" "$API/androidApps")
+          for pk in kr.matbap.freerider; do
+            N=$(echo "$LIST" | jq -r --arg p "$pk" '[.apps[]? | select(.packageName==$p)] | length')
+            if [ "$N" = "0" ]; then curl -sS "${H[@]}" -X POST "$API/androidApps" -d "{\"packageName\":\"$pk\",\"displayName\":\"$pk\"}" >/dev/null; fi
+          done
+          sleep 40
+          LIST=$(curl -sS "${H[@]}" "$API/androidApps")
+          echo "$LIST" | jq -r '.apps[]? | "::notice::APP \(.packageName) \(.appId)"'
