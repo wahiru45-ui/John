@@ -49,7 +49,7 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleRelease --no-daemon 2>&1 | tee build.log || {
-            grep -E "error:|e: |FAILURE|What went wrong|Error:|\.java:[0-9]+" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            { grep -nE "error|Error|ERROR|failed|What went wrong" build.log | grep -v "Task :" | head -30; tail -25 build.log | grep -v "Task :"; } | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
 
