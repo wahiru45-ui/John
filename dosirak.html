@@ -196,6 +196,9 @@
 </div>
 
 <script type="module">
+const pushTok = () => { try { return (window.MatbapNative && window.MatbapNative.getPushToken()) || ""; } catch { return ""; } };   // 설치 앱이면 알림 받을 주소
+const pushField = () => { const t = pushTok(); return t ? { pushToken: t } : {}; };
+
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
   authDomain: "house-order-a689f.firebaseapp.com",
@@ -676,7 +679,7 @@ document.getElementById("submit").addEventListener("click", async () => {
         if (future.length) {
           const ref = await addDoc(collection(db, "subscriptions"), {
             orders: future, phone: L.phone || v("phone"), ...info, total: sum(future),
-            status: NEW, editedAt: serverTimestamp(), createdAt: serverTimestamp(), ...autoTag
+            status: NEW, editedAt: serverTimestamp(), createdAt: serverTimestamp(), ...autoTag, ...pushField()
           });
           me.subs.push(ref.id);
         }
@@ -689,7 +692,7 @@ document.getElementById("submit").addEventListener("click", async () => {
       const ref = await addDoc(collection(db, "subscriptions"), {
         orders, phone: v("phone"), ...info,
         total: orders.reduce((a, o) => a + o.amount, 0),
-        status: NEW, createdAt: serverTimestamp(), ...autoTag
+        status: NEW, createdAt: serverTimestamp(), ...autoTag, ...pushField()
       });
       me.subs.push(ref.id);
       listen(ref.id);

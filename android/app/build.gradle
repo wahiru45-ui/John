@@ -36,6 +36,11 @@ android {
         customer {
             dimension "role"
             applicationId "kr.matbap.order"
+            buildConfigField "String", "PUSH_TOPIC", "\"\""
+            resValue "string", "google_app_id", "1:621901289473:android:c16bcbf3c4e84faeb40800"
+            resValue "string", "google_api_key", "AIzaSyCC4TeGMn52454cexpbcpER6cnuSKTBWfI"
+            resValue "string", "gcm_defaultSenderId", "621901289473"
+            resValue "string", "project_id", "house-order-a689f"
             resValue "string", "app_name", "맛있는밥집"
             buildConfigField "String", "START_URL", "\"${BASE}order.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
@@ -44,6 +49,7 @@ android {
         store {
             dimension "role"
             applicationId "kr.matbap.store"
+            buildConfigField "String", "PUSH_TOPIC", "\"\""
             resValue "string", "app_name", "밥집 가게"
             buildConfigField "String", "START_URL", "\"${BASE}staff.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
@@ -52,6 +58,11 @@ android {
         dosirak {
             dimension "role"
             applicationId "kr.matbap.dosirak"
+            buildConfigField "String", "PUSH_TOPIC", "\"dosirak\""
+            resValue "string", "google_app_id", "1:621901289473:android:36cd413e7419d68cb40800"
+            resValue "string", "google_api_key", "AIzaSyCC4TeGMn52454cexpbcpER6cnuSKTBWfI"
+            resValue "string", "gcm_defaultSenderId", "621901289473"
+            resValue "string", "project_id", "house-order-a689f"
             resValue "string", "app_name", "맛있는밥집 정기도시락"
             buildConfigField "String", "START_URL", "\"${BASE}dosirak.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
@@ -60,6 +71,7 @@ android {
         rider {
             dimension "role"
             applicationId "kr.matbap.rider"
+            buildConfigField "String", "PUSH_TOPIC", "\"\""
             resValue "string", "app_name", "밥집 배달"
             buildConfigField "String", "START_URL", "\"${BASE}deliverider.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
@@ -67,8 +79,22 @@ android {
         }
     }
 
+    sourceSets {
+        customer.java.srcDirs += 'src/push/java'
+        dosirak.java.srcDirs += 'src/push/java'
+        store.java.srcDirs += 'src/nopush/java'
+        rider.java.srcDirs += 'src/nopush/java'
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    customerImplementation platform('com.google.firebase:firebase-bom:33.7.0')
+    customerImplementation 'com.google.firebase:firebase-messaging'
+    dosirakImplementation platform('com.google.firebase:firebase-bom:33.7.0')
+    dosirakImplementation 'com.google.firebase:firebase-messaging'
 }

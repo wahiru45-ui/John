@@ -2013,7 +2013,7 @@ async function tossReturn() {
   }
   localStorage.removeItem("mbjTossPend");
   const order = { ...p.order, createdAt: serverTimestamp(), payment: { ...p.order.payment, paid: true, confirmed: !!conf, paymentKey, tossOrderId: orderId, ...(conf ? { paidAmount: conf.totalAmount, tossMethod: conf.easyPay || conf.method || "", approvedAt: conf.approvedAt || "" } : {}) } };
-  try { order.code = await nextCode(); const ref = await addDoc(collection(db, "onlineOrders"), order); showDone(ref.id, order); }
+  try { order.code = await nextCode(); { const pt = pushTok(); if (pt) order.pushToken = pt; } const ref = await addDoc(collection(db, "onlineOrders"), order); showDone(ref.id, order); }
   catch (e) { console.error(e); if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제는 됐는데 주문이 전송되지 않았어요. 가게로 전화해 주세요 (${SHOP.phone}).`; }
 }
 
@@ -2158,6 +2158,7 @@ $("submit").onclick = async () => {
   $("submit").disabled = true; $("submit").textContent = "주문 넣는 중…";
   try {
     order.code = await nextCode();
+    { const pt = pushTok(); if (pt) order.pushToken = pt; }
     const ref = await addDoc(collection(db, "onlineOrders"), order);
     showDone(ref.id, order);
   } catch (e) {
@@ -2274,6 +2275,7 @@ document.addEventListener("click", async e => {
   try { await updateDoc(doc(db, "onlineOrders", rec.id), { paySent: true, paySentAt: serverTimestamp() }); rec.ps = true; saveMine(mine); if (doneId === rec.id) payPanel(rec, true); renderTrack(); toast("가게에 알렸어요. 입금 확인되면 알려드릴게요"); }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "다시 눌러주세요"; }
 });
+const pushTok = () => { try { return (window.MatbapNative && window.MatbapNative.getPushToken()) || ""; } catch { return ""; } };   // 설치 앱이면 알림 받을 주소
 function showDone(id, order) {
   logStep("order");
   const ids = [...cart.keys()];

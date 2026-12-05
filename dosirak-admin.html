@@ -172,7 +172,7 @@
 </style>
 </head>
 <body>
-<header><h1>🍱 도시락 신청 관리</h1><button id="logout" style="display:none">로그아웃</button></header>
+<header><h1>🍱 도시락 신청 관리</h1><button id="pushAll" style="display:none">📣 손님 앱 알림 보내기</button><button id="logout" style="display:none">로그아웃</button></header>
 
 <div class="login" id="login">
   <input id="email" type="email" placeholder="이메일">
@@ -376,7 +376,31 @@ document.getElementById("resetBtn").onclick = async () => {
 };
 document.getElementById("logout").onclick = () => signOut(auth);
 
+// ===== 정기도시락 손님 설치 앱 알림 =====
+const PUSH_URL = "https://plain-sunset-1525.wahiru45.workers.dev/push";
+const pushTried = new Set();
+function pushSync() {
+  for (const s of subs) {
+    if (!s.pushToken || !["진행중", "종료"].includes(s.status) || s.pushedStatus === s.status) continue;
+    const k = s.id + ":" + s.status; if (pushTried.has(k)) continue; pushTried.add(k);
+    fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: s.id }) }).catch(() => {});
+  }
+}
+document.getElementById("pushAll").onclick = async () => {
+  const title = (prompt("정기도시락 앱을 설치한 손님 모두에게 알림을 보내요.\n\n알림 제목", "맛있는밥집 정기도시락") || "").trim();
+  if (!title) return;
+  const body = (prompt("알림 내용 (예: 내일 메뉴는 제육볶음이에요)", "") || "").trim();
+  if (!body) return;
+  if (!confirm(`이렇게 보낼까요?\n\n${title}\n${body}`)) return;
+  try {
+    const t = await auth.currentUser.getIdToken();
+    const r = await fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t }, body: JSON.stringify({ topic: "dosirak", title, body }) });
+    const d = await r.json().catch(() => ({}));
+    alert(r.ok ? "✅ 보냈어요" : "보내지 못했어요: " + (d.message || r.status));
+  } catch (e) { alert("보내지 못했어요: " + e.message); }
+};
 onAuthStateChanged(auth, user => {
+  document.getElementById("pushAll").style.display = user ? "" : "none";
   document.getElementById("login").style.display = user ? "none" : "block";
   document.getElementById("app").style.display = user ? "block" : "none";
   document.getElementById("logout").style.display = user ? "block" : "none";
@@ -390,6 +414,7 @@ onAuthStateChanged(auth, user => {
       subs = snap.docs.map(d => normalize({ id: d.id, ...d.data() }));
       render();
       autoConfirmPending();
+      pushSync();
     }, err => { document.getElementById("list").innerHTML = `<div class="empty">불러오기 실패: ${esc(err.message)}</div>`; });
   }
   if (!user && unsub) { unsub(); unsub = null; }

@@ -95,14 +95,18 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
+        web.addJavascriptInterface(new Bridge(), "MatbapNative");
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
             // 앱을 켤 때마다 저장된 화면을 지우고 깃허브에 올라간 최신 화면을 불러옴
             web.clearCache(true);
-            web.loadUrl(BuildConfig.START_URL + "?v=" + System.currentTimeMillis());
+            String fromPush = getIntent() == null ? null : getIntent().getStringExtra("url");
+            web.loadUrl(safeUrl(fromPush) != null ? safeUrl(fromPush)
+                    : BuildConfig.START_URL + "?v=" + System.currentTimeMillis());
         }
+        Push.init(this);
 
         // 안드로이드 13 이상 뒤로가기 (최신 방식)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -115,6 +119,31 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERM_START);
+        }
+    }
+
+    /** 알림을 눌렀을 때 열 주소 (가게 웹 주소만 허용) */
+    private static String safeUrl(String u) {
+        return u != null && u.startsWith("https://wahiru45-ui.github.io/John/") ? u : null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String u = safeUrl(intent == null ? null : intent.getStringExtra("url"));
+        if (u != null) web.loadUrl(u);
+    }
+
+    /** 웹 화면에서 부르는 앱 기능 */
+    private class Bridge {
+        @android.webkit.JavascriptInterface
+        public String getPushToken() {
+            return Push.token();
+        }
+
+        @android.webkit.JavascriptInterface
+        public boolean isApp() {
+            return true;
         }
     }
 

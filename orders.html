@@ -1771,6 +1771,17 @@ async function bankClaim(b, p, hit, why) {
   } catch (e) { console.error(e); }
 }
 
+// ===== 손님 설치 앱 알림: 주문 상태가 바뀌면 알림 서버에 알려요 (중복은 서버가 막아요) =====
+const PUSH_URL = "https://plain-sunset-1525.wahiru45.workers.dev/push";
+const PUSH_ST = ["accepted", "ready", "out", "done", "canceled"];
+const pushTried = new Set();
+function pushSync() {
+  for (const o of orders) {
+    if (!o.pushToken || !PUSH_ST.includes(o.status) || o.pushedStatus === o.status) continue;
+    const k = o.id + ":" + o.status; if (pushTried.has(k)) continue; pushTried.add(k);
+    fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: o.id }) }).catch(() => {});
+  }
+}
 function listen() {
   const kst = new Date(Date.now() + 9 * 3600e3);
   const start = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3600e3);
@@ -1782,6 +1793,7 @@ function listen() {
     autoPrintNew();
     bankMatch();
     sgdAuto();
+    pushSync();
   }, e => { console.error(e); $("newList").innerHTML = `<p class="empty">주문을 불러오지 못했어요. Firestore 규칙을 확인해 주세요.</p>`; });
 }
 
