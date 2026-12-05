@@ -1,0 +1,28 @@
+{
+  "name": "matbap-kitchen",
+  "version": "1.0.0",
+  "description": "맛있는밥집 주방 주문지 공유",
+  "author": "맛있는밥집",
+  "main": "main.js",
+  "private": true,
+  "matbapPos": 0,
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "kr.matbap.kitchen",
+    "files": ["main.js", "preload.js", "prompt.html", "package.json"],
+    "directories": { "output": "dist" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["ia32"] }]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    }
+  }
+}

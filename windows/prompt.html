@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+body{margin:0;padding:18px;font:16px "Malgun Gothic",sans-serif;background:#f6f1e8;color:#1f1a15}
+p{margin:0 0 10px;white-space:pre-wrap}
+input{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9bba6;border-radius:8px}
+.r{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+button{font:inherit;padding:8px 18px;border:0;border-radius:8px;cursor:pointer}
+#ok{background:#2f7d4f;color:#fff}#no{background:#ddd}
+</style></head><body>
+<p id="m"></p><input id="v">
+<div class="r"><button id="no">취소</button><button id="ok">확인</button></div>
+<script>
+const { ipcRenderer } = require('electron');
+const q = new URLSearchParams(location.search);
+document.getElementById('m').textContent = q.get('m') || '';
+const v = document.getElementById('v'); v.value = q.get('d') || ''; v.focus(); v.select();
+const done = x => ipcRenderer.send('prompt-answer', x);
+document.getElementById('ok').onclick = () => done(v.value);
+document.getElementById('no').onclick = () => done(null);
+v.onkeydown = e => { if (e.key === 'Enter') done(v.value); if (e.key === 'Escape') done(null); };
+</script></body></html>

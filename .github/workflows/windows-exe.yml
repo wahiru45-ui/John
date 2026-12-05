@@ -1,0 +1,56 @@
+name: 포스기 프로그램(exe) 만들기
+
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/windows-exe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: 준비물 설치
+        run: npm install --no-audit --no-fund
+
+      - name: 1·2·3번 포스용 만들기
+        run: |
+          set -e
+          for n in 1 2 3; do
+            npx electron-builder --win --ia32 --publish never \
+              -c.extraMetadata.matbapPos=$n \
+              -c.appId=kr.matbap.kitchen$n \
+              -c.productName=MatbapPOS$n \
+              -c.win.icon=build/icon$n.png \
+              -c.nsis.artifactName=matbap-pos$n-setup.exe \
+              -c.nsis.shortcutName="맛있는밥집 주방 ${n}번 포스" \
+              -c.nsis.uninstallDisplayName="맛있는밥집 주방 ${n}번 포스"
+          done
+          ls -l dist
+
+      - name: 다운로드 페이지에 올리기
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows
+          name: 맛있는밥집 포스기 프로그램
+          body: |
+            윈도우7 이상(32비트·64비트)에서 쓰는 주방 주문지 공유 프로그램이에요.
+            - 1번 포스: matbap-pos1-setup.exe
+            - 2번 포스: matbap-pos2-setup.exe
+            - 3번 포스: matbap-pos3-setup.exe
+            버전 1.0.${{ github.run_number }}
+          files: windows/dist/*.exe
+          make_latest: false

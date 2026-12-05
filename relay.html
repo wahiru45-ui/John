@@ -192,9 +192,16 @@ try { cfg = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
 cfg.outs = cfg.outs || [];          // [{idx, info, baud, name}]
 const saveCfg = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
 const myPos = () => cfg.pos ? "pos" + cfg.pos : null;
+// 포스 전용 프로그램(exe)으로 열렸을 때: 포스 번호 고정 + 포트를 COM 이름으로 기억
+const APP = window.matbapApp && window.matbapApp.pos ? window.matbapApp : null;
+if (APP) {
+  cfg.pos = APP.pos;
+  window.prompt = (m, d) => window.matbapPrompt ? window.matbapPrompt(String(m || ""), String(d ?? "")) : d;
+}
 
 document.querySelectorAll(".posbtns button").forEach(b => b.onclick = () => {
   const n = Number(b.dataset.pos);
+  if (APP) { alert(`이 프로그램은 ${APP.pos}번 포스 전용이에요.`); return; }
   if (running) { alert("먼저 ⏸ 멈추고 바꿔 주세요."); return; }
   cfg.pos = cfg.pos === n ? null : n; saveCfg(); updUI(); heartbeat();
 });
@@ -205,8 +212,38 @@ const infoKey = p => JSON.stringify(p.getInfo ? p.getInfo() : {});
 let allPorts = [];
 let ins = [];           // [{port, name, reader, writer, job, timer}]
 let outs = [];          // [{port, baud, name, writer, reader, chain}]
+async function restorePortsApp() {
+  // 처음 켰을 때 기본값: 주방 프린터 COM1, 1·2번 포스는 배달앱 가상 포트 COM11
+  if (!cfg.outs.length && !(cfg.ins || []).length) {
+    cfg.outs = [{ com: "COM1", name: "주방", baud: 9600 }];
+    cfg.ins = APP.pos === 3 ? [] : [{ com: "COM11", name: "배달앱" }];
+    cfg.auto = true; saveCfg();
+    log("처음 실행: 기본 포트(프린터 COM1" + (APP.pos === 3 ? "" : ", 배달앱 COM11") + ")로 맞췄어요");
+  }
+  const pickCom = async com => {
+    if (!com) return null;
+    window.__picked = null;
+    let ok = false; try { ok = await APP.pick(com); } catch {}
+    const p = ok ? window.__picked : null;
+    if (p) p.__com = com;
+    return p;
+  };
+  ins = []; outs = [];
+  for (const o of cfg.ins || []) {
+    const p = await pickCom(o.com);
+    if (p) ins.push({ port: p, name: o.name, onlyCust: o.onlyCust ?? /쿠팡/.test(o.name || ""), com: o.com });
+    else log(`⚠️ 가상 포트 ${o.com || "?"} (${o.name})를 못 찾았어요`);
+  }
+  for (const o of cfg.outs) {
+    const p = await pickCom(o.com);
+    if (p) outs.push({ port: p, baud: o.baud || 9600, name: o.name, paused: false, own: o.own ?? /생각대로/.test(o.name || ""), com: o.com });
+    else log(`⚠️ 프린터 포트 ${o.com || "?"} (${o.name})를 못 찾았어요`);
+  }
+  allPorts = await navigator.serial.getPorts();
+}
 async function restorePorts() {
   if (!("serial" in navigator)) return;
+  if (APP) return restorePortsApp();
   allPorts = await navigator.serial.getPorts();
   const find = (idx, info) => (allPorts[idx] && infoKey(allPorts[idx]) === info) ? allPorts[idx] : null;
   if (cfg.inIdx != null && !cfg.ins) cfg.ins = [{ idx: cfg.inIdx, info: cfg.inInfo, name: "배달앱" }];   // 예전 설정 옮기기
@@ -219,6 +256,7 @@ async function choosePort() {
   if (!("serial" in navigator)) { alert("이 브라우저는 COM 포트를 못 써요. 윈도우 크롬이나 엣지로 열어 주세요."); return null; }
   try {
     const p = await navigator.serial.requestPort();
+    if (APP) { try { p.__com = await APP.lastPicked(); } catch {} }
     allPorts = await navigator.serial.getPorts();
     return p;
   } catch (e) { if (e.name !== "NotFoundError") alert("포트 선택 실패: " + e.message); return null; }
@@ -229,16 +267,16 @@ $("pickIn").onclick = async () => {
   if (outs.some(o => o.port === p)) { alert("이 포트는 프린터로 이미 골랐어요. 가상 포트(COM11 등)를 골라 주세요."); return; }
   if (ins.some(o => o.port === p)) { alert("이미 추가한 가상 포트예요."); return; }
   const name = prompt("어느 배달앱용인가요? (예: 쿠팡, 배민, 요기요)", `배달앱${ins.length + 1}`) || `배달앱${ins.length + 1}`;
-  ins.push({ port: p, name, onlyCust: /쿠팡/.test(name) });
+  ins.push({ port: p, name, onlyCust: /쿠팡/.test(name), com: p.__com });
   syncInsCfg(); updUI();
 };
 function syncInsCfg() {
-  cfg.ins = ins.map(o => ({ idx: allPorts.indexOf(o.port), info: infoKey(o.port), name: o.name, onlyCust: !!o.onlyCust }));
+  cfg.ins = ins.map(o => ({ idx: allPorts.indexOf(o.port), info: infoKey(o.port), name: o.name, onlyCust: !!o.onlyCust, com: o.com }));
   delete cfg.inIdx; delete cfg.inInfo;
   saveCfg();
 }
 function renderIns() {
-  $("inList").innerHTML = ins.map((o, i) => `<div class="prt"><b>${o.down ? "⚠ " : "✔ "}${esc(o.name)}${o.down ? " (못 엶 · 다시 시도 중)" : ""}</b>
+  $("inList").innerHTML = ins.map((o, i) => `<div class="prt"><b>${o.down ? "⚠ " : "✔ "}${esc(o.name)}${o.com ? " (" + esc(o.com) + ")" : ""}${o.down ? " (못 엶 · 다시 시도 중)" : ""}</b>
       <label style="font-size:14px"><input type="checkbox" data-onlycust="${i}" ${o.onlyCust ? "checked" : ""}> 고객용만 출력 (매장용 빼기)</label>
       <button class="btn" data-rmin="${i}">빼기</button></div>`).join("")
     || `<div class="note">없음 (3번 포스처럼 배달앱이 없으면 비워 두세요)</div>`;
@@ -249,16 +287,16 @@ $("addPrt").onclick = async () => {
   if (ins.some(o => o.port === p)) { alert("이 포트는 가상 포트로 골랐어요. 프린터 포트(COM1 등)를 골라 주세요."); return; }
   if (outs.some(o => o.port === p)) { alert("이미 추가한 프린터예요."); return; }
   const name = prompt("이 프린터 이름 (예: 주방1, 튀김)", `프린터${outs.length + 1}`) || `프린터${outs.length + 1}`;
-  outs.push({ port: p, baud: 9600, name, own: /생각대로/.test(name) });
+  outs.push({ port: p, baud: 9600, name, own: /생각대로/.test(name), com: p.__com });
   syncOutsCfg(); updUI();
 };
 function syncOutsCfg() {
-  cfg.outs = outs.map(o => ({ idx: allPorts.indexOf(o.port), info: infoKey(o.port), baud: o.baud, name: o.name, paused: !!o.paused, own: !!o.own }));
+  cfg.outs = outs.map(o => ({ idx: allPorts.indexOf(o.port), info: infoKey(o.port), baud: o.baud, name: o.name, paused: !!o.paused, own: !!o.own, com: o.com }));
   saveCfg();
 }
 function renderPrts() {
   $("prtList").innerHTML = outs.map((o, i) => `<div class="prt">
-      <b>${o.down ? "⚠ " : "✔ "}${esc(o.name)}${o.down ? " (못 엶 · 다시 시도 중)" : ""}</b>
+      <b>${o.down ? "⚠ " : "✔ "}${esc(o.name)}${o.com ? " (" + esc(o.com) + ")" : ""}${o.down ? " (못 엶 · 다시 시도 중)" : ""}</b>
       <span>속도</span><select data-baud="${i}">${BAUDS.map(b => `<option ${b === o.baud ? "selected" : ""}>${b}</option>`).join("")}</select>
       <button class="btn ${prtPaused(o) ? "" : "ok"}" data-pause="${i}">${prtPaused(o) ? "⏸ 일시중지됨 (누르면 다시 출력)" : "▶ 출력 중 (누르면 일시중지)"}</button>
       <label style="font-size:13px"><input type="checkbox" data-own="${i}" ${o.own ? "checked" : ""}> 이 포스 배달앱 주문지만 (생각대로 등)</label>
