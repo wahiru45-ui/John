@@ -81,7 +81,9 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
-            web.loadUrl(BuildConfig.START_URL);
+            // 앱을 켤 때마다 저장된 화면을 지우고 깃허브에 올라간 최신 화면을 불러옴
+            web.clearCache(true);
+            web.loadUrl(BuildConfig.START_URL + "?v=" + System.currentTimeMillis());
         }
 
         if (BuildConfig.ASK_LOCATION && Build.VERSION.SDK_INT >= 23
