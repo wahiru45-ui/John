@@ -337,6 +337,7 @@ li.in{background:var(--pick)}
         <div class="field" id="addrField"><span>배달 주소 (필수)</span>
           <div class="addrrow"><input id="cAddr" autocomplete="street-address" placeholder="주소 검색을 눌러주세요" aria-label="배달 주소"><button type="button" class="addrbtn" id="addrBtn">🔍 주소 검색</button></div>
           <input id="cAddr2" class="addr2" placeholder="상세 주소 (예: 101동 1001호, 2층)" aria-label="상세 주소">
+          <input id="cDoor" class="addr2" placeholder="🔑 공동현관 비밀번호 (없으면 비워 두세요)" aria-label="공동현관 비밀번호" maxlength="40" autocomplete="off">
         </div>
         <div class="svact">
           <label class="keep"><input type="checkbox" id="keepInfo" checked> 이 폰에 내 정보 저장</label>
@@ -2055,7 +2056,7 @@ let editing = false;
 const setRadio = (name, v) => { const r = document.querySelector(`input[name=${name}][value="${v}"]`); if (r) r.checked = true; };
 function loadInfo() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
-  $("cName").value = s.name || ""; $("cPhone").value = s.phone || ""; $("cAddr").value = s.address || ""; $("cAddr2").value = s.address2 || "";
+  $("cName").value = s.name || ""; $("cPhone").value = s.phone || ""; $("cAddr").value = s.address || ""; $("cAddr2").value = s.address2 || ""; $("cDoor").value = s.door || "";
   $("depositor").value = s.depositor || ""; $("rcNo").value = s.rcNo || "";
   if (s.how) setRadio("how", s.how);
   if (s.rider) setRadio("rider", s.rider);
@@ -2072,7 +2073,7 @@ function loadInfo() {
 function saveInfo() {
   try {
     if (!$("keepInfo").checked) { localStorage.setItem(KEY, JSON.stringify({ keep: false })); return; }
-    localStorage.setItem(KEY, JSON.stringify({ name: $("cName").value.trim(), phone: digits($("cPhone").value), address: $("cAddr").value.trim(), address2: $("cAddr2").value.trim(),
+    localStorage.setItem(KEY, JSON.stringify({ name: $("cName").value.trim(), phone: digits($("cPhone").value), address: $("cAddr").value.trim(), address2: $("cAddr2").value.trim(), door: $("cDoor").value.trim().slice(0, 40),
       depositor: $("depositor").value.trim(), rcNo: digits($("rcNo").value), how: val("how"), pay: val("pay"), rc: val("rc"), rcType: val("rcType"), rider: val("rider"), riderTxt: $("riderTxt").value.trim(), spoon: val("spoon"), sides: val("sides"), memo: $("memo").value.trim().slice(0, 300) }));
   } catch {}
 }
@@ -2091,7 +2092,7 @@ function showInfo() {
   }
 }
 let saveT;
-["cName", "cPhone", "cAddr", "cAddr2", "depositor", "rcNo"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(saveT); saveT = setTimeout(saveInfo, 300); $("svDone").classList.toggle("hide", !infoOK()); }));
+["cName", "cPhone", "cAddr", "cAddr2", "cDoor", "depositor", "rcNo"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(saveT); saveT = setTimeout(saveInfo, 300); $("svDone").classList.toggle("hide", !infoOK()); }));
 $("keepInfo").addEventListener("change", saveInfo);
 $("riderTxt").addEventListener("change", saveInfo);
 $("agreeAll").addEventListener("change", () => document.querySelector(".agreeBox").classList.remove("need"));
@@ -2099,7 +2100,7 @@ $("memo").addEventListener("change", saveInfo);
 $("svEdit").onclick = () => { editing = true; showInfo(); $("cName").focus(); };
 $("svDone").onclick = () => { if (!infoOK()) return; saveInfo(); editing = false; showInfo(); toast($("keepInfo").checked ? "내 정보가 저장됐어요" : "이번 주문에만 사용해요"); };
 $("svClear").onclick = () => {
-  ["cName", "cPhone", "cAddr", "cAddr2", "depositor", "rcNo"].forEach(id => $(id).value = "");
+  ["cName", "cPhone", "cAddr", "cAddr2", "cDoor", "depositor", "rcNo"].forEach(id => $(id).value = "");
   try { localStorage.removeItem(KEY); } catch {}
   editing = true; showInfo(); toast("저장된 정보를 지웠어요");
 };
@@ -2144,6 +2145,7 @@ $("submit").onclick = async () => {
   const address = fullAddr();
   if (order.type === "delivery" && $("cAddr").value.trim().length < 5) { editing = true; showInfo(); $("err").textContent = "배달 주소를 입력해 주세요. '주소 검색'을 누르면 쉽게 찾을 수 있어요."; $("cAddr").focus(); return; }
   order.customer = { name: $("cName").value.trim().slice(0, 30), phone, address: order.type === "delivery" ? address.slice(0, 150) : "" };
+  if (order.type === "delivery" && $("cDoor").value.trim()) order.customer.door = $("cDoor").value.trim().slice(0, 40);
   const pay = { method: val("pay"), receipt: false };
   if (pay.method === "transfer") pay.depositor = ($("depositor").value.trim() || order.customer.name || "").slice(0, 30);
   if (pay.method !== "card" && val("rc") === "yes") {

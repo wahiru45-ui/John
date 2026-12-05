@@ -1491,7 +1491,7 @@ function receiptHTML(o) {
     <div class="c">${when}</div><hr>
     ${c.name ? `<div>이름: ${esc(c.name)}</div>` : ""}
     ${c.phone ? `<div class="big">${esc(fmtPhone(c.phone))}</div>` : ""}
-    ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}
+    ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}${o.type === "delivery" && c.door ? `<div class="big">🔑 공동현관 ${esc(c.door)}</div>` : ""}
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}${o.spoon != null ? `<div class="memo">수저 ${o.spoon ? "O" : "X"} · 반찬 ${o.sides ? "O" : "X"}</div>` : ""}${o.alc ? `<div class="memo" style="color:#d00;font-weight:800">🔞 주류 포함 · 신분증 확인 · 문 앞 두기 금지</div>` : ""}<hr>
     <table>${(o.items || []).map(i => `<tr><td>${esc(i.name)}</td><td class="r big">×${i.qty}</td></tr>`).join("")}</table><hr>
     <table>
@@ -1581,6 +1581,7 @@ function orderBytes(o) {
   if (c.name) text("이름: " + c.name);
   if (c.phone) { size(0x11); bold(1); text(fmtPhone(c.phone)); bold(0); size(0); }
   if (o.type === "delivery" && c.address) { size(0x01); bold(1); wrap(c.address, cols).forEach(text); bold(0); size(0); }
+  if (o.type === "delivery" && c.door) { bold(1); text("공동현관: " + c.door); bold(0); }
   if (o.memo || o.riderReq) { line("="); bold(1); if (o.memo) wrap("요청: " + o.memo, cols).forEach(text); bold(0); if (o.riderReq) wrap("기사님: " + o.riderReq, cols).forEach(text); line("="); } else line("-");
   if (o.spoon != null) { size(0x11); bold(1); text(`수저 ${o.spoon ? "O" : "X"}  반찬 ${o.sides ? "O" : "X"}`); bold(0); size(0); line("-"); }
   if (o.alc) { size(0x11); bold(1); text("** 주류 - 신분증 확인 **"); text("** 문 앞 두기 금지 **"); bold(0); size(0); line("-"); }
@@ -1833,7 +1834,7 @@ function sgdBytes(o) {
   text("결제방식 " + pay); line();
   text("배달주소:"); text("- 지번 : " + (c.address || "")); text("- 도로명 : " + (c.address || "")); line();
   text("연락처:"); text(String(c.phone || "").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3")); line();
-  text("요청사항:"); text("가게 : " + (o.memo || "")); text("배달 : " + (o.riderReq || ""));
+  text("요청사항:"); text("가게 : " + (o.memo || "")); text("배달 : " + [o.riderReq, c.door ? "공동현관 " + c.door : ""].filter(Boolean).join(" / "));
   if (o.spoon != null) { text("친환경:"); text("수저포크 " + (o.spoon ? 1 : 0)); text("기본반찬 " + (o.sides ? 1 : 0)); }
   line(); text(lr("메뉴", "수량   금액")); line();
   items.forEach(i => text(lr(String(i.name).slice(0, 20), `${i.qty}  ${num(i.price * i.qty).padStart(7)}`)));
@@ -2031,7 +2032,7 @@ function card(o) {
     ${o.type !== "table" ? `
       ${c.name ? `<div class="line nm"><span>이름</span><b>${esc(c.name)}</b></div>` : ""}
       <div class="line ph"><span>전화</span><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></div>
-      ${o.type === "delivery" ? `<div class="line"><span>주소</span><b style="text-align:right">${esc(c.address)}</b></div>` : ""}` : ""}
+      ${o.type === "delivery" ? `<div class="line"><span>주소</span><b style="text-align:right">${esc(c.address)}</b></div>` : ""}${o.type === "delivery" && c.door ? `<div class="line"><span>🔑 공동현관</span><b>${esc(c.door)}</b></div>` : ""}` : ""}
     <div class="pay">${payText(o)}</div>${o.payment?.method === "toss" ? `<div class="appPaid">💳 앱 결제 완료 · 돈 받지 마세요</div>` : ""}
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}${o.spoon != null ? `<div class="memo">수저 ${o.spoon ? "O" : "X"} · 반찬 ${o.sides ? "O" : "X"}</div>` : ""}${o.alc ? `<div class="memo" style="color:#d00;font-weight:800">🔞 주류 포함 · 신분증 확인 · 문 앞 두기 금지</div>` : ""}
     <div class="acts">

@@ -202,7 +202,7 @@ function card(o) {
     : isReady(o) ? `<button class="main" data-to="out" data-id="${o.id}">🛵 배달 출발</button>` : "";
   return `<div class="card ${o.status === "out" ? "go" : ""} ${wait ? "wait" : ""}">
     <div class="head"><span class="code">${esc(o.code)}</span><span class="st ${o.status}">${{ new: "가게 확인 중", accepted: "출발 대기", ready: "출발 대기", out: "배달 중" }[o.status] || ""}</span><span class="time">${time}</span></div>
-    <div class="addr">${esc(c.address)}</div>
+    <div class="addr">${esc(c.address)}</div>${c.door ? `<div class="memo" style="font-size:18px;font-weight:700">🔑 공동현관 ${esc(c.door)}</div>` : ""}
     <div class="who"><span>${esc(c.name || "손님")} · ${esc(fmtPhone(c.phone))}</span></div>
     ${collect(o)}
     ${o.riderReq ? `<div class="memo" style="background:#ffe08a;font-weight:700">🛵 ${esc(o.riderReq)}</div>` : ""}
