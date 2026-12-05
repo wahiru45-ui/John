@@ -68,6 +68,19 @@ android {
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
             buildConfigField "boolean", "ASK_LOCATION", "false"
         }
+        freerider {
+            dimension "role"
+            applicationId "kr.matbap.freerider"
+            resValue "string", "app_name", "밥집 외부기사"
+            buildConfigField "String", "START_URL", "\"${BASE}freerider.html\""
+            buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
+            buildConfigField "boolean", "ASK_LOCATION", "false"
+            buildConfigField "String", "PUSH_TOPIC", "\"\""
+            resValue "string", "google_app_id", "1:621901289473:android:a59b8f8c356eda26b40800"
+            resValue "string", "google_api_key", "AIzaSyCC4TeGMn52454cexpbcpER6cnuSKTBWfI"
+            resValue "string", "gcm_defaultSenderId", "621901289473"
+            resValue "string", "project_id", "house-order-a689f"
+        }
         rider {
             dimension "role"
             applicationId "kr.matbap.rider"
@@ -82,6 +95,7 @@ android {
     sourceSets {
         getByName('customer') { java.srcDir 'src/push/java' }
         getByName('dosirak') { java.srcDir 'src/push/java' }
+        getByName('freerider') { java.srcDir 'src/push/java' }
         getByName('store') { java.srcDir 'src/nopush/java' }
         getByName('rider') { java.srcDir 'src/nopush/java' }
     }
@@ -97,4 +111,6 @@ dependencies {
     customerImplementation 'com.google.firebase:firebase-messaging'
     dosirakImplementation platform('com.google.firebase:firebase-bom:33.7.0')
     dosirakImplementation 'com.google.firebase:firebase-messaging'
+    freeriderImplementation platform('com.google.firebase:firebase-bom:33.7.0')
+    freeriderImplementation 'com.google.firebase:firebase-messaging'
 }

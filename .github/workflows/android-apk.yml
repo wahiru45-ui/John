@@ -61,6 +61,7 @@ jobs:
           cp app/build/outputs/apk/rider/release/app-rider-release.apk ../apk/matbap-rider.apk
           cp smsapp/build/outputs/apk/release/smsapp-release.apk ../apk/matbap-bank.apk
           cp app/build/outputs/apk/dosirak/release/app-dosirak-release.apk ../apk/matbap-dosirak.apk
+          cp app/build/outputs/apk/freerider/release/app-freerider-release.apk ../apk/matbap-freerider.apk
           cp app/build/outputs/bundle/customerRelease/app-customer-release.aab ../apk/playstore-matbap-order.aab
           cp app/build/outputs/bundle/dosirakRelease/app-dosirak-release.aab ../apk/playstore-matbap-dosirak.aab
           ls -l ../apk
@@ -76,6 +77,7 @@ jobs:
             - 배달기사 앱: matbap-rider.apk
             - 입금알리미 (가게 폰): matbap-bank.apk
             - 정기도시락 손님 앱: matbap-dosirak.apk
+            - 외부 배달기사 앱: matbap-freerider.apk
             - 플레이스토어 제출용: playstore-*.aab
             버전 1.0.${{ github.run_number }}
           files: |
