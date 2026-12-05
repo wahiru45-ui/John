@@ -45,6 +45,8 @@
   .pill .pz { padding: 8px 10px; border: 1px solid #ccc; border-radius: 0 999px 999px 0; background: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
   .pill .pz.on { background: #fff4d6; border-color: #e6a700; color: #8a6200; }
   .pill .pz.run { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+  .shortbtn { display: block; width: 100%; margin: 0 0 8px; padding: 6px 8px; border: 1px dashed #999; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 700; color: #555; }
+  .shortbtn.on { background: #e6f2ea; border: 1px solid #2e7d4f; color: #1e5e38; }
   .pbtn { display: block; width: 100%; margin-top: 6px; padding: 6px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 13px; font-weight: 700; }
   .pbtn.on { background: #fff4d6; border-color: #e6a700; color: #8a6200; } .dot.r { background: #d93025; }
   .pp { font-size: 12px; font-weight: 400; color: #666; }
@@ -339,6 +341,13 @@ document.addEventListener("click", async e => {
     }
   }
   if (t.dataset.pprt) { await togglePrt(Number(t.dataset.pprt), t.dataset.pname); return; }
+  if (t.dataset.short) {
+    const k = "short:" + t.dataset.short, on = !!ctrl[k];
+    if (!confirm(on ? `'${t.dataset.sname}' 프린터를 다시 전체 주문지로 출력할까요?` : `'${t.dataset.sname}' 프린터에서 1·2번 포스 주문지를 메뉴·요청사항만 짧게 출력할까요?\n(빠지는 내용이 있으면 다시 눌러 끄면 돼요)`)) return;
+    try { await setDoc(doc(db, "settings", "relay-control"), { [k]: !on }, { merge: true }); }
+    catch (err) { alert("바꾸기 실패: " + err.message); }
+    return;
+  }
   if (t.dataset.ppause) {
     const n = t.dataset.ppause, ps = !!ctrl["pos" + n];
     if (!ps && !confirm(`${n}번 포스 주방 프린터를 일시중지할까요?\n(다시 누를 때까지 그 포스 프린터에서 주문지가 안 나와요)`)) return;
@@ -623,6 +632,55 @@ function escposToText(bytes) {
   }
   return new TextDecoder("euc-kr").decode(new Uint8Array(out)).replace(/\n{3,}/g, "\n\n").trim();
 }
+// ---------- 짧은 주문지 (메뉴·요청사항만) ----------
+// 주문지 글자에서 메뉴 칸(메뉴/품목 제목 줄 ~ 합계 줄 앞)과 요청사항만 뽑아요. 못 찾으면 null → 전체 출력
+function shortParts(text) {
+  const L = String(text || "").split("\n").map(x => x.replace(/\s+$/, ""));
+  const sep = x => /^[\s\-=_*~.·]{4,}$/.test(x);
+  const head = x => /(메뉴|품목|상품명|주문\s*내역|주문\s*메뉴)/.test(x) && !/요청/.test(x);
+  const stop = x => /(합\s*계|총\s*(금액|결제|주문)|결제\s*(금액|수단|방법|정보)|상품\s*금액|주문\s*금액|메뉴\s*금액|배달\s*(팁|비|료)|할인|쿠폰|부가세|과세|면세|받을\s*금액|카드|현금)/.test(x);
+  const s0 = L.findIndex(head);
+  const items = [];
+  if (s0 >= 0) {
+    for (let i = s0 + 1; i < L.length; i++) {
+      const x = L[i].trim();
+      if (!x || sep(x)) { if (items.length && sep(x)) { /* 칸 사이 줄 */ } continue; }
+      if (stop(x) || /요청/.test(x)) break;
+      // 가격(1,000 / 1,000원) 지우기, 수량은 남김
+      const y = x.replace(/\s*-?\d{1,3}(,\d{3})+\s*원?\s*$/, "").replace(/\s+\d{1,3}(,\d{3})+\s*원?(?=\s)/g, " ").replace(/\s+0\s*원?\s*$/, "").replace(/\s+\d+원\s*$/, "").replace(/\s{2,}/g, "  ").trim();
+      if (y) items.push(y);
+      if (items.length > 40) break;
+    }
+  }
+  const reqs = [];
+  L.forEach((x, i) => {
+    if (!/(요청|사장님께|가게에|라이더|기사님|일회용|수저|포크)/.test(x)) return;
+    const t = x.trim(); if (!t || reqs.includes(t)) return;
+    reqs.push(t);
+    for (let j = i + 1; j < Math.min(L.length, i + 3); j++) {
+      const y = L[j].trim();
+      if (!y || sep(y) || stop(y) || /(요청|주소|전화|연락처|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})/.test(y)) break;
+      if (!reqs.includes(y)) reqs.push(y);
+    }
+  });
+  return items.length ? { items, reqs: reqs.slice(0, 8) } : null;
+}
+function shortReceipt(r) {
+  const p = shortParts(r.text); if (!p) return null;
+  const B = [];
+  const raw = (...x) => B.push(...x), line = t => B.push(...encKR(t), 0x0A);
+  const t = new Date(r.at || Date.now()), hm2 = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+  raw(0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x00);
+  raw(0x1B, 0x45, 0x01); line(`[${String(r.from || "").replace("pos", "")}번 포스] ${r.src || ""}  ${hm2}`); raw(0x1B, 0x45, 0x00);
+  if (POS_LABEL[r.from]) line("준비완료는 " + POS_LABEL[r.from]);
+  line("--------------------------------");
+  raw(0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08, 0x1B, 0x45, 0x01);       // 메뉴는 두 배 높이·굵게
+  p.items.forEach(x => line(x));
+  raw(0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00);
+  if (p.reqs.length) { line("--------------------------------"); raw(0x1B, 0x45, 0x01); p.reqs.forEach(x => line(x)); raw(0x1B, 0x45, 0x00); }
+  raw(0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);
+  return new Uint8Array(B);
+}
 function guessSrc(t) {
   if (/쿠팡\s*이츠|coupang/i.test(t)) return "쿠팡이츠";
   if (/배달의\s*민족|배민|baemin/i.test(t)) return "배달의민족";
@@ -644,7 +702,15 @@ async function printShared(id, r) {
   try {
     while (Date.now() - lastIn < 2000) await sleep(500);   // 내 배달앱 주문지 나오는 중이면 기다림
     const bytes = withHdr(unb64(r.raw), hdrFor(r.from), { need: true });
-    for (const o of kOuts()) await writeOut(o, bytes);
+    let shortB;
+    for (const o of kOuts()) {
+      if (ctrl["short:" + prtKey(cfg.pos, o.name)]) {
+        if (shortB === undefined) shortB = shortReceipt(r);
+        if (shortB) { await writeOut(o, shortB); continue; }
+      }
+      await writeOut(o, bytes);
+    }
+    if (shortB === null) log("짧게 출력할 메뉴를 못 찾아서 전체로 출력했어요");
     await updateDoc(doc(db, "receipts", id), { ["printed." + myPos()]: true });
     log(`${String(r.from || "").replace("pos", "")}번 포스 주문지 출력함 (${r.src})`);
   } catch (e) { done.delete(id); log("출력 실패: " + e.message); }
@@ -867,7 +933,8 @@ function renderPeers() {
     const p = peers[n], on = !!(p && p.running && Date.now() - (p.at || 0) < 90000);
     const ps = !!ctrl["pos" + n];
     const body = n === 3
-      ? ((p && p.names && p.names.length) ? p.names : ["주방1", "주방2"]).map(nm => pill(on, ps || !!ctrl[prtKey(n, nm)], esc(nm), `data-pprt="${n}" data-pname="${esc(nm)}"`)).join("")
+      ? ((p && p.names && p.names.length) ? p.names : ["주방1", "주방2"]).map(nm => pill(on, ps || !!ctrl[prtKey(n, nm)], esc(nm), `data-pprt="${n}" data-pname="${esc(nm)}"`)
+          + `<button class="shortbtn ${ctrl["short:" + prtKey(n, nm)] ? "on" : ""}" data-short="${esc(prtKey(n, nm))}" data-sname="${esc(nm)}">✂ 1·2번 주문지 짧게: ${ctrl["short:" + prtKey(n, nm)] ? "켜짐 (메뉴·요청사항만)" : "꺼짐 (전체 출력)"}</button>`).join("")
       : pill(on, ps, `${n}번 포스`, `data-ppause="${n}"`);
     return `<div><div class="ph">${n}번 포스${n === cfg.pos ? " (여기)" : ""} <span class="pst">${on ? "켜짐" : "꺼짐"}</span></div>${body}</div>`;
   }).join("");
