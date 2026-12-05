@@ -46,7 +46,12 @@ jobs:
       - name: 앱 만들기
         env:
           APP_VERSION_CODE: ${{ github.run_number }}
-        run: gradle assembleRelease --no-daemon
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon 2>&1 | tee build.log || {
+            grep -E "error:|e: |FAILURE|What went wrong|Error:|\.java:[0-9]+" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
 
       - name: 파일 이름 정리
         run: |
