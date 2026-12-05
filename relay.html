@@ -652,33 +652,38 @@ function shortParts(text) {
       if (items.length > 40) break;
     }
   }
+  // 요청사항: 가게 요청만 남기고 배달(라이더)·수저포크·반찬 줄은 뺌 (줄바꿈으로 이어진 줄도 같이)
   const reqs = [];
-  L.forEach((x, i) => {
-    if (!/(요청|사장님께|가게에|라이더|기사님|일회용|수저|포크)/.test(x)) return;
-    const t = x.trim(); if (!t || reqs.includes(t)) return;
-    reqs.push(t);
-    for (let j = i + 1; j < Math.min(L.length, i + 3); j++) {
-      const y = L[j].trim();
-      if (!y || sep(y) || stop(y) || /(요청|주소|전화|연락처|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})/.test(y)) break;
-      if (!reqs.includes(y)) reqs.push(y);
+  let inReq = false, keep = false;
+  for (const raw of L) {
+    const x = raw.trim();
+    if (!inReq) { if (/(요청|사장님께|^가게\s*:)/.test(x)) inReq = true; else continue; }
+    if (!x || sep(x) || stop(x) || /(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})/.test(x)) { if (reqs.length) break; inReq = false; keep = false; continue; }
+    if (/^(배달|라이더|기사|수저|포크|일회용|기본\s*반찬|반찬)/.test(x) || (x.length < 16 && /(수저|포크|일회용|반찬)/.test(x))) { keep = false; continue; }
+    if (/^(가게|사장님|매장|요청)/.test(x)) {
+      keep = true;
+      const body = x.replace(/^(가게|사장님께?|매장)?\s*(요청\s*사항|요청)?\s*[:：]?\s*/, "").trim();
+      if (body) reqs.push(body);
+      continue;
     }
-  });
+    if (keep) reqs.push(x);
+  }
   return items.length ? { items, reqs: reqs.slice(0, 8) } : null;
 }
 function shortReceipt(r) {
   const p = shortParts(r.text); if (!p) return null;
   const B = [];
   const raw = (...x) => B.push(...x), line = t => B.push(...encKR(t), 0x0A);
+  const size = (w, h) => raw(0x1D, 0x21, (w ? 0x10 : 0) | (h ? 0x01 : 0), 0x1C, 0x21, (w ? 0x04 : 0) | (h ? 0x08 : 0));
   const t = new Date(r.at || Date.now()), hm2 = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-  raw(0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x00);
-  raw(0x1B, 0x45, 0x01); line(`[${String(r.from || "").replace("pos", "")}번 포스] ${r.src || ""}  ${hm2}`); raw(0x1B, 0x45, 0x00);
-  if (POS_LABEL[r.from]) line("준비완료는 " + POS_LABEL[r.from]);
-  line("--------------------------------");
-  raw(0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08, 0x1B, 0x45, 0x01);       // 메뉴는 두 배 높이·굵게
-  p.items.forEach(x => line(x));
-  raw(0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00);
-  if (p.reqs.length) { line("--------------------------------"); raw(0x1B, 0x45, 0x01); p.reqs.forEach(x => line(x)); raw(0x1B, 0x45, 0x00); }
-  raw(0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);
+  raw(0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x00, 0x1B, 0x45, 0x01);
+  size(0, 1); line(`[${String(r.from || "").replace("pos", "")}번] ${r.src && r.src !== "주문지" ? r.src + " " : ""}${hm2}`);
+  if (POS_LABEL[r.from]) line("준비완료: " + POS_LABEL[r.from]);
+  size(0, 0); line("--------------------------------");
+  size(1, 1); p.items.forEach(x => line(x));                         // 메뉴: 가로·세로 두 배
+  size(0, 0);
+  if (p.reqs.length) { line("--------------------------------"); size(0, 1); line("요청: " + p.reqs.join(" ")); size(0, 0); }
+  raw(0x1B, 0x45, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);
   return new Uint8Array(B);
 }
 function guessSrc(t) {
