@@ -215,10 +215,13 @@ let outs = [];          // [{port, baud, name, writer, reader, chain}]
 async function restorePortsApp() {
   // 처음 켰을 때 기본값: 주방 프린터 COM1, 1·2번 포스는 배달앱 가상 포트 COM11
   if (!cfg.outs.length && !(cfg.ins || []).length) {
-    cfg.outs = [{ com: "COM1", name: "주방", baud: 9600 }];
-    cfg.ins = APP.pos === 3 ? [] : [{ com: "COM11", name: "배달앱" }];
+    cfg.outs = [{ com: "COM1", name: APP.pos === 1 ? "프린터1" : "주방", baud: 9600 }];
+    // 1번 포스: 크롬에서 쓰던 설정 그대로 (2026-12-05 화면 기준)
+    cfg.ins = APP.pos === 3 ? [] : APP.pos === 1
+      ? [{ com: "COM11", name: "배달앱", onlyCust: true }, { com: "COM13", name: "배민", onlyCust: true }, { com: "COM15", name: "요기요", onlyCust: true }]
+      : [{ com: "COM11", name: "배달앱" }];
     cfg.auto = true; saveCfg();
-    log("처음 실행: 기본 포트(프린터 COM1" + (APP.pos === 3 ? "" : ", 배달앱 COM11") + ")로 맞췄어요");
+    log("처음 실행: 기본 포트로 맞췄어요 — 프린터 " + cfg.outs.map(o => o.com).join(", ") + (cfg.ins.length ? " / 가상 포트 " + cfg.ins.map(o => o.com + " " + o.name).join(", ") : ""));
   }
   const pickCom = async com => {
     if (!com) return null;
