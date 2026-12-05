@@ -680,7 +680,7 @@ function shortReceipt(r) {
   size(0, 1); line(`[${String(r.from || "").replace("pos", "")}번] ${r.src && r.src !== "주문지" ? r.src + " " : ""}${hm2}`);
   if (POS_LABEL[r.from]) line("준비완료: " + POS_LABEL[r.from]);
   size(0, 0); line("--------------------------------");
-  size(1, 1); p.items.forEach(x => line(x));                         // 메뉴: 가로·세로 두 배
+  raw(0x1D, 0x21, 0x12, 0x1C, 0x21, 0x0C); p.items.forEach(x => { line(x); raw(0x1B, 0x4A, 0x10); });   // 메뉴: 가로 두 배 · 세로 세 배, 줄 사이 살짝 띄움
   size(0, 0);
   if (p.reqs.length) { line("--------------------------------"); size(0, 1); line("요청: " + p.reqs.join(" ")); size(0, 0); }
   raw(0x1B, 0x45, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);
