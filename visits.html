@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>접속 기록 · 맛있는밥집</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 손님 주문 페이지(order.html) 접속 기록: 몇 명이 들어와서 어디까지 갔는지 보여줘요 */
+:root{--red:#c3321c;--ink:#1f1a15;--soft:#6b625a;--line:#e6ddd2;--bg:#f6f1ea;--card:#fff;--ok:#1f6b3a}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+input,button,select{font:inherit}
+.hide{display:none!important}
+.top{background:var(--ink);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+.top h1{font:400 22px "Do Hyeon",sans-serif;margin:0;flex:1}
+.top button{border:0;border-radius:10px;padding:7px 12px;background:#fff;color:var(--ink);font-weight:700;font-size:14px}
+.login{max-width:380px;margin:60px auto;padding:0 16px}
+.login input{display:block;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;margin-top:10px}
+.login button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:var(--red);color:#fff;font-weight:700;font-size:17px}
+.err{color:var(--red);font-weight:700;min-height:1.2em}
+main{max-width:760px;margin:0 auto;padding:12px}
+h2{font:400 21px "Do Hyeon",sans-serif;margin:18px 0 8px}
+.funnel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.funnel div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.funnel small{display:block;color:var(--soft);font-size:12.5px}
+.funnel b{font-size:26px}
+.funnel em{display:block;font-style:normal;font-size:12px;color:var(--soft)}
+.seg{display:flex;gap:6px;margin:6px 0}
+.seg button{flex:1;padding:9px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-weight:700}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+th{background:#efe6da;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:10px}
+tr.today td{font-weight:700;background:#fff8ee}
+.zero{color:#b9b0a6}
+.note{color:var(--soft);font-size:13.5px;background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:14px}
+.me{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px}
+.me button{border:0;border-radius:10px;padding:8px 12px;background:var(--red);color:#fff;font-weight:700}
+.me button.off{background:var(--ok)}
+</style>
+</head>
+<body>
+<div id="loginView" class="login hide">
+  <h1 style="font:400 30px 'Do Hyeon',sans-serif">접속 기록</h1>
+  <p style="color:var(--soft)">직원용 이메일 계정으로 로그인하세요.</p>
+  <input id="email" type="email" placeholder="이메일" autocomplete="username">
+  <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button id="loginBtn">로그인</button>
+  <p class="err" id="loginErr"></p>
+</div>
+<div id="app" class="hide">
+  <div class="top"><h1>손님 주문 페이지 접속 기록</h1><button id="logout">로그아웃</button></div>
+  <main>
+    <div class="seg" id="range">
+      <button data-d="1" class="on">오늘</button><button data-d="4">최근 4일</button><button data-d="7">7일</button><button data-d="30">30일</button>
+    </div>
+    <div class="funnel" id="funnel"></div>
+
+    <h2>날짜별</h2>
+    <table><thead><tr><th>날짜</th><th>들어옴</th><th>메뉴 담음</th><th>주문 화면</th><th>주문 완료</th></tr></thead><tbody id="days"></tbody></table>
+
+    <h2>어디서 들어왔나</h2>
+    <table><thead><tr><th>경로</th><th>들어옴</th><th>주문 완료</th></tr></thead><tbody id="srcs"></tbody></table>
+
+    <h2>기기</h2>
+    <table><thead><tr><th>기기</th><th>들어옴</th><th>주문 완료</th></tr></thead><tbody id="devs"></tbody></table>
+
+    <div class="me"><span id="meTxt"></span><button id="meBtn"></button></div>
+
+    <div class="note">
+      · <b>QR·직접</b> = QR을 찍었거나 주소를 직접 열었어요 (전단지 QR은 여기로 잡혀요).<br>
+      · 같은 사람이 한 번 들어와 있는 동안은 1명으로 세요. 창을 닫고 다시 들어오면 새로 세요.<br>
+      · 가게 폰·태블릿으로 테스트할 땐 아래 "이 기기 기록 빼기"를 먼저 눌러 두세요.
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kday = (back = 0) => new Date(Date.now() + 9 * 3600e3 - back * 86400e3).toISOString().slice(0, 10);
+const STEPS = ["visit", "cart", "checkout", "order"];
+const NAMES = { visit: "들어옴", cart: "메뉴 담음", checkout: "주문 화면", order: "주문 완료" };
+const DEV = { android: "안드로이드", iphone: "아이폰", pc: "컴퓨터" };
+const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+
+$("loginBtn").onclick = async () => { $("loginErr").textContent = ""; try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); } catch { $("loginErr").textContent = "이메일이나 비밀번호를 확인해 주세요."; } };
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = () => signOut(auth);
+
+// 이 기기는 기록에서 빼기 (주문 페이지와 같은 주소라 여기서 켜면 그대로 적용돼요)
+function drawMe() {
+  const off = localStorage.getItem("noTrack") === "1";
+  $("meTxt").textContent = off ? "이 기기는 기록에서 빠져 있어요" : "이 기기로 주문 페이지를 열면 기록돼요";
+  $("meBtn").textContent = off ? "다시 기록하기" : "이 기기 기록 빼기";
+  $("meBtn").classList.toggle("off", off);
+}
+$("meBtn").onclick = () => { if (localStorage.getItem("noTrack") === "1") localStorage.removeItem("noTrack"); else localStorage.setItem("noTrack", "1"); drawMe(); };
+drawMe();
+
+let rows = [], range = 1, unsub = null;
+document.querySelectorAll("#range button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#range button").forEach(x => x.classList.toggle("on", x === b));
+  range = +b.dataset.d; draw();
+});
+
+onAuthStateChanged(auth, user => {
+  if (user?.isAnonymous) { signOut(auth); return; }
+  $("loginView").classList.toggle("hide", !!user); $("app").classList.toggle("hide", !user);
+  if (unsub) { unsub(); unsub = null; }
+  if (user) unsub = onSnapshot(query(collection(db, "visits"), where("day", ">=", kday(29))), s => { rows = s.docs.map(d => d.data()); draw(); },
+    e => { $("funnel").innerHTML = `<p class="err" style="grid-column:1/-1">불러오지 못했어요: ${esc(e.code || e.message)}</p>`; });
+});
+
+// 단계별 사람 수 (같은 사람은 한 번만)
+function count(list) {
+  const c = {}; STEPS.forEach(s => c[s] = new Set());
+  list.forEach(r => c[r.step]?.add(r.sid));
+  return Object.fromEntries(STEPS.map(s => [s, c[s].size]));
+}
+const cell = n => n ? n : `<span class="zero">0</span>`;
+
+function draw() {
+  const from = kday(range - 1), list = rows.filter(r => r.day >= from);
+  const c = count(list);
+  $("funnel").innerHTML = STEPS.map((s, i) => {
+    const pct = i && c.visit ? `<em>${Math.round(c[s] / c.visit * 100)}%</em>` : `<em>${range === 1 ? "오늘" : "최근 " + range + "일"}</em>`;
+    return `<div><small>${NAMES[s]}</small><b>${c[s]}</b>${pct}</div>`;
+  }).join("");
+
+  // 날짜별 (고른 기간, 최근이 위)
+  let h = "";
+  for (let i = 0; i < Math.max(range, 7); i++) {
+    const d = kday(i), dc = count(rows.filter(r => r.day === d)), w = DOW[new Date(d + "T00:00:00+09:00").getDay()];
+    h += `<tr class="${i ? "" : "today"}"><td>${d.slice(5).replace("-", ".")} (${w})</td>${STEPS.map(s => `<td>${cell(dc[s])}</td>`).join("")}</tr>`;
+  }
+  $("days").innerHTML = h;
+
+  const group = (key, label) => {
+    const m = new Map();
+    list.forEach(r => { const k = r[key] || "?"; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    const arr = [...m].map(([k, l]) => [k, count(l)]).sort((a, b) => b[1].visit - a[1].visit);
+    return arr.length ? arr.map(([k, x]) => `<tr><td>${esc(label(k))}</td><td>${cell(x.visit)}</td><td>${cell(x.order)}</td></tr>`).join("")
+      : `<tr><td colspan="3" class="zero" style="text-align:center">아직 기록이 없어요</td></tr>`;
+  };
+  $("srcs").innerHTML = group("src", k => k === "flyer" ? "전단지" : k);
+  $("devs").innerHTML = group("dev", k => DEV[k] || k);
+}
+</script>
+</body>
+</html>

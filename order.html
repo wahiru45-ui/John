@@ -1477,6 +1477,24 @@ const MENU = [
 ];
 
 const db = getFirestore(initializeApp(firebaseConfig));
+
+// ===== 접속 기록 (가게는 visits.html에서 봐요) =====
+// 단계: visit(들어옴) → cart(메뉴 담음) → checkout(주문 화면) → order(주문 완료). 한 번 들어온 동안 단계마다 1번만 남겨요.
+const VSID = (() => { try { let v = sessionStorage.getItem("vsid"); if (!v) { v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem("vsid", v); } return v; } catch { return Math.random().toString(36).slice(2, 12); } })();
+const VSRC = (() => {
+  const p = new URLSearchParams(location.search).get("src"); if (p) return p.slice(0, 40);
+  try { const r = document.referrer; if (!r) return "QR·직접"; const h = new URL(r).host; return h === location.host ? "홈페이지" : h.slice(0, 40); } catch { return "QR·직접"; }
+})();
+const VDEV = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "iphone" : /Android/i.test(navigator.userAgent) ? "android" : "pc";
+function logStep(step) {
+  try {
+    if (localStorage.getItem("noTrack") === "1") return;          // 가게 기기는 기록 안 함
+    const k = "vlog_" + step; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1");
+    const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    addDoc(collection(db, "visits"), { step, day, src: VSRC, dev: VDEV, sid: VSID, at: serverTimestamp() }).catch(() => {});
+  } catch {}
+}
+if (!new URLSearchParams(location.search).get("toss")) logStep("visit");
 const $ = id => document.getElementById(id);
 const won = n => n.toLocaleString("ko-KR") + "원";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1653,6 +1671,7 @@ $("acAll").onchange = () => { document.querySelectorAll("#alcM .ac").forEach(c =
 $("acNo").onclick = () => { $("alcM").classList.remove("on"); alcWant = null; };
 $("acOk").onclick = () => { alcOK = true; try { sessionStorage.setItem("mbjAlcOK", "1"); } catch {} $("alcM").classList.remove("on"); const id = alcWant; alcWant = null; if (id != null) change(id, 1); };
 function change(id, d) {
+  if (d > 0) logStep("cart");
   // 주류는 처음 담을 때 동의 창을 띄워요
   if (items[id].alc && d > 0 && !alcOK) { alcWant = id; document.querySelectorAll("#alcM input").forEach(c => c.checked = false); alcSync(); $("alcM").classList.add("on"); return; }
   // 서비스는 주문당 1개만: 다른 서비스를 고르면 바꿔줘요
@@ -1869,7 +1888,7 @@ addEventListener("popstate", () => {
   toast("뒤로가기를 한 번 더 누르면 나가요");
   armGuard();
 });
-function openPanel(id) { $(id).classList.add("on"); $(id).scrollTop = 0; document.body.style.overflow = "hidden"; pushLayer(id === "checkout" ? "checkout" : "done"); }
+function openPanel(id) { if (id === "checkout") logStep("checkout"); $(id).classList.add("on"); $(id).scrollTop = 0; document.body.style.overflow = "hidden"; pushLayer(id === "checkout" ? "checkout" : "done"); }
 function closePanel() { if ($("checkout").classList.contains("on")) popLayer("checkout"); }
 // 장바구니 창: 담은 메뉴를 바로 넣다 뺐다 하고, 다 고르면 주문서로
 function renderSheet() {
@@ -2256,6 +2275,7 @@ document.addEventListener("click", async e => {
   catch (err) { console.error(err); b.disabled = false; b.textContent = "다시 눌러주세요"; }
 });
 function showDone(id, order) {
+  logStep("order");
   const ids = [...cart.keys()];
   swapLayer("checkout", "done"); cart.clear(); ids.forEach(updateRow); updateBar();
   $("doneCode").textContent = order.code;

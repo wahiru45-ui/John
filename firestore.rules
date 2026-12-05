@@ -97,6 +97,17 @@ service cloud.firestore {
             && request.resource.data.status == 'cancel'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelAt']));
     }
+    // 손님 주문 페이지 접속 기록 (손님은 남기기만, 보는 건 가게만)
+    match /visits/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['step', 'day', 'src', 'dev', 'sid', 'at'])
+        && request.resource.data.step in ['visit', 'cart', 'checkout', 'order']
+        && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.src is string && request.resource.data.src.size() <= 40
+        && request.resource.data.dev in ['android', 'iphone', 'pc']
+        && request.resource.data.sid is string && request.resource.data.sid.size() <= 20
+        && request.resource.data.at == request.time;
+      allow read, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
     match /waitSeq/{day} {
       allow get: if true;
       allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
