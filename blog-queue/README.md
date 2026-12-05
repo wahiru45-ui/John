@@ -45,6 +45,6 @@
 | 2026-12-05_01_토요일출근길.jpg (번호판·대시보드 전화번호·행인·현수막 얼굴 흐림) | 토요일 아침 9시 흐린 출근길 교차로 | 올림 (12/5 비 오는 토요일) 인스타 https://www.instagram.com/thedelicoushouse/p/Dgj-kf6EpuP/ · X https://x.com/delicioushouses/status/2129148922442719551 · 유튜브 https://youtube.com/shorts/92v66_NVSE8 | 대기 (티스토리 로그인 필요) |
 | 2026-12-05_02_비오는상무지구.jpg (번호판·전화번호·행인 흐림) | 토요일 오후 비 오는 상무지구 거리 | 올림 (12/5 비 오는 토요일) 인스타 https://www.instagram.com/thedelicoushouse/p/Dgj-kf6EpuP/ · X https://x.com/delicioushouses/status/2129148922442719551 · 유튜브 https://youtube.com/shorts/92v66_NVSE8 | 대기 (티스토리 로그인 필요) |
 | shorts/suwan/2026-12-05_수완지구배달.mp4 (영상, 폭우로 번호판 식별 불가·무료 음악) | 쌍촌동에서 수완지구까지 비 오는 밤 배달 | 올림 (12/5 비 오는 토요일) 인스타 https://www.instagram.com/thedelicoushouse/p/Dgj-kf6EpuP/ · X https://x.com/delicioushouses/status/2129148922442719551 · 유튜브 https://youtube.com/shorts/92v66_NVSE8 | 대기 (티스토리 로그인 필요) |
-| 2026-12-05_03_저녁식사.jpg + _04_저녁식사.mp4 (4초) | 사장님 저녁식사 — 자동 볶음기로 삼겹살 갓김치볶음 지글지글 | 대기 (다음 묶음) | 대기 |
-| 2026-12-05_05_퇴근후한잔.jpg | 갓김치볶음에 곁들인 퇴근 후 한잔 (맥주·소주) | 대기 (다음 묶음) | 대기 |
-| 2026-12-05_06_볶음밥마무리.jpg | 갓김치볶음 남은 양념에 밥 볶아 마무리 (볶음밥) | 대기 (다음 묶음) | 대기 |
+| 2026-12-05_03_저녁식사.jpg + _04_저녁식사.mp4 (4초) | 사장님 저녁식사 — 자동 볶음기로 삼겹살 갓김치볶음 지글지글 | 올림 (12/5 사장님 저녁) 인스타 https://www.instagram.com/thedelicoushouse/p/DgkQGirEu_I/ · X https://x.com/delicioushouses/status/2129187508697342038 · 유튜브 https://youtube.com/shorts/lH8DY2fdnPI | 대기 (티스토리 로그인 필요) |
+| 2026-12-05_05_퇴근후한잔.jpg | 갓김치볶음에 곁들인 퇴근 후 한잔 (맥주·소주) | 올림 (12/5 사장님 저녁) 인스타 https://www.instagram.com/thedelicoushouse/p/DgkQGirEu_I/ · X https://x.com/delicioushouses/status/2129187508697342038 · 유튜브 https://youtube.com/shorts/lH8DY2fdnPI | 대기 (티스토리 로그인 필요) |
+| 2026-12-05_06_볶음밥마무리.jpg | 갓김치볶음 남은 양념에 밥 볶아 마무리 (볶음밥) | 올림 (12/5 사장님 저녁) 인스타 https://www.instagram.com/thedelicoushouse/p/DgkQGirEu_I/ · X https://x.com/delicioushouses/status/2129187508697342038 · 유튜브 https://youtube.com/shorts/lH8DY2fdnPI | 대기 (티스토리 로그인 필요) |
