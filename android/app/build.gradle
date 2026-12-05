@@ -80,10 +80,10 @@ android {
     }
 
     sourceSets {
-        customer.java.srcDirs += 'src/push/java'
-        dosirak.java.srcDirs += 'src/push/java'
-        store.java.srcDirs += 'src/nopush/java'
-        rider.java.srcDirs += 'src/nopush/java'
+        getByName('customer') { java.srcDir 'src/push/java' }
+        getByName('dosirak') { java.srcDir 'src/push/java' }
+        getByName('store') { java.srcDir 'src/nopush/java' }
+        getByName('rider') { java.srcDir 'src/nopush/java' }
     }
 
     compileOptions {
