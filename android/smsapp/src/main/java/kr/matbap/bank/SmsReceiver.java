@@ -36,7 +36,7 @@ public class SmsReceiver extends BroadcastReceiver {
             try {
                 for (StringBuilder sb : bySender.values()) {
                     String text = sb.toString();
-                    if (Sender.isDeposit(text)) Sender.enqueue(app, Sender.trim(text));
+                    if (Sender.isDeposit(text) && !Sender.seen(app, Sender.trim(text))) Sender.enqueue(app, Sender.trim(text));
                 }
             } finally {
                 pr.finish();

@@ -68,11 +68,12 @@ public class MainActivity extends Activity {
         boolean logged = Sender.loggedIn(this);
         boolean sms = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
         boolean battery = batteryFree();
+        boolean noti = notiAllowed();
 
         // 상태 카드
         String state;
         int color;
-        if (logged && sms) { state = "✅ 작동 중"; color = OK; }
+        if (logged && noti) { state = "✅ 작동 중"; color = OK; }
         else { state = "⚠️ 아래 설정을 마쳐 주세요"; color = RED; }
         TextView st = text(state, 22, Color.WHITE, true);
         st.setGravity(Gravity.CENTER);
@@ -113,8 +114,24 @@ public class MainActivity extends Activity {
         }
         space(14);
 
-        // 2. 문자 권한
-        box.addView(step("2", "문자 읽기 허용", sms));
+        // 2. 알림 읽기 (농협 '알림' 메시지는 이걸로 읽어요)
+        box.addView(step("2", "알림 읽기 허용 (꼭 해 주세요)", noti));
+        if (!noti) {
+            box.addView(text("농협 입금 문자는 '알림' 모양 메시지로 와서, 휴대폰 알림을 읽어야 해요. 누른 뒤 목록에서 '입금알리미'를 켜 주세요.", 14, SOFT, false));
+            Button nb = button("알림 읽기 허용하기", OK);
+            nb.setOnClickListener(v -> {
+                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
+                catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+            });
+            box.addView(nb);
+            box.addView(text("'제한된 설정'이라며 안 켜지면: 설정 → 애플리케이션 → 입금알리미 → 오른쪽 위 ⋮ → 제한된 설정 허용 후 다시 해 주세요.", 13, SOFT, false));
+        } else {
+            box.addView(text("허용됨", 15, SOFT, false));
+        }
+        space(14);
+
+        // 2-1. 문자 권한 (일반 문자로 올 때 대비)
+        box.addView(step("·", "문자 읽기 허용 (일반 문자 대비)", sms));
         if (!sms) {
             Button b = button("문자 허용하기", OK);
             b.setOnClickListener(v -> requestPermissions(new String[]{Manifest.permission.RECEIVE_SMS}, 1));
@@ -191,6 +208,11 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         render();
+    }
+
+    private boolean notiAllowed() {
+        String s = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return s != null && s.contains(getPackageName());
     }
 
     private boolean batteryFree() {

@@ -50,6 +50,28 @@ public final class Sender {
         return t.length() > 480 ? t.substring(0, 480) : t;
     }
 
+    /** 같은 문자를 두 번 보내지 않게 (문자·알림 둘 다로 들어오거나 알림이 다시 뜰 때) */
+    static synchronized boolean seen(Context c, String text) {
+        String k = text.replaceAll("\\s", "");
+        long now = System.currentTimeMillis();
+        try {
+            JSONObject m = new JSONObject(prefs(c).getString("seen", "{}"));
+            JSONObject keep = new JSONObject();
+            java.util.Iterator<String> it = m.keys();
+            while (it.hasNext()) {
+                String x = it.next();
+                long t = m.optLong(x);
+                if (now - t < 6 * 3600 * 1000L) keep.put(x, t);
+            }
+            boolean dup = keep.has(k);
+            if (!dup) keep.put(k, now);
+            prefs(c).edit().putString("seen", keep.toString()).apply();
+            return dup;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // ---------- 로그인 ----------
 
     /** 이메일·비밀번호로 로그인. 실패하면 이유 문장을 돌려줌, 성공하면 null */
