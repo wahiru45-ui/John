@@ -3,3 +3,4 @@ build/
 app/build/
 *.jks
 local.properties
+smsapp/build/

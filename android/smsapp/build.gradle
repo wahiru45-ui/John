@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'kr.matbap.bank'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "kr.matbap.bank"
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("APP_VERSION_CODE") ?: "1")
+        versionName "1.0." + (System.getenv("APP_VERSION_CODE") ?: "1")
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("../app/" + (System.getenv("KEYSTORE_FILE") ?: "release.jks"))
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "matbap1234"
+            keyAlias System.getenv("KEY_ALIAS") ?: "matbap"
+            keyPassword System.getenv("KEY_PASSWORD") ?: "matbap1234"
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

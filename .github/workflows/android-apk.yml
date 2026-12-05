@@ -43,7 +43,7 @@ jobs:
             -storepass matbap1234 -keypass matbap1234 \
             -dname "CN=Matbap, O=Matbap, C=KR"
 
-      - name: 앱 3종 만들기
+      - name: 앱 만들기
         env:
           APP_VERSION_CODE: ${{ github.run_number }}
         run: gradle assembleRelease --no-daemon
@@ -54,6 +54,7 @@ jobs:
           cp app/build/outputs/apk/customer/release/app-customer-release.apk ../apk/matbap-order.apk
           cp app/build/outputs/apk/store/release/app-store-release.apk ../apk/matbap-store.apk
           cp app/build/outputs/apk/rider/release/app-rider-release.apk ../apk/matbap-rider.apk
+          cp smsapp/build/outputs/apk/release/smsapp-release.apk ../apk/matbap-bank.apk
           ls -l ../apk
 
       - name: 다운로드 페이지에 올리기
@@ -65,6 +66,7 @@ jobs:
             - 손님 주문 앱: matbap-order.apk
             - 가게 앱: matbap-store.apk
             - 배달기사 앱: matbap-rider.apk
+            - 입금알리미 (가게 폰): matbap-bank.apk
             버전 1.0.${{ github.run_number }}
           files: apk/*.apk
           make_latest: true
