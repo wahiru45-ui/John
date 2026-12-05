@@ -677,12 +677,12 @@ function shortReceipt(r) {
   const size = (w, h) => raw(0x1D, 0x21, (w ? 0x10 : 0) | (h ? 0x01 : 0), 0x1C, 0x21, (w ? 0x04 : 0) | (h ? 0x08 : 0));
   const t = new Date(r.at || Date.now()), hm2 = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
   raw(0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x00, 0x1B, 0x45, 0x01);
-  size(0, 1); line(`[${String(r.from || "").replace("pos", "")}번] ${r.src && r.src !== "주문지" ? r.src + " " : ""}${hm2}`);
+  size(0, 0); line(`[${String(r.from || "").replace("pos", "")}번] ${r.src && r.src !== "주문지" ? r.src + " " : ""}${hm2}`);
   if (POS_LABEL[r.from]) line("준비완료: " + POS_LABEL[r.from]);
   size(0, 0); line("--------------------------------");
   raw(0x1D, 0x21, 0x12, 0x1C, 0x21, 0x0C); p.items.forEach(x => { line(x); raw(0x1B, 0x4A, 0x10); });   // 메뉴: 가로 두 배 · 세로 세 배, 줄 사이 살짝 띄움
   size(0, 0);
-  if (p.reqs.length) { line("--------------------------------"); size(0, 1); line("요청: " + p.reqs.join(" ")); size(0, 0); }
+  if (p.reqs.length) { line("--------------------------------"); size(0, 0); line("요청: " + p.reqs.join(" ")); size(0, 0); }
   raw(0x1B, 0x45, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);
   return new Uint8Array(B);
 }
