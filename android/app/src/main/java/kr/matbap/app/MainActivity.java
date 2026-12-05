@@ -44,6 +44,9 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingWebPermission;
     private long lastBack = 0;
+    private long pausedAt = 0;
+    /** 이만큼 쉬었다가 다시 열면 최신 화면으로 새로고침 */
+    private static final long REFRESH_AFTER = 10 * 60 * 1000L;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -370,10 +373,19 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        String now = web.getUrl();
+        if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > REFRESH_AFTER
+                && now != null && now.startsWith("https://wahiru45-ui.github.io/John/")
+                && !now.contains("toss")) {
+            web.clearCache(true);
+            web.reload();
+        }
+        pausedAt = 0;
     }
 
     @Override
     protected void onPause() {
+        pausedAt = System.currentTimeMillis();
         // 가게·배달 앱은 화면을 내려도 주문 알림 소리가 계속 나도록 멈추지 않음
         if (!BuildConfig.KEEP_SCREEN_ON) web.onPause();
         CookieManager.getInstance().flush();
