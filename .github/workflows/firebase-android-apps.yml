@@ -1,0 +1,45 @@
+name: Firebase 안드로이드 앱 등록
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/firebase-android-apps.yml']
+  workflow_dispatch:
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: house-order-a689f
+    steps:
+      - name: 열쇠로 로그인
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: 앱 등록하고 설정값 보기
+        run: |
+          set -uo pipefail
+          TOKEN=$(gcloud auth print-access-token)
+          API=https://firebase.googleapis.com/v1beta1/projects/$PROJECT
+          H=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -H "x-goog-user-project: $PROJECT")
+          echo "::notice::서비스 계정: $(gcloud config get-value account 2>/dev/null)"
+          LIST=$(curl -sS "${H[@]}" "$API/androidApps")
+          echo "$LIST" | head -c 1500
+          for pk in kr.matbap.order kr.matbap.dosirak; do
+            if ! echo "$LIST" | grep -q "\"$pk\""; then
+              R=$(curl -sS "${H[@]}" -X POST "$API/androidApps" -d "{\"packageName\":\"$pk\",\"displayName\":\"$pk\"}")
+              echo "::notice::등록 요청 $pk: $(echo "$R" | tr '\n' ' ' | head -c 400)"
+            fi
+          done
+          sleep 20
+          LIST=$(curl -sS "${H[@]}" "$API/androidApps")
+          for id in $(echo "$LIST" | jq -r '.apps[]?.appId'); do
+            CFG=$(curl -sS "${H[@]}" "$API/androidApps/$id/config" | jq -r .configFileContents | base64 -d)
+            PK=$(echo "$CFG" | jq -r '.client[0].client_info.android_client_info.package_name')
+            KEY=$(echo "$CFG" | jq -r '.client[0].api_key[0].current_key')
+            echo "::notice::APP $PK appId=$id apiKey=$KEY"
+          done
+          echo "::notice::목록: $(echo "$LIST" | tr '\n' ' ' | head -c 600)"
