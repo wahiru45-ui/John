@@ -135,7 +135,7 @@ public final class Sender {
                 } catch (Exception e) {
                     failed = true;
                     left.put(item);
-                    addLog(c, "⏳ 못 보냄 (" + e.getMessage() + ") — 인터넷 되면 다시 보내요", item.getString("text"));
+                    addLog(c, "⏳ 못 보냄 (" + e.getMessage() + ") — 인터넷 되면 다시 보내요", item.optString("text"));
                 }
             }
             prefs(c).edit().putString("queue", left.toString()).apply();
