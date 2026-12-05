@@ -1,0 +1,329 @@
+package kr.matbap.app;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Message;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends Activity {
+
+    private static final int REQ_FILE = 101;
+    private static final int REQ_PERM_WEB = 102;
+    private static final int REQ_PERM_START = 103;
+
+    /** 앱 밖(브라우저·지도 앱)으로 여는 주소 */
+    private static final String[] EXTERNAL_HOSTS = {
+            "map.kakao.com", "m.map.kakao.com", "map.naver.com", "m.map.naver.com",
+            "naver.me", "play.google.com"
+    };
+
+    private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
+    private PermissionRequest pendingWebPermission;
+    private long lastBack = 0;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        if (BuildConfig.KEEP_SCREEN_ON) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.WHITE);
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setGeolocationEnabled(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        s.setSupportMultipleWindows(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setTextZoom(100);
+        s.setUserAgentString(s.getUserAgentString() + " MatbapApp/" + BuildConfig.FLAVOR);
+
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(web, true);
+
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+
+        if (savedInstanceState != null) {
+            web.restoreState(savedInstanceState);
+        } else {
+            web.loadUrl(BuildConfig.START_URL);
+        }
+
+        if (BuildConfig.ASK_LOCATION && Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERM_START);
+        }
+    }
+
+    // ---------- 주소 처리 ----------
+
+    private boolean handleUrl(String url) {
+        if (url == null) return false;
+        Uri uri = Uri.parse(url);
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+
+        if (scheme.equals("http") || scheme.equals("https")) {
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+            for (String h : EXTERNAL_HOSTS) {
+                if (host.equals(h) || host.endsWith("." + h)) {
+                    openExternal(new Intent(Intent.ACTION_VIEW, uri));
+                    return true;
+                }
+            }
+            return false; // 앱 안에서 열기 (가게 화면, 결제창 등)
+        }
+
+        if (scheme.equals("intent")) {
+            try {
+                Intent intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                intent.setComponent(null);
+                intent.setSelector(null);
+                try {
+                    startActivity(intent);
+                } catch (ActivityNotFoundException e) {
+                    String fallback = intent.getStringExtra("browser_fallback_url");
+                    if (fallback != null) {
+                        web.loadUrl(fallback);
+                    } else if (intent.getPackage() != null) {
+                        openExternal(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse("market://details?id=" + intent.getPackage())));
+                    }
+                }
+            } catch (Exception e) {
+                toast("열 수 없는 주소예요");
+            }
+            return true;
+        }
+
+        if (scheme.equals("tel")) {
+            openExternal(new Intent(Intent.ACTION_DIAL, uri));
+            return true;
+        }
+        if (scheme.equals("sms") || scheme.equals("smsto")) {
+            Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + uri.getSchemeSpecificPart().split("\\?")[0]));
+            // sms:번호?body=내용 → 내용만 꺼냄
+            String body = null;
+            String ssp = uri.getSchemeSpecificPart();
+            int q = ssp.indexOf("body=");
+            if (q >= 0) body = ssp.substring(q + 5);
+            if (body != null) i.putExtra("sms_body", body);
+            openExternal(i);
+            return true;
+        }
+
+        // kakaomap://, nmap://, market:// 등 다른 앱 주소
+        Intent i = new Intent(Intent.ACTION_VIEW, uri);
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            if (scheme.equals("kakaomap")) {
+                // 카카오맵이 없으면 웹 페이지가 알아서 웹 지도로 넘어감
+                return true;
+            }
+            toast("이 기능을 열 앱이 없어요");
+        }
+        return true;
+    }
+
+    private void openExternal(Intent i) {
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            toast("이 기능을 열 앱이 없어요");
+        }
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+
+    private class Client extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            return handleUrl(request.getUrl().toString());
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            if (request.isForMainFrame()) {
+                String retry = request.getUrl().toString().replace("'", "%27");
+                String html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                        + "<body style='font-family:sans-serif;text-align:center;padding:60px 20px;background:#f6f1e8;color:#1f1a15'>"
+                        + "<div style='font-size:48px'>📶</div>"
+                        + "<h2>인터넷 연결을 확인해 주세요</h2>"
+                        + "<p style='color:#6f6358'>와이파이나 데이터가 켜져 있는지 확인한 뒤 다시 눌러 주세요.</p>"
+                        + "<button onclick=\"location.href='" + retry + "'\" "
+                        + "style='font-size:18px;padding:14px 28px;border:0;border-radius:12px;background:#c3321c;color:#fff'>다시 시도</button>"
+                        + "</body></html>";
+                view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+            }
+        }
+    }
+
+    private class Chrome extends WebChromeClient {
+        // window.open, target=_blank → 주소만 받아서 같은 방식으로 처리
+        @Override
+        public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+            WebView temp = new WebView(MainActivity.this);
+            temp.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                    String url = req.getUrl().toString();
+                    if (!handleUrl(url)) web.loadUrl(url);
+                    v.destroy();
+                    return true;
+                }
+            });
+            WebView.WebViewTransport t = (WebView.WebViewTransport) resultMsg.obj;
+            t.setWebView(temp);
+            resultMsg.sendToTarget();
+            return true;
+        }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERM_START);
+            }
+            callback.invoke(origin, true, false);
+        }
+
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            List<String> need = new ArrayList<>();
+            for (String r : request.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)
+                        && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    need.add(Manifest.permission.CAMERA);
+                }
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)
+                        && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    need.add(Manifest.permission.RECORD_AUDIO);
+                }
+            }
+            if (need.isEmpty()) {
+                request.grant(request.getResources());
+            } else {
+                pendingWebPermission = request;
+                requestPermissions(need.toArray(new String[0]), REQ_PERM_WEB);
+            }
+        }
+
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = callback;
+            try {
+                startActivityForResult(params.createIntent(), REQ_FILE);
+            } catch (Exception e) {
+                fileCallback = null;
+                toast("사진·파일을 고를 수 없어요");
+                return false;
+            }
+            return true;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FILE && fileCallback != null) {
+            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            fileCallback = null;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_PERM_WEB && pendingWebPermission != null) {
+            boolean ok = true;
+            for (int g : grantResults) if (g != PackageManager.PERMISSION_GRANTED) ok = false;
+            if (ok) pendingWebPermission.grant(pendingWebPermission.getResources());
+            else pendingWebPermission.deny();
+            pendingWebPermission = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) {
+            web.goBack();
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastBack < 2000) {
+            super.onBackPressed();
+        } else {
+            lastBack = now;
+            toast("한 번 더 누르면 앱이 닫혀요");
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        web.saveState(outState);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        // 가게·배달 앱은 화면을 내려도 주문 알림 소리가 계속 나도록 멈추지 않음
+        if (!BuildConfig.KEEP_SCREEN_ON) web.onPause();
+        CookieManager.getInstance().flush();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) web.destroy();
+        super.onDestroy();
+    }
+}

@@ -1,0 +1,66 @@
+plugins { id 'com.android.application' }
+
+def BASE = "https://wahiru45-ui.github.io/John/"
+
+android {
+    namespace 'kr.matbap.app'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("APP_VERSION_CODE") ?: "1")
+        versionName "1.0." + (System.getenv("APP_VERSION_CODE") ?: "1")
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("KEYSTORE_FILE") ?: "release.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "matbap1234"
+            keyAlias System.getenv("KEY_ALIAS") ?: "matbap"
+            keyPassword System.getenv("KEY_PASSWORD") ?: "matbap1234"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    flavorDimensions = ["role"]
+    productFlavors {
+        customer {
+            dimension "role"
+            applicationId "kr.matbap.order"
+            resValue "string", "app_name", "맛있는밥집"
+            buildConfigField "String", "START_URL", "\"${BASE}order.html\""
+            buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
+            buildConfigField "boolean", "ASK_LOCATION", "false"
+        }
+        store {
+            dimension "role"
+            applicationId "kr.matbap.store"
+            resValue "string", "app_name", "밥집 가게"
+            buildConfigField "String", "START_URL", "\"${BASE}staff.html\""
+            buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
+            buildConfigField "boolean", "ASK_LOCATION", "false"
+        }
+        rider {
+            dimension "role"
+            applicationId "kr.matbap.rider"
+            resValue "string", "app_name", "밥집 배달"
+            buildConfigField "String", "START_URL", "\"${BASE}deliverider.html\""
+            buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
+            buildConfigField "boolean", "ASK_LOCATION", "true"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -1,0 +1,70 @@
+name: 안드로이드 앱 만들기
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # 서명 열쇠: 처음 한 번 만들고 다음부터는 같은 열쇠를 다시 써서 업데이트 설치가 되게 함
+      - name: 서명 열쇠 불러오기
+        id: keycache
+        uses: actions/cache@v4
+        with:
+          path: android/app/release.jks
+          key: matbap-android-keystore-v1
+
+      - name: 서명 열쇠 만들기 (처음 한 번)
+        if: steps.keycache.outputs.cache-hit != 'true'
+        run: |
+          keytool -genkeypair -v -keystore app/release.jks -alias matbap \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass matbap1234 -keypass matbap1234 \
+            -dname "CN=Matbap, O=Matbap, C=KR"
+
+      - name: 앱 3종 만들기
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: 파일 이름 정리
+        run: |
+          mkdir -p ../apk
+          cp app/build/outputs/apk/customer/release/app-customer-release.apk ../apk/matbap-order.apk
+          cp app/build/outputs/apk/store/release/app-store-release.apk ../apk/matbap-store.apk
+          cp app/build/outputs/apk/rider/release/app-rider-release.apk ../apk/matbap-rider.apk
+          ls -l ../apk
+
+      - name: 다운로드 페이지에 올리기
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android
+          name: 맛있는밥집 안드로이드 앱
+          body: |
+            - 손님 주문 앱: matbap-order.apk
+            - 가게 앱: matbap-store.apk
+            - 배달기사 앱: matbap-rider.apk
+            버전 1.0.${{ github.run_number }}
+          files: apk/*.apk
+          make_latest: true

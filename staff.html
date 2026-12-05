@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f1a15">
+<title>맛있는밥집 가게 메뉴</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e8;--ink:#1f1a15;--soft:#6f6358;--line:#e3d7c4;--red:#c3321c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:18px 18px 16px}
+header h1{font:400 28px "Do Hyeon",sans-serif;margin:0}
+header p{margin:4px 0 0;color:#d9cfc2;font-size:14px}
+main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:900px;margin:0 auto}
+a{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 14px;text-decoration:none;color:var(--ink);min-height:112px}
+a:active{transform:scale(.98);background:#fff8ee}
+a .i{font-size:32px;line-height:1}
+a b{font-size:18px}
+a span{font-size:13px;color:var(--soft)}
+a.main{border:2px solid var(--red)}
+h2{grid-column:1/-1;margin:10px 2px 0;font-size:15px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+  <h1>맛있는밥집 가게</h1>
+  <p>쓰실 화면을 누르세요. 뒤로가기를 누르면 이 메뉴로 돌아와요.</p>
+</header>
+<main>
+  <h2>주문</h2>
+  <a class="main" href="orders.html"><span class="i">🛵</span><b>배달·포장 접수</b><span>손님 앱 주문 받기</span></a>
+  <a href="board.html"><span class="i">🍚</span><b>홀 주문</b><span>홀 주문 입력·주방</span></a>
+  <a href="call.html"><span class="i">📞</span><b>전화 주문</b><span>전화로 받은 주문 입력</span></a>
+  <a href="wait-admin.html"><span class="i">⏳</span><b>대기 관리</b><span>대기 순번·미리 주문</span></a>
+  <h2>주방</h2>
+  <a href="fish.html"><span class="i">🐟</span><b>생선구이 현황</b><span>굽기 시작·알람</span></a>
+  <h2>관리</h2>
+  <a href="dosirak-admin.html"><span class="i">🍱</span><b>정기 도시락</b><span>신청 관리</span></a>
+  <a href="customers.html"><span class="i">👥</span><b>손님 관리</b><span>자사앱·전화 손님</span></a>
+</main>
+</body>
+</html>
