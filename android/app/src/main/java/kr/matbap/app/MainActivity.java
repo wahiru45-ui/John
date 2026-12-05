@@ -56,7 +56,25 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.WHITE);
-        setContentView(web);
+        // 화면 위 상태바·아래 버튼줄에 가리지 않게 여백을 둠 (안드로이드 15 이상)
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#1f1a15"));
+        root.addView(web);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int l, t, r, b;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime()
+                                | android.view.WindowInsets.Type.displayCutout());
+                l = i.left; t = i.top; r = i.right; b = i.bottom;
+            } else {
+                l = insets.getSystemWindowInsetLeft(); t = insets.getSystemWindowInsetTop();
+                r = insets.getSystemWindowInsetRight(); b = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(l, t, r, b);
+            return insets;
+        });
+        setContentView(root);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -84,6 +102,12 @@ public class MainActivity extends Activity {
             // 앱을 켤 때마다 저장된 화면을 지우고 깃허브에 올라간 최신 화면을 불러옴
             web.clearCache(true);
             web.loadUrl(BuildConfig.START_URL + "?v=" + System.currentTimeMillis());
+        }
+
+        // 안드로이드 13 이상 뒤로가기 (최신 방식)
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
 
         if (BuildConfig.ASK_LOCATION && Build.VERSION.SDK_INT >= 23
@@ -290,13 +314,17 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        handleBack();
+    }
+
+    private void handleBack() {
         if (web.canGoBack()) {
             web.goBack();
             return;
         }
         long now = System.currentTimeMillis();
         if (now - lastBack < 2000) {
-            super.onBackPressed();
+            finish();
         } else {
             lastBack = now;
             toast("한 번 더 누르면 앱이 닫혀요");

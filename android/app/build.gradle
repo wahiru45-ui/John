@@ -4,11 +4,11 @@ def BASE = "https://wahiru45-ui.github.io/John/"
 
 android {
     namespace 'kr.matbap.app'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode Integer.parseInt(System.getenv("APP_VERSION_CODE") ?: "1")
         versionName "1.0." + (System.getenv("APP_VERSION_CODE") ?: "1")
     }
@@ -47,6 +47,14 @@ android {
             resValue "string", "app_name", "밥집 가게"
             buildConfigField "String", "START_URL", "\"${BASE}staff.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
+            buildConfigField "boolean", "ASK_LOCATION", "false"
+        }
+        dosirak {
+            dimension "role"
+            applicationId "kr.matbap.dosirak"
+            resValue "string", "app_name", "맛있는밥집 정기도시락"
+            buildConfigField "String", "START_URL", "\"${BASE}dosirak.html\""
+            buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
             buildConfigField "boolean", "ASK_LOCATION", "false"
         }
         rider {
