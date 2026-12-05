@@ -10,6 +10,11 @@ let win = null;
 let wanted = null;      // 자동으로 고를 COM 이름
 let lastPicked = null;  // 마지막으로 고른 COM 이름
 
+// 오래된 포스기(윈도우7)는 그래픽 기능 때문에 화면이 하얗게 나올 수 있어서 끔
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-gpu-compositing');
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -92,7 +97,19 @@ function start() {
     setTimeout(() => win && win.loadURL(URL), 10000);
   });
 
-  win.loadURL(URL);
+  // F5: 새로고침
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown' && input.key === 'F5') { win.webContents.reloadIgnoringCache(); e.preventDefault(); }
+  });
+
+  // 화면이 멈추거나 죽으면 다시 열기
+  win.webContents.on('render-process-gone', () => setTimeout(() => win && win.loadURL(URL), 3000));
+  win.on('unresponsive', () => setTimeout(() => win && win.webContents.reloadIgnoringCache(), 5000));
+
+  // 불러오는 동안 안내 화면
+  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
+    `<body style="font-family:'Malgun Gothic';background:#f6f1e8;text-align:center;padding-top:120px">
+     <h2>${TITLE}</h2><p>주문지 공유 화면을 불러오는 중이에요…</p></body>`)).then(() => win.loadURL(URL)).catch(() => win.loadURL(URL));
 }
 
 // 화면이 COM 이름으로 포트를 달라고 하면: 사용자 클릭 없이 바로 그 포트를 골라 줌
