@@ -1,0 +1,252 @@
+// 주문지(영수증 프린터 명령) 다루기: 크롬 주방 주문지 공유(relay.html)와 똑같이 동작
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Matbap
+{
+    static class Esc
+    {
+        public static readonly Encoding KR = Encoding.GetEncoding(949);
+        public static byte[] Enc(string s) { return KR.GetBytes(s); }
+
+        // 용지 자르기 명령 끝 위치 (없으면 -1)
+        public static int CutEnd(IList<byte> a, int from)
+        {
+            for (int i = from; i + 1 < a.Count; i++)
+            {
+                if (a[i] == 0x1D && a[i + 1] == 0x56)
+                {
+                    if (i + 2 >= a.Count) return -1;
+                    int m = a[i + 2]; int len = m >= 65 ? 4 : 3;
+                    return i + len <= a.Count ? i + len : -1;
+                }
+                if (a[i] == 0x1B && (a[i + 1] == 0x69 || a[i + 1] == 0x6D)) return i + 2;
+            }
+            return -1;
+        }
+
+        // 프린터 명령을 빼고 글자만
+        public static string ToText(IList<byte> bytes)
+        {
+            List<byte> o = new List<byte>(); int i = 0, n = bytes.Count;
+            Func<int, int> at = k => k < n ? bytes[k] : 0;
+            while (i < n)
+            {
+                int b = bytes[i];
+                if (b == 0x1B)
+                {
+                    int c = at(i + 1);
+                    if (c == 0x40) i += 2;
+                    else if (c == 0x64 || c == 0x4A) { o.Add(0x0A); i += 3; }
+                    else if (c == 0x2A) { int m = at(i + 2), nL = at(i + 3), nH = at(i + 4); i += 5 + (nL + nH * 256) * (m >= 32 ? 3 : 1); }
+                    else if (c == 0x70) i += 5;
+                    else if (c == 0x44) { i += 2; while (i < n && bytes[i] != 0) i++; i++; }
+                    else i += 3;
+                }
+                else if (b == 0x1D)
+                {
+                    int c = at(i + 1);
+                    if (c == 0x56) i += (at(i + 2) >= 65 ? 4 : 3);
+                    else if (c == 0x76 && at(i + 2) == 0x30) i += 8 + (at(i + 4) + at(i + 5) * 256) * (at(i + 6) + at(i + 7) * 256);
+                    else if (c == 0x28) i += 5 + at(i + 3) + at(i + 4) * 256;
+                    else if (c == 0x6B) { int m = at(i + 2); if (m <= 6) { i += 3; while (i < n && bytes[i] != 0) i++; i++; } else i += 4 + at(i + 3); }
+                    else i += 3;
+                }
+                else if (b == 0x1C) { int c = at(i + 1); i += (c == 0x26 || c == 0x2E) ? 2 : 3; }
+                else if (b == 0x10) i += 3;
+                else { if (b == 0x0A || b == 0x09 || b >= 0x20) o.Add((byte)b); i++; }
+            }
+            string s = KR.GetString(o.ToArray());
+            s = Regex.Replace(s, "\n{3,}", "\n\n").Trim();
+            return s;
+        }
+
+        public static string GuessSrc(string t)
+        {
+            if (Regex.IsMatch(t, @"쿠팡\s*이츠|coupang", RegexOptions.IgnoreCase)) return "쿠팡이츠";
+            if (Regex.IsMatch(t, @"배달의\s*민족|배민|baemin", RegexOptions.IgnoreCase)) return "배달의민족";
+            if (Regex.IsMatch(t, @"요기요|yogiyo", RegexOptions.IgnoreCase)) return "요기요";
+            return "주문지";
+        }
+
+        // 고객용이 아닌 장: [매장용] [주방용] 등
+        static readonly Regex STORE = new Regex(@"(매장|주방|가게|사장님|업주|점주)\s*용");
+        public static bool IsStoreCopy(byte[] part)
+        {
+            string t = ToText(part); if (t.Length > 300) t = t.Substring(0, 300);
+            return STORE.IsMatch(t);
+        }
+
+        static byte[][] marks;
+        static List<int> FindAll(byte[] a, byte[] p)
+        {
+            List<int> r = new List<int>();
+            for (int i = 0; i + p.Length <= a.Length; i++)
+            {
+                bool ok = true;
+                for (int j = 0; j < p.Length; j++) if (a[i + j] != p[j]) { ok = false; break; }
+                if (ok) r.Add(i);
+            }
+            return r;
+        }
+        // 자르기 명령 없이 두 장을 한꺼번에 보내는 앱 대비
+        public static List<byte[]> SplitCopies(byte[] bytes)
+        {
+            if (marks == null) marks = new string[] { "고객용", "매장용", "주방용", "가게용", "사장님용", "업주용", "점주용" }.Select(w => Enc(w)).ToArray();
+            List<int> hits = new List<int>();
+            foreach (byte[] p in marks) hits.AddRange(FindAll(bytes, p));
+            hits.Sort();
+            List<byte[]> outp = new List<byte[]>();
+            if (hits.Count < 2) { outp.Add(bytes); return outp; }
+            List<int> cuts = new List<int> { 0 };
+            foreach (int h in hits.Skip(1))
+            {
+                int c = -1, last = cuts[cuts.Count - 1];
+                for (int i = h; i > last; i--) if (bytes[i] == 0x1B && i + 1 < bytes.Length && bytes[i + 1] == 0x40) { c = i; break; }
+                if (c < 0) for (int i = h; i > last; i--) if (bytes[i] == 0x0A) { c = i + 1; break; }
+                if (c > last) cuts.Add(c);
+            }
+            cuts.Add(bytes.Length);
+            for (int i = 0; i + 1 < cuts.Count; i++) outp.Add(Sub(bytes, cuts[i], cuts[i + 1]));
+            return outp;
+        }
+        public static byte[] Sub(byte[] a, int s, int e) { byte[] r = new byte[e - s]; Array.Copy(a, s, r, 0, e - s); return r; }
+
+        // 주방 프린터 주문지 맨 위 표시: 준비완료는 홀/주방 포스기
+        public static string PosLabel(string from)
+        {
+            if (from == "pos1") return "홀 포스기";
+            if (from == "pos2") return "주방 포스기";
+            return null;
+        }
+        public static byte[] HdrFor(string from)
+        {
+            string name = PosLabel(from); if (name == null) return null;
+            List<byte> b = new List<byte>();
+            byte[] line = Enc("================================");
+            b.AddRange(new byte[] { 0x1B, 0x61, 0x01 }); b.AddRange(line); b.Add(0x0A);
+            b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08 });
+            b.AddRange(Enc("준비완료는 " + name)); b.Add(0x0A);
+            b.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00 });
+            b.AddRange(line); b.Add(0x0A);
+            b.AddRange(new byte[] { 0x1B, 0x61, 0x00 });
+            return b.ToArray();
+        }
+        static bool HasText(byte[] a, int from)
+        {
+            return ToText(Sub(a, from, a.Length)).Length > 0;
+        }
+        public class HdrState { public bool Need = true; }
+        // 한 장이 시작될 때와 자른 뒤 다음 장이 이어질 때 표시를 끼워 넣음
+        public static byte[] WithHdr(byte[] bytes, byte[] hdr, HdrState st)
+        {
+            if (hdr == null || bytes.Length == 0) return bytes;
+            List<byte> o = new List<byte>();
+            if (st.Need && HasText(bytes, 0)) { o.AddRange(hdr); st.Need = false; }
+            int from = 0, end;
+            List<byte> lst = new List<byte>(bytes);
+            while ((end = CutEnd(lst, from)) > 0)
+            {
+                for (int i = from; i < end; i++) o.Add(bytes[i]);
+                from = end;
+                if (HasText(bytes, end)) o.AddRange(hdr); else st.Need = true;
+            }
+            for (int i = from; i < bytes.Length; i++) o.Add(bytes[i]);
+            return o.ToArray();
+        }
+
+        // ---------- 짧은 주문지 (메뉴·요청사항만) ----------
+        static bool Sep(string x) { return Regex.IsMatch(x, @"^[\s\-=_*~.·]{4,}$"); }
+        static bool Head(string x) { return Regex.IsMatch(x, @"(메뉴|품목|상품명|주문\s*내역|주문\s*메뉴)") && !x.Contains("요청"); }
+        static bool Stop(string x) { return Regex.IsMatch(x, @"(합\s*계|총\s*(금액|결제|주문)|결제\s*(금액|수단|방법|정보)|상품\s*금액|주문\s*금액|메뉴\s*금액|배달\s*(팁|비|료)|할인|쿠폰|부가세|과세|면세|받을\s*금액|카드|현금)"); }
+        public static bool ShortParts(string text, out List<string> items, out List<string> reqs)
+        {
+            items = new List<string>(); reqs = new List<string>();
+            string[] L = (text ?? "").Split('\n').Select(x => x.TrimEnd()).ToArray();
+            int s0 = Array.FindIndex(L, Head);
+            if (s0 >= 0)
+            {
+                for (int i = s0 + 1; i < L.Length; i++)
+                {
+                    string x = L[i].Trim();
+                    if (x.Length == 0 || Sep(x)) continue;
+                    if (Stop(x) || x.Contains("요청")) break;
+                    string y = Regex.Replace(x, @"\s*-?\d{1,3}(,\d{3})+\s*원?\s*$", "");
+                    y = Regex.Replace(y, @"\s+\d{1,3}(,\d{3})+\s*원?(?=\s)", " ");
+                    y = Regex.Replace(y, @"\s+0\s*원?\s*$", "");
+                    y = Regex.Replace(y, @"\s+\d+원\s*$", "");
+                    y = Regex.Replace(y, @"\s{2,}", "  ").Trim();
+                    if (y.Length > 0) items.Add(y);
+                    if (items.Count > 40) break;
+                }
+            }
+            bool inReq = false, keep = false;
+            foreach (string raw in L)
+            {
+                string x = raw.Trim();
+                if (!inReq) { if (Regex.IsMatch(x, @"(요청|사장님께|^가게\s*:)")) inReq = true; else continue; }
+                if (x.Length == 0 || Sep(x) || Stop(x) || Regex.IsMatch(x, @"(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})")) { if (reqs.Count > 0) break; inReq = false; keep = false; continue; }
+                if (Regex.IsMatch(x, @"^(배달|라이더|기사|수저|포크|일회용|기본\s*반찬|반찬)") || (x.Length < 16 && Regex.IsMatch(x, "(수저|포크|일회용|반찬)"))) { keep = false; continue; }
+                if (Regex.IsMatch(x, "^(가게|사장님|매장|요청)"))
+                {
+                    keep = true;
+                    string body = Regex.Replace(x, @"^(가게|사장님께?|매장)?\s*(요청\s*사항|요청)?\s*[:：]?\s*", "").Trim();
+                    if (body.Length > 0) reqs.Add(body);
+                    continue;
+                }
+                if (keep) reqs.Add(x);
+            }
+            if (reqs.Count > 8) reqs = reqs.Take(8).ToList();
+            return items.Count > 0;
+        }
+        public static byte[] ShortReceipt(string text, string from, string src, long at)
+        {
+            List<string> items, reqs;
+            if (!ShortParts(text, out items, out reqs)) return null;
+            List<byte> B = new List<byte>();
+            Action<string> line = t => { B.AddRange(Enc(t)); B.Add(0x0A); };
+            DateTime t0 = at > 0 ? Fs.FromMs(at) : DateTime.Now;
+            B.AddRange(new byte[] { 0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x00, 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00 });
+            line("[" + (from ?? "").Replace("pos", "") + "번] " + (!string.IsNullOrEmpty(src) && src != "주문지" ? src + " " : "") + t0.ToString("HH:mm"));
+            if (PosLabel(from) != null) line("준비완료: " + PosLabel(from));
+            line("--------------------------------");
+            B.AddRange(new byte[] { 0x1D, 0x21, 0x12, 0x1C, 0x21, 0x0C });
+            foreach (string x in items) { line(x); B.AddRange(new byte[] { 0x1B, 0x4A, 0x10 }); }
+            B.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00 });
+            if (reqs.Count > 0) { line("--------------------------------"); line("요청: " + string.Join(" ", reqs)); }
+            B.AddRange(new byte[] { 0x1B, 0x45, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00 });
+            return B.ToArray();
+        }
+
+        // 테이블 오더 주문지
+        public static byte[] TableBytes(Dictionary<string, object> o)
+        {
+            List<byte> B = new List<byte>();
+            Action<string> text = t => B.AddRange(Enc(t));
+            string line = "------------------------------------------\n";
+            long tms = Fs.Long(o, "time");
+            DateTime t0 = tms > 0 ? Fs.FromMs(tms) : DateTime.Now;
+            string tm = t0.ToString("tt hh:mm", new System.Globalization.CultureInfo("ko-KR"));
+            B.AddRange(new byte[] { 0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01 });
+            text("\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x33 }); text(tm + "\n");
+            B.AddRange(new byte[] { 0x1D, 0x21, 0x11 }); string table = Fs.Str(o, "table");
+            text((!string.IsNullOrEmpty(table) && table != "0" ? table + "번 테이블" : "주문") + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+            string resv = Fs.Str(o, "resv");
+            if (!string.IsNullOrEmpty(resv)) { B.AddRange(new byte[] { 0x1D, 0x21, 0x22 }); text("예약 " + resv + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 }); }
+            text(line);
+            foreach (object io in Fs.List(o, "items"))
+            {
+                Dictionary<string, object> it = io as Dictionary<string, object>; if (it == null) continue;
+                B.AddRange(new byte[] { 0x1D, 0x21, 0x22 }); text(Fs.Str(it, "name") + " x" + Fs.Str(it, "qty") + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+            }
+            string memo = Fs.Str(o, "memo");
+            if (!string.IsNullOrEmpty(memo)) { text(line); B.AddRange(new byte[] { 0x1D, 0x21, 0x22 }); text("요청: " + memo + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 }); }
+            text(line); text("\n\n\n\n");
+            B.AddRange(new byte[] { 0x1D, 0x56, 0x42, 0x00 });
+            return B.ToArray();
+        }
+    }
+}

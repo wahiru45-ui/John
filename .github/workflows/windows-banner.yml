@@ -1,9 +1,9 @@
-name: 가벼운 주문 알림 프로그램(exe) 만들기
+name: 가벼운 윈도우 프로그램(exe) 만들기 (주문 알림·주방 주문지 공유)
 
 on:
   push:
     branches: [main]
-    paths: ['winbanner/**', '.github/workflows/windows-banner.yml']
+    paths: ['winbanner/**', 'winrelay/**', '.github/workflows/windows-banner.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,9 +30,23 @@ jobs:
           $out | Where-Object { $_ -match "error" } | ForEach-Object { Write-Host "::error::$_" }
           if (-not (Test-Path matbap-banner.exe)) { exit 1 }
           Get-Item matbap-banner.exe | Select-Object Name, Length
+      - name: 주방 주문지 공유 만들기
+        working-directory: winrelay
+        run: |
+          $csc = "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+          $out = & $csc /nologo /target:winexe /platform:x86 /optimize+ /codepage:65001 `
+            /out:matbap-relay.exe /win32icon:app.ico /resource:app.ico,app.ico `
+            /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll `
+            Program.cs Engine.cs Esc.cs Fire.cs 2>&1
+          $out | ForEach-Object { Write-Host $_ }
+          $out | Where-Object { $_ -match "error" } | ForEach-Object { Write-Host "::error::$_" }
+          if (-not (Test-Path matbap-relay.exe)) { exit 1 }
+          Get-Item matbap-relay.exe | Select-Object Name, Length
       - name: 다운로드 페이지에 올리기
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows
-          files: winbanner/matbap-banner.exe
+          files: |
+            winbanner/matbap-banner.exe
+            winrelay/matbap-relay.exe
           make_latest: false

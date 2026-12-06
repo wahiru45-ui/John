@@ -138,7 +138,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, doc, setDoc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, setDoc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const app = initializeApp({
@@ -420,8 +420,18 @@ setInterval(async () => {
     if (!err) { log(`${(ins.includes(o) ? "가상 포트 " : "프린터 ") + o.name} 연결됨`); updUI(); }
   }
 }, 10000);
-async function start() {
+// 이 포스에서 '주방 주문지 공유' 윈도우 프로그램(exe)이 돌고 있으면 크롬은 시작하지 않아요 (프린터를 서로 차지하지 않게)
+async function exeRunning() {
+  if (!cfg.pos) return false;
+  try { const s = await getDoc(doc(db, "settings", "relay-pos" + cfg.pos)); const d = s.exists() ? s.data() : null; return !!(d && d.exe && d.running && Date.now() - (d.at || 0) < 90000); } catch { return false; }
+}
+async function start(fromAuto) {
   if (running) return;
+  if (await exeRunning()) {
+    log(`${cfg.pos}번 포스는 윈도우 프로그램이 주문지 공유 중이라 크롬은 시작하지 않아요`);
+    if (!fromAuto) alert(`${cfg.pos}번 포스는 '맛있는밥집 주방 주문지 공유' 프로그램이 이미 작동 중이에요.\n이 화면에서는 위쪽 상태판(일시중지·짧게 출력)만 쓰세요.`);
+    return;
+  }
   if (!cfg.pos) { alert("① 몇 번 포스인지 먼저 골라 주세요."); return; }
   if (!outs.length) { alert("③ 프린터 포트를 하나 이상 추가해 주세요."); return; }
   // 같은 포트를 두 번 고른 경우 막기
@@ -904,6 +914,7 @@ const peers = {};
 function heartbeat() {
   const me = myPos(); if (!me) return;
   if (!("serial" in navigator) || !outs.length) return;   // 휴대폰·설정 안 된 기기는 상태를 덮어쓰지 않음
+  if (!running && peers[cfg.pos] && peers[cfg.pos].exe) return;   // 윈도우 프로그램이 이 포스를 맡고 있으면 덮어쓰지 않음
   setDoc(doc(db, "settings", "relay-" + me), { at: Date.now(), running, printers: kOuts().length, names: kOuts().map(o => o.name), hasIn: ins.length > 0 }, { merge: true }).catch(() => {});
 }
 // 포스별 일시중지 (어느 포스에서든 켜고 끌 수 있음)
@@ -968,7 +979,7 @@ async function boot() {
   watchTable();
   setInterval(heartbeat, 30000); heartbeat();
   if (!("serial" in navigator)) log("⚠️ 이 브라우저는 COM 포트를 못 써요 (윈도우 크롬/엣지 필요)");
-  if (cfg.auto && cfg.pos && outs.length) start();
+  if (cfg.auto && cfg.pos && outs.length) start(true);
 }
 window.addEventListener("beforeunload", e => { if (running) { e.preventDefault(); e.returnValue = ""; } });
 </script>

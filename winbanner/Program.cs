@@ -415,7 +415,7 @@ namespace Matbap
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Location = savedPos.HasValue ? savedPos.Value : new Point(wa.Right - Width - 10, wa.Bottom - Height - 10);   // 처음엔 오른쪽 아래, 옮기면 그 자리 기억
 
-            pollT.Interval = 5000; pollT.Tick += delegate { Poll(); }; pollT.Start();
+            pollT.Interval = 10000; pollT.Tick += delegate { Poll(); }; pollT.Start();
             blinkT.Interval = 600; blinkT.Tick += delegate { Blink(); }; blinkT.Start();
             ringT.Interval = 10000; ringT.Tick += delegate { Ring(); };
             Shown += delegate { if (!fire.LoggedIn) ShowLogin(); Poll(); };
