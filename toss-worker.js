@@ -195,7 +195,7 @@ async function rider(req, env) {
   if (!profile.approved || profile.blocked) return { ok: true, me: profile, open: [], mine: [] };
 
   if (b.act === "jobs") {
-    const jobs = await fsList(tok, "riderJobs");
+    const jobs = await fsRecent(tok, "riderJobs", "createdAt", new Date(Date.now() - 12 * 3600e3).toISOString());
     const dayAgo = Date.now() - 12 * 3600e3;
     const open = jobs.filter(j => j.f.status === "open" && Date.parse(j.f.createdAt || 0) > dayAgo)
       .map(j => ({ id: j.id, area: j.f.area, items: j.f.items, fee: j.f.fee, created: j.f.createdAt, ready: j.f.ready === true }));
@@ -288,4 +288,16 @@ const fsMark = (tok, path, updateTime, obj) => fsPatch(tok, path, obj, updateTim
 async function fsSet(tok, path, obj) {
   const r = await fetch(FS + path, { method: "PATCH", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ fields: fields(obj) }) });
   if (!r.ok) throw new Error("저장 실패 " + r.status);
+}
+
+// 최근 것만 읽기 (오래된 기록까지 매번 읽지 않게)
+async function fsRecent(tok, col, field, sinceIso) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
+    method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "GREATER_THAN_OR_EQUAL", value: { timestampValue: sinceIso } } }, limit: 200 } })
+  });
+  if (!r.ok) return [];
+  const arr = await r.json();
+  return arr.filter(x => x.document).map(x => ({ id: x.document.name.split("/").pop(), f: Object.fromEntries(Object.entries(x.document.fields || {}).map(([k, v]) => [k, fromFs(v)])) }));
 }
