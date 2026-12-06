@@ -314,7 +314,8 @@ namespace Matbap
         readonly System.Windows.Forms.Timer pollT = new System.Windows.Forms.Timer(), blinkT = new System.Windows.Forms.Timer(), ringT = new System.Windows.Forms.Timer();
         SoundPlayer ding;
         int newCnt = 0, payCnt = 0, lastNew = 0, fails = 0;
-        bool muted = false, small = false, blinkOn = false, busy = false;
+        bool muted = false, blinkOn = false, busy = false;
+        Point? savedPos = null;
         Point downAt; bool dragging = false; Point formAt;
         static readonly Color DARK = Color.FromArgb(31, 26, 21), RED = Color.FromArgb(195, 50, 28), RED2 = Color.FromArgb(143, 31, 16), AMBER = Color.FromArgb(183, 121, 31);
         string SetFile { get { return Path.Combine(Program.Home, "settings.txt"); } }
@@ -323,23 +324,23 @@ namespace Matbap
         {
             Text = Program.APPNAME;
             FormBorderStyle = FormBorderStyle.None; TopMost = true; ShowInTaskbar = false;
-            StartPosition = FormStartPosition.Manual; BackColor = DARK; Size = new Size(280, 72);
+            StartPosition = FormStartPosition.Manual; BackColor = DARK; Size = new Size(140, 140);
             Font = new Font("맑은 고딕", 9f);
             try { using (Stream s = Program.Res("app.ico")) Icon = new Icon(s); } catch { }
 
-            logo.Size = new Size(52, 52); logo.Location = new Point(10, 10); logo.SizeMode = PictureBoxSizeMode.StretchImage;
+            logo.Size = new Size(52, 52); logo.Location = new Point(44, 8); logo.SizeMode = PictureBoxSizeMode.StretchImage;
             try { logo.Image = Image.FromStream(Program.Res("logo52.png")); } catch { }
-            t1.Location = new Point(70, 10); t1.Size = new Size(170, 20); t1.ForeColor = Color.FromArgb(217, 207, 194); t1.Text = "맛있는밥집 배달·포장";
-            t2.Location = new Point(70, 30); t2.Size = new Size(175, 32); t2.ForeColor = Color.White; t2.Font = new Font("맑은 고딕", 14f, FontStyle.Bold); t2.Text = "연결 중…";
+            t1.Location = new Point(0, 62); t1.Size = new Size(140, 16); t1.ForeColor = Color.FromArgb(217, 207, 194); t1.Text = "배달·포장"; t1.TextAlign = ContentAlignment.MiddleCenter; t1.Font = new Font("맑은 고딕", 8f);
+            t2.Location = new Point(0, 78); t2.Size = new Size(140, 34); t2.ForeColor = Color.White; t2.Font = new Font("맑은 고딕", 12f, FontStyle.Bold); t2.Text = "연결 중…"; t2.TextAlign = ContentAlignment.MiddleCenter;
             foreach (Button b in new Button[] { muteBtn, smallBtn })
             {
                 b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = Color.FromArgb(58, 50, 43); b.ForeColor = Color.White;
-                b.Size = new Size(30, 36); b.Font = new Font("맑은 고딕", 9f, FontStyle.Bold); b.TabStop = false;
+                b.Size = new Size(70, 26); b.Font = new Font("맑은 고딕", 8f, FontStyle.Bold); b.TabStop = false;
             }
-            muteBtn.Location = new Point(250, 0); smallBtn.Location = new Point(250, 36);
-            smallBtn.Text = "—";
+            muteBtn.Location = new Point(0, 114); smallBtn.Location = new Point(70, 114);
+            smallBtn.Text = "— 숨기기";
             muteBtn.Click += delegate { muted = !muted; SaveSettings(); DrawMute(); if (muted) StopSound(); };
-            smallBtn.Click += delegate { small = !small; Layout2(); SaveSettings(); };
+            smallBtn.Click += delegate { HideToTray(); };
             Controls.AddRange(new Control[] { logo, t1, t2, muteBtn, smallBtn });
 
             foreach (Control c in new Control[] { this, logo, t1, t2 })
@@ -359,13 +360,14 @@ namespace Matbap
             menu.MenuItems.Add("다시 로그인", delegate { fire.Logout(); ShowLogin(); });
             menu.MenuItems.Add("끝내기", delegate { if (MessageBox.Show("주문 알림을 끌까요?\n끄면 새 주문 소리가 안 나요.", Program.APPNAME, MessageBoxButtons.YesNo) == DialogResult.Yes) { tray.Visible = false; Application.Exit(); } });
             tray.ContextMenu = menu;
+            tray.MouseClick += delegate(object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) { Show(); TopMost = true; Activate(); } };
             tray.DoubleClick += delegate { Program.OpenPage("orders.html"); };
             tray.BalloonTipClicked += delegate { Program.OpenPage("orders.html"); };
 
             LoadSettings();
             Layout2(); DrawMute();
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            Location = new Point(wa.Right - Width - 10, wa.Top + 10);
+            Location = savedPos.HasValue ? savedPos.Value : new Point(wa.Right - Width - 10, wa.Bottom - Height - 10);   // 처음엔 오른쪽 아래, 옮기면 그 자리 기억
 
             pollT.Interval = 5000; pollT.Tick += delegate { Poll(); }; pollT.Start();
             blinkT.Interval = 600; blinkT.Tick += delegate { Blink(); }; blinkT.Start();
@@ -380,24 +382,40 @@ namespace Matbap
 
         void LoadSettings()
         {
-            try { string s = File.ReadAllText(SetFile); muted = s.Contains("mute=1"); small = s.Contains("small=1"); } catch { }
+            try
+            {
+                foreach (string line in File.ReadAllLines(SetFile))
+                {
+                    if (line == "mute=1") muted = true;
+                    if (line.StartsWith("pos="))
+                    {
+                        string[] xy = line.Substring(4).Split(',');
+                        Point p = new Point(int.Parse(xy[0]), int.Parse(xy[1]));
+                        foreach (Screen sc in Screen.AllScreens) if (sc.WorkingArea.Contains(p)) { savedPos = p; break; }
+                    }
+                }
+            }
+            catch { }
         }
         void SaveSettings()
         {
-            try { File.WriteAllText(SetFile, "mute=" + (muted ? 1 : 0) + "\nsmall=" + (small ? 1 : 0)); } catch { }
+            try { File.WriteAllText(SetFile, "mute=" + (muted ? 1 : 0) + "\r\npos=" + Location.X + "," + Location.Y); } catch { }
         }
-        void DrawMute() { muteBtn.Text = muted ? "꺼짐" : "소리"; muteBtn.Font = new Font("맑은 고딕", 7.5f, FontStyle.Bold); }
-        void Layout2()
+        void DrawMute() { muteBtn.Text = muted ? "소리 꺼짐" : "소리 켜짐"; }
+        bool hintShown = false;
+        void HideToTray()
         {
-            bool big = !small || newCnt > 0 || payCnt > 0;
-            Size = big ? new Size(280, 72) : new Size(140, 40);
-            logo.Visible = big; t1.Visible = big;
-            t2.Location = big ? new Point(70, 30) : new Point(6, 8);
-            t2.Size = big ? new Size(175, 32) : new Size(100, 26);
-            t2.Font = new Font("맑은 고딕", big ? 14f : 10f, FontStyle.Bold);
-            muteBtn.Visible = big; smallBtn.Location = big ? new Point(250, 36) : new Point(110, 4); smallBtn.Size = big ? new Size(30, 36) : new Size(28, 32);
-            smallBtn.Text = big ? "—" : "+";
+            Hide();
+            if (!hintShown)
+            {
+                hintShown = true;
+                tray.BalloonTipTitle = "주문 알림은 계속 켜져 있어요";
+                tray.BalloonTipText = "새 주문이 오면 배너가 다시 떠요. 이 로고 아이콘을 누르면 언제든 다시 보여요.";
+                tray.BalloonTipIcon = ToolTipIcon.Info;
+                tray.ShowBalloonTip(6000);
+            }
         }
+        void Layout2() { Size = new Size(140, 140); }
 
         // 끌어서 옮기기 / 누르면 접수 화면
         void OnDown(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) { downAt = Cursor.Position; formAt = Location; dragging = true; } }
@@ -411,7 +429,7 @@ namespace Matbap
         {
             if (!dragging) return; dragging = false;
             Point p = Cursor.Position;
-            if (Math.Abs(p.X - downAt.X) + Math.Abs(p.Y - downAt.Y) <= 4)
+            if (Math.Abs(p.X - downAt.X) + Math.Abs(p.Y - downAt.Y) > 4) { SaveSettings(); return; }
             {
                 if (!fire.LoggedIn) ShowLogin(); else Program.OpenPage("orders.html");
             }
@@ -430,7 +448,7 @@ namespace Matbap
         void Poll()
         {
             if (busy) return;
-            if (!fire.LoggedIn) { t1.Text = "누르면 로그인해요"; t2.Text = "로그인 필요"; return; }
+            if (!fire.LoggedIn) { t1.Text = "눌러서 로그인"; t2.Text = "로그인 필요"; return; }
             busy = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -445,7 +463,7 @@ namespace Matbap
                         {
                             fails++;
                             if (err.Contains("로그인 필요")) { t2.Text = "로그인 필요"; }
-                            else if (fails >= 3) { t1.Text = "인터넷 연결 확인 중…"; }
+                            else if (fails >= 3) { t1.Text = "인터넷 확인 중…"; }
                             if (fails == 3) Program.Log("주문 확인 실패: " + err);
                             return;
                         }
@@ -460,7 +478,7 @@ namespace Matbap
 
         void Draw()
         {
-            t1.Text = "맛있는밥집 배달·포장";
+            t1.Text = "배달·포장";
             if (newCnt > 0) t2.Text = "새 주문 " + newCnt + "건!";
             else if (payCnt > 0) t2.Text = "입금 확인 " + payCnt + "건";
             else t2.Text = "새 주문 없음";
