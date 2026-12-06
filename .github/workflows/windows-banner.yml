@@ -1,0 +1,38 @@
+name: 가벼운 주문 알림 프로그램(exe) 만들기
+
+on:
+  push:
+    branches: [main]
+    paths: ['winbanner/**', '.github/workflows/windows-banner.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: winbanner
+    steps:
+      - uses: actions/checkout@v4
+      - name: 만들기 (.NET 4, 윈도우7 이상)
+        run: |
+          $csc = "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+          $out = & $csc /nologo /target:winexe /platform:x86 /optimize+ /codepage:65001 `
+            /out:matbap-banner.exe /win32icon:app.ico `
+            /resource:app.ico,app.ico /resource:logo52.png,logo52.png /resource:ding.wav,ding.wav `
+            /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll `
+            Program.cs 2>&1
+          $out | ForEach-Object { Write-Host $_ }
+          $out | Where-Object { $_ -match "error" } | ForEach-Object { Write-Host "::error::$_" }
+          if (-not (Test-Path matbap-banner.exe)) { exit 1 }
+          Get-Item matbap-banner.exe | Select-Object Name, Length
+      - name: 다운로드 페이지에 올리기
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows
+          files: winbanner/matbap-banner.exe
+          make_latest: false
