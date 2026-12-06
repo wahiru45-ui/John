@@ -8,6 +8,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Malgun Gothic","Noto
 body{-webkit-app-region:drag;background:#1f1a15;color:#fff;display:flex;align-items:stretch}
 #box{flex:1;display:flex;align-items:center;gap:10px;padding:0 12px;cursor:pointer;-webkit-app-region:no-drag}
 #ic{font-size:30px}
+#box{padding-left:8px}
 #t1{font-size:13px;color:#d9cfc2}
 #t2{font-size:21px;font-weight:700;line-height:1.15}
 #side{display:flex;flex-direction:column;-webkit-app-region:no-drag}
@@ -22,7 +23,8 @@ body.pay{background:#b7791f}
 <body>
 <div id="grip" title="끌어서 옮기기"></div>
 <div id="box" title="누르면 배달·포장 접수 화면이 열려요">
-  <div id="ic">🍚</div>
+  <img id="logo" src="logo.png" alt="맛있는밥집" style="width:52px;height:52px;border-radius:10px;background:#fff;flex:none">
+  <div id="ic" style="display:none"></div>
   <div><div id="t1">맛있는밥집 배달·포장</div><div id="t2">불러오는 중…</div></div>
 </div>
 <div id="side">
@@ -88,8 +90,7 @@ function notify(n) {
 function draw() {
   document.body.classList.toggle("hot", newCnt > 0);
   document.body.classList.toggle("pay", !newCnt && payCnt > 0);
-  $("ic").textContent = newCnt ? "🔔" : payCnt ? "💰" : "🍚";
-  $("t2").textContent = newCnt ? `새 주문 ${newCnt}건!` : payCnt ? `입금 확인 ${payCnt}건` : "새 주문 없음";
+  $("t2").textContent = newCnt ? `🔔 새 주문 ${newCnt}건!` : payCnt ? `💰 입금 확인 ${payCnt}건` : "새 주문 없음";
   if (APP && APP.bannerState) APP.bannerState(newCnt + payCnt);
   if ((newCnt || payCnt) && !ringT) { ring(); ringT = setInterval(ring, 10000); }
   if (newCnt > lastNew) notify(newCnt);
