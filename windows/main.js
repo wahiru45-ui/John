@@ -18,6 +18,36 @@ app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-gpu');
 app.commandLine.appendSwitch('disable-gpu-compositing');
+// 오래된 포스기에서 화면(렌더러)이 켜지자마자 꺼지는 문제: 보안 격리·코드 무결성 검사를 끔
+app.commandLine.appendSwitch('no-sandbox');
+app.commandLine.appendSwitch('disable-features', 'RendererCodeIntegrity');
+app.commandLine.appendSwitch('disable-software-rasterizer');
+
+// ===== 그래도 화면이 계속 꺼지면 크롬 창으로 대신 열기 =====
+const fs = require('fs');
+const { spawn } = require('child_process');
+const flagFile = () => path.join(app.getPath('userData'), 'use-chrome.txt');
+function findChrome() {
+  const la = process.env.LOCALAPPDATA || '', pf = process.env.ProgramFiles || 'C:\\Program Files', pf86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  return [pf + '\\Google\\Chrome\\Application\\chrome.exe', pf86 + '\\Google\\Chrome\\Application\\chrome.exe', la + '\\Google\\Chrome\\Application\\chrome.exe']
+    .find(p => { try { return fs.existsSync(p); } catch { return false; } });
+}
+let usedChrome = false;
+function openWithChrome(reason) {
+  if (usedChrome) return; usedChrome = true;
+  try { fs.writeFileSync(flagFile(), String(reason || 'crash')); } catch {}
+  const ch = findChrome();
+  if (!ch) { dialog.showErrorBox(TITLE, '화면을 열 수 없고 크롬도 찾지 못했어요. 크롬에서 주방 주문지 공유를 열어 주세요.'); app.quit(); return; }
+  const fl = ['--autoplay-policy=no-user-gesture-required'];
+  spawn(ch, ['--app=' + URL, '--start-maximized', ...fl], { detached: true, stdio: 'ignore' }).unref();
+  if (BANNER) setTimeout(() => spawn(ch, ['--app=https://wahiru45-ui.github.io/John/banner.html', '--window-size=300,110', '--window-position=720,0', ...fl], { detached: true, stdio: 'ignore' }).unref(), 4000);
+  setTimeout(() => app.quit(), 6000);
+}
+let crashes = [];
+function noteCrash() {
+  crashes = crashes.filter(t => Date.now() - t < 90000); crashes.push(Date.now());
+  if (crashes.length >= 2) openWithChrome('crash');
+}
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -33,6 +63,7 @@ if (!app.requestSingleInstanceLock()) {
 const comNo = p => parseInt(String(p.portName || '').replace(/\D/g, ''), 10) || 999;
 
 function start() {
+  try { if (fs.existsSync(flagFile())) { app.setLoginItemSettings({ openAtLogin: true }); openWithChrome('flag'); return; } } catch {}
   try { app.setAppUserModelId('kr.matbap.kitchen' + POS); } catch {}
   // 윈도우를 켜면 자동으로 실행
   try { app.setLoginItemSettings({ openAtLogin: true }); } catch {}
@@ -99,7 +130,7 @@ function start() {
     win.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
       `<body style="font-family:'Malgun Gothic';background:#f6f1e8;text-align:center;padding-top:120px">
        <h2>인터넷 연결을 기다리는 중이에요</h2><p>10초마다 다시 연결해요.</p></body>`));
-    setTimeout(() => win && win.loadURL(URL), 10000);
+    setTimeout(() => win && !win.isDestroyed() && win.loadURL(URL), 10000);
   });
 
   // F5: 새로고침
@@ -108,8 +139,12 @@ function start() {
   });
 
   // 화면이 멈추거나 죽으면 다시 열기
-  win.webContents.on('render-process-gone', () => setTimeout(() => win && win.loadURL(URL), 3000));
-  win.on('unresponsive', () => setTimeout(() => win && win.webContents.reloadIgnoringCache(), 5000));
+  // 40초 안에 주문지 공유 화면이 안 열리면 크롬으로
+  let loadedOk = false;
+  win.webContents.on('did-finish-load', () => { if (win.webContents.getURL().startsWith(URL.split('?')[0])) loadedOk = true; });
+  setTimeout(() => { if (!loadedOk) openWithChrome('timeout'); }, 40000);
+  win.webContents.on('render-process-gone', () => { noteCrash(); if (!usedChrome) setTimeout(() => win && !win.isDestroyed() && win.loadURL(URL), 3000); });
+  win.on('unresponsive', () => setTimeout(() => win && !win.isDestroyed() && win.webContents.reloadIgnoringCache(), 5000));
 
   if (BANNER) setTimeout(makeBanner, 4000);
 

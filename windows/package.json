@@ -22,6 +22,7 @@
       "perMachine": false,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
+      "menuCategory": "맛있는밥집",
       "runAfterFinish": true
     }
   }
