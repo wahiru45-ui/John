@@ -50,6 +50,18 @@ const openOrders = () => { if (APP && APP.openOrders) APP.openOrders(); else win
 $("box").onclick = openOrders;
 $("hide").onclick = () => { if (APP && APP.bannerSmall) APP.bannerSmall(); };
 
+// 크롬 앱 창으로 열렸을 때: 작게 만들어 화면 오른쪽 위에 두기
+if (!APP) { try { window.resizeTo(300, 110); window.moveTo(screen.availWidth - 300, 0); } catch {} }
+// 크롬은 한 번 눌러 줘야 소리를 낼 수 있어서, 처음 누를 때 소리·알림을 켜요
+let unlocked = false;
+document.addEventListener("pointerdown", () => {
+  if (unlocked) return; unlocked = true;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
+  try { if (Notification.permission === "default") Notification.requestPermission(); } catch {}
+  if ($("t1").dataset.need) { $("t1").textContent = "맛있는밥집 배달·포장"; delete $("t1").dataset.need; }
+}, true);
+setTimeout(() => { try { if (!APP && (!ac || ac.state !== "running") && !unlocked) { $("t1").textContent = "소리 켜기: 배너를 한 번 눌러 주세요"; $("t1").dataset.need = "1"; } } catch {} }, 3000);
+
 let muted = false;
 try { muted = localStorage.getItem("bannerMute") === "1"; } catch {}
 const drawMute = () => { $("mute").textContent = muted ? "🔕" : "🔔"; };
