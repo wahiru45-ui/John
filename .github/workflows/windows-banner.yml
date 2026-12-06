@@ -3,7 +3,7 @@ name: 가벼운 윈도우 프로그램(exe) 만들기 (주문 알림·주방 주
 on:
   push:
     branches: [main]
-    paths: ['winbanner/**', 'winrelay/**', '.github/workflows/windows-banner.yml']
+    paths: ['winbanner/**', 'winrelay/**', 'wincommon/**', '.github/workflows/windows-banner.yml']
   workflow_dispatch:
 
 permissions:
@@ -18,14 +18,20 @@ jobs:
         working-directory: winbanner
     steps:
       - uses: actions/checkout@v4
+      - name: 버전 번호 넣기
+        working-directory: .
+        run: |
+          $v = "namespace Matbap { static class Ver { public const int BUILD = $env:GITHUB_RUN_NUMBER; } }"
+          Set-Content -Path wincommon/Ver.cs -Value $v -Encoding UTF8
+          Set-Content -Path matbap-exe-version.txt -Value "$env:GITHUB_RUN_NUMBER" -NoNewline -Encoding ASCII
       - name: 만들기 (.NET 4, 윈도우7 이상)
         run: |
           $csc = "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
           $out = & $csc /nologo /target:winexe /platform:x86 /optimize+ /codepage:65001 `
             /out:matbap-banner.exe /win32icon:app.ico `
             /resource:app.ico,app.ico /resource:logo52.png,logo52.png /resource:ding.wav,ding.wav `
-            /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll `
-            Program.cs 2>&1
+            /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.Core.dll `
+            Program.cs ..\wincommon\Updater.cs ..\wincommon\Ver.cs 2>&1
           $out | ForEach-Object { Write-Host $_ }
           $out | Where-Object { $_ -match "error" } | ForEach-Object { Write-Host "::error::$_" }
           if (-not (Test-Path matbap-banner.exe)) { exit 1 }
@@ -37,7 +43,7 @@ jobs:
           $out = & $csc /nologo /target:winexe /platform:x86 /optimize+ /codepage:65001 `
             /out:matbap-relay.exe /win32icon:app.ico /resource:app.ico,app.ico `
             /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll `
-            Program.cs Engine.cs Esc.cs Fire.cs 2>&1
+            Program.cs Engine.cs Esc.cs Fire.cs ..\wincommon\Updater.cs ..\wincommon\Ver.cs 2>&1
           $out | ForEach-Object { Write-Host $_ }
           $out | Where-Object { $_ -match "error" } | ForEach-Object { Write-Host "::error::$_" }
           if (-not (Test-Path matbap-relay.exe)) { exit 1 }
@@ -49,4 +55,5 @@ jobs:
           files: |
             winbanner/matbap-banner.exe
             winrelay/matbap-relay.exe
+            matbap-exe-version.txt
           make_latest: false

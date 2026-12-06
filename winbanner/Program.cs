@@ -45,6 +45,7 @@ namespace Matbap
                 {
                     Installer.Install(me);
                     Process.Start(InstalledExe);
+                    if (Array.IndexOf(args, "/silent") >= 0) return;   // 자동 업데이트는 조용히
                     MessageBox.Show("설치가 끝났어요!\n\n- 화면 오른쪽 위에 주문 배너가 떠요\n- 시작 메뉴 '맛있는밥집' 폴더와 바탕화면에 아이콘을 만들었어요\n- 컴퓨터를 켜면 자동으로 실행돼요\n\n처음 한 번 배너를 눌러 직원 이메일로 로그인해 주세요.",
                         APPNAME, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -419,6 +420,7 @@ namespace Matbap
             blinkT.Interval = 600; blinkT.Tick += delegate { Blink(); }; blinkT.Start();
             ringT.Interval = 10000; ringT.Tick += delegate { Ring(); };
             Shown += delegate { if (!fire.LoggedIn) ShowLogin(); Poll(); };
+            Updater.Start("matbap-banner.exe", () => newCnt == 0 && payCnt == 0);
         }
 
         protected override CreateParams CreateParams

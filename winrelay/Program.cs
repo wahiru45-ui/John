@@ -23,7 +23,7 @@ namespace Matbap
         public static string InstalledExe { get { return Path.Combine(Home, "MatbapRelay.exe"); } }
 
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)(3072 | 768 | 192); } catch { try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch { } }
             ServicePointManager.Expect100Continue = false;
@@ -37,6 +37,7 @@ namespace Matbap
                 {
                     Install(Application.ExecutablePath);
                     Process.Start(InstalledExe);
+                    if (Array.IndexOf(args, "/silent") >= 0) return;   // 자동 업데이트는 조용히
                     MessageBox.Show("설치가 끝났어요!\n\n- 바탕화면과 시작 메뉴 '맛있는밥집' 폴더에 '맛있는밥집 주방 주문지 공유' 아이콘을 만들었어요\n- 컴퓨터를 켜면 자동으로 시작해요\n\n크롬에 켜 둔 '주방 주문지 공유' 화면은 꼭 닫아 주세요. 둘이 같이 켜져 있으면 프린터를 서로 차지해요.",
                         APPNAME, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -184,6 +185,7 @@ namespace Matbap
             tray.MouseClick += delegate (object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowMe(); };
 
             Shown += delegate { FirstRun(); };
+            Updater.Start("matbap-relay.exe", () => E.Idle);
             System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 3000 }; t.Tick += delegate { DrawPorts(); }; t.Start();
             LoadGrids(); Draw();
         }

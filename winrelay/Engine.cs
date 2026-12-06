@@ -56,6 +56,14 @@ namespace Matbap
         Dictionary<string, long> tpSeen = new Dictionary<string, long>();
         Thread loop;
         public string Me { get { return Cfg.Pos > 0 ? "pos" + Cfg.Pos : null; } }
+        // 2분 넘게 주문지가 안 들어오고 찍을 것도 없으면 한가한 때 (자동 업데이트용)
+        public bool Idle
+        {
+            get
+            {
+                lock (L) return !Running || (owner == null && Environment.TickCount - Interlocked.Read(ref lastIn) > 120000 && outs.All(o => o.Q.Count == 0));
+            }
+        }
         static string CfgFile { get { return Path.Combine(Program.Home, "relay.json"); } }
         static string TpFile { get { return Path.Combine(Program.Home, "relay-table.json"); } }
 
