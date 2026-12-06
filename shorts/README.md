@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-12-06 | damyang/2026-12-06_담양담빛식육식당.mp4 (셀프 반찬바 → 솥뚜껑 생삼겹 → 물냉면 → 환경부담금 안내판 → 투표, 얼굴 흐림·직접 만든 음악) | https://youtube.com/shorts/r1kSW20U9iU · X https://x.com/delicioushouses/status/2129501908624891985 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgmfDM_EqSJ/ |
 | 2026-12-05 | dinner/2026-12-05_갓김치볶음저녁.mp4 (삼겹살 갓김치볶음 → 자동 볶음기 → 볶음밥 마무리 → 투표·라이브 예고, 술 사진은 인스타에만) | https://youtube.com/shorts/lH8DY2fdnPI · X https://x.com/delicioushouses/status/2129187508697342038 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgkQGirEu_I/ |
 | 2026-12-05 | suwan/2026-12-05_비오는토요일.mp4 (토요일 출근길 → 비 오는 상무지구 → 쌍촌동→수완지구 빗길 배달 → 투표·라이브 예고, 직접 만든 음악) | https://youtube.com/shorts/92v66_NVSE8 · X https://x.com/delicioushouses/status/2129148922442719551 · 인스타 https://www.instagram.com/thedelicoushouse/p/Dgj-kf6EpuP/ |
 | 2026-12-04 | traffic/2026-12-04_안개에서정체까지.mp4 (안개 아침 → 출근길 → 퇴근길 정체 → 텅 빈 상무지구 → 금요일 저녁 투표, 번호판 흐림·직접 만든 음악) | https://youtube.com/shorts/OIO9LDe5OK0 · X https://x.com/delicioushouses/status/2128775000559943744 · 인스타 https://www.instagram.com/thedelicoushouse/p/DghUg2kkpNn/ |
