@@ -87,8 +87,54 @@ namespace Matbap
             return null;
         }
 
+        // ---- 이미 열린 창이 있으면 새로 열지 않고 앞으로 가져오기 ----
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+        delegate bool EnumProc(IntPtr h, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+
+        static IntPtr FindWin(string[] keys)
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows(delegate(IntPtr h, IntPtr l)
+            {
+                if (!IsWindowVisible(h)) return true;
+                StringBuilder cls = new StringBuilder(256); GetClassName(h, cls, 256);
+                if (!cls.ToString().StartsWith("Chrome_WidgetWin")) return true;
+                StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
+                string title = t.ToString();
+                foreach (string k in keys) if (title.Contains(k)) { found = h; return false; }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        static string[] TitlesFor(string page)
+        {
+            if (page.StartsWith("orders")) return new string[] { "배달·포장 주문 접수", "새 주문", "입금 확인" };
+            if (page.StartsWith("relay")) return new string[] { "주방 주문지 공유" };
+            if (page.StartsWith("staff")) return new string[] { "맛있는밥집 가게 메뉴" };
+            return new string[0];
+        }
+
         public static void OpenPage(string page)
         {
+            try
+            {
+                IntPtr h = FindWin(TitlesFor(page));
+                if (h != IntPtr.Zero)
+                {
+                    if (IsIconic(h)) ShowWindow(h, 9);   // 내려가 있으면 다시 펼치기
+                    else ShowWindow(h, 5);
+                    SetForegroundWindow(h);
+                    return;
+                }
+            }
+            catch { }
             string url = SITE + page;
             try
             {
