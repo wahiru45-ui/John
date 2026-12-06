@@ -72,6 +72,10 @@ h2{font:400 22px "Do Hyeon",sans-serif;margin:18px 16px 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:0 16px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .card.new{border-color:var(--red);box-shadow:0 0 0 4px rgba(195,50,28,.12)}
+.mini{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;font-size:14px}
+.mini:hover{background:#fffaf2}.mini .code{font-weight:800}.mini .mi{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#555}
+.mini .mt{color:#888;font-size:12px;white-space:nowrap}.mini .chev{color:#aaa}.mini.cx{opacity:.6}.mini.cx b{text-decoration:line-through}
+#doneList{display:flex;flex-direction:column;gap:6px}.card.unfold{cursor:pointer}
 .card.pw{border-color:#d9a21b;background:#fffaf0}
 .card.pw.sent{border-color:#1f8a4c;box-shadow:0 0 0 4px rgba(31,138,76,.15)}
 .pwbox{background:#fdf0cf;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
@@ -2085,6 +2089,22 @@ function payWaitCard(o) {
     </div>
   </div>`;
 }
+// 완료·취소된 주문은 한 줄로 접어 두고, 누르면 펼쳐요
+const openDone = new Set();
+function miniCard(o) {
+  const t = o.createdAt?.toDate ? o.createdAt.toDate() : new Date();
+  const time = t.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
+  const it = o.items || [], first = it[0] ? esc(it[0].name) + (it.length > 1 ? ` 외 ${it.length - 1}개` : "") : "";
+  return `<div class="mini ${o.status === "canceled" ? "cx" : ""}" data-unfold="${o.id}" title="눌러서 펼치기">
+    <span class="code">${esc(o.code)}</span><span class="tag t-${o.type}">${TYPE[o.type] || ""}</span>
+    <span class="mi">${first}</span><b>${won(o.total)}</b><span class="mt">${ST[o.status] || ""} · ${time}</span><span class="chev">▾</span></div>`;
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("button, a, input, select, textarea")) return;
+  const u = e.target.closest("[data-unfold]"), f = e.target.closest("[data-fold]");
+  if (u) { openDone.add(u.dataset.unfold); render(); }
+  else if (f) { openDone.delete(f.dataset.fold); render(); }
+});
 function card(o) {
   if (isPayWait(o)) return payWaitCard(o);
   const t = o.createdAt?.toDate ? o.createdAt.toDate() : new Date();
@@ -2130,7 +2150,7 @@ function render() {
   $("doneTitle").textContent = `완료·취소 (${g.d.length})`;
   $("newList").innerHTML = g.n.map(card).join("") || `<p class="empty">새 주문이 없어요.</p>`;
   $("workList").innerHTML = g.w.map(card).join("") || `<p class="empty">진행 중인 주문이 없어요.</p>`;
-  $("doneList").innerHTML = g.d.map(card).join("") || `<p class="empty">아직 없어요.</p>`;
+  $("doneList").innerHTML = g.d.map(o => openDone.has(o.id) ? card(o).replace('<div class="card', '<div data-fold="' + o.id + '" title="눌러서 접기" class="card unfold') : miniCard(o)).join("") || `<p class="empty">아직 없어요.</p>`;
   const live = orders.filter(o => o.status !== "canceled" && o.type !== "table" && !isPayWait(o));
   const sumBy = f => live.filter(f).reduce((s, o) => s + (o.total || 0), 0);
   $("sum").innerHTML = `
