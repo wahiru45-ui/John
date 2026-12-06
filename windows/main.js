@@ -1,3 +1,5 @@
+// 예상 못 한 오류는 창을 띄우지 않고 넘어가요 (주문지 공유가 멈추지 않게)
+process.on('uncaughtException', e => { try { console.error(e); } catch {} });
 const { app, BrowserWindow, ipcMain, dialog, session, shell } = require('electron');
 const path = require('path');
 const pkg = require('./package.json');
@@ -53,7 +55,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (!win) return;
+    if (usedChrome) return;
+    if (!win || win.isDestroyed()) { app.relaunch(); app.exit(0); return; }
     if (win.isMinimized()) win.restore();
     win.show(); win.focus();
   });
@@ -110,6 +113,8 @@ function start() {
     }
   });
   win.maximize();
+  // 주문지 공유 창을 닫으면 배너·접수 창까지 프로그램 전체를 끔 (뒤에 남아서 오류 나지 않게)
+  win.on('closed', () => { win = null; if (!usedChrome) app.quit(); });
   win.on('page-title-updated', e => e.preventDefault());
 
   // 바깥 링크는 크롬으로
