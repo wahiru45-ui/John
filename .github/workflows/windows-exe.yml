@@ -32,6 +32,7 @@ jobs:
           for n in 1 2 3; do
             npx electron-builder --win --ia32 --publish never \
               -c.extraMetadata.matbapPos=$n \
+              -c.extraMetadata.matbapBanner=$([ $n = 1 ] && echo true || echo false) \
               -c.appId=kr.matbap.kitchen$n \
               -c.productName=MatbapPOS$n \
               -c.win.icon=build/icon$n.png \

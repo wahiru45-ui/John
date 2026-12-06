@@ -5,6 +5,9 @@ const pkg = require('./package.json');
 const POS = Number(pkg.matbapPos) || 0;
 const URL = 'https://wahiru45-ui.github.io/John/relay.html?app=' + POS;
 const TITLE = POS ? `맛있는밥집 주방 ${POS}번 포스` : '맛있는밥집 주방';
+const BANNER = pkg.matbapBanner === true || pkg.matbapBanner === 'true';
+const SITE = 'https://wahiru45-ui.github.io/John/';
+let banner = null, ordersWin = null, bannerBig = true;
 
 let win = null;
 let wanted = null;      // 자동으로 고를 COM 이름
@@ -12,6 +15,7 @@ let lastPicked = null;  // 마지막으로 고른 COM 이름
 
 // 오래된 포스기(윈도우7)는 그래픽 기능 때문에 화면이 하얗게 나올 수 있어서 끔
 app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-gpu');
 app.commandLine.appendSwitch('disable-gpu-compositing');
 
@@ -29,6 +33,7 @@ if (!app.requestSingleInstanceLock()) {
 const comNo = p => parseInt(String(p.portName || '').replace(/\D/g, ''), 10) || 999;
 
 function start() {
+  try { app.setAppUserModelId('kr.matbap.kitchen' + POS); } catch {}
   // 윈도우를 켜면 자동으로 실행
   try { app.setLoginItemSettings({ openAtLogin: true }); } catch {}
 
@@ -106,11 +111,57 @@ function start() {
   win.webContents.on('render-process-gone', () => setTimeout(() => win && win.loadURL(URL), 3000));
   win.on('unresponsive', () => setTimeout(() => win && win.webContents.reloadIgnoringCache(), 5000));
 
+  if (BANNER) setTimeout(makeBanner, 4000);
+
   // 불러오는 동안 안내 화면
   win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
     `<body style="font-family:'Malgun Gothic';background:#f6f1e8;text-align:center;padding-top:120px">
      <h2>${TITLE}</h2><p>주문지 공유 화면을 불러오는 중이에요…</p></body>`)).then(() => win.loadURL(URL)).catch(() => win.loadURL(URL));
 }
+
+// ===== 화면 구석 주문 배너 (항상 위) =====
+const webPrefs = () => ({
+  preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, nodeIntegration: false,
+  backgroundThrottling: false, additionalArguments: ['--matbap-pos=' + POS]
+});
+function makeBanner() {
+  if (banner && !banner.isDestroyed()) return;
+  const { screen } = require('electron');
+  const wa = screen.getPrimaryDisplay().workArea;
+  banner = new BrowserWindow({
+    width: 260, height: 70, x: wa.x + wa.width - 270, y: wa.y + 10,
+    frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, minimizable: false, maximizable: false,
+    title: '맛있는밥집 주문', backgroundColor: '#1f1a15', webPreferences: webPrefs()
+  });
+  banner.setAlwaysOnTop(true, 'screen-saver');
+  banner.loadURL(SITE + 'banner.html');
+  banner.webContents.on('did-fail-load', (e, code, d, u, isMain) => { if (isMain && code !== -3) setTimeout(() => banner && !banner.isDestroyed() && banner.loadURL(SITE + 'banner.html'), 10000); });
+  banner.webContents.on('render-process-gone', () => setTimeout(() => banner && !banner.isDestroyed() && banner.loadURL(SITE + 'banner.html'), 3000));
+  banner.on('closed', () => { banner = null; });
+}
+function openOrders() {
+  if (ordersWin && !ordersWin.isDestroyed()) { if (ordersWin.isMinimized()) ordersWin.restore(); ordersWin.show(); ordersWin.focus(); return; }
+  ordersWin = new BrowserWindow({ width: 1100, height: 800, title: '배달·포장 주문 접수', autoHideMenuBar: true, backgroundColor: '#f6f1e8', webPreferences: webPrefs() });
+  ordersWin.maximize();
+  ordersWin.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  ordersWin.webContents.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && input.key === 'F5') { ordersWin.webContents.reloadIgnoringCache(); e.preventDefault(); } });
+  ordersWin.loadURL(SITE + 'orders.html');
+  ordersWin.on('closed', () => { ordersWin = null; });
+}
+ipcMain.on('open-orders', () => openOrders());
+ipcMain.on('banner-small', () => {
+  if (!banner) return;
+  bannerBig = !bannerBig;
+  const [x, y] = banner.getPosition();
+  banner.setSize(bannerBig ? 260 : 120, bannerBig ? 70 : 40);
+  banner.setPosition(x, y);
+});
+ipcMain.on('banner-state', (e, n) => {
+  if (!banner) return;
+  if (n > 0 && !bannerBig) { bannerBig = true; banner.setSize(260, 70); }   // 새 주문이 오면 다시 크게
+  banner.showInactive();
+  banner.setAlwaysOnTop(true, 'screen-saver');
+});
 
 // 화면이 COM 이름으로 포트를 달라고 하면: 사용자 클릭 없이 바로 그 포트를 골라 줌
 ipcMain.handle('pick', async (e, com) => {

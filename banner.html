@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>맛있는밥집 주문 배너</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;user-select:none}
+body{-webkit-app-region:drag;background:#1f1a15;color:#fff;display:flex;align-items:stretch}
+#box{flex:1;display:flex;align-items:center;gap:10px;padding:0 12px;cursor:pointer;-webkit-app-region:no-drag}
+#ic{font-size:30px}
+#t1{font-size:13px;color:#d9cfc2}
+#t2{font-size:21px;font-weight:700;line-height:1.15}
+#side{display:flex;flex-direction:column;-webkit-app-region:no-drag}
+#side button{flex:1;width:34px;border:0;background:#3a322b;color:#fff;font-size:15px;cursor:pointer}
+#side button:hover{background:#574b40}
+body.hot{background:#c3321c;animation:blink 1s steps(2) infinite}
+body.pay{background:#b7791f}
+@keyframes blink{50%{background:#8f1f10}}
+#grip{width:10px;background:repeating-linear-gradient(#5a4f45 0 2px,transparent 2px 5px)}
+</style>
+</head>
+<body>
+<div id="grip" title="끌어서 옮기기"></div>
+<div id="box" title="누르면 배달·포장 접수 화면이 열려요">
+  <div id="ic">🍚</div>
+  <div><div id="t1">맛있는밥집 배달·포장</div><div id="t2">불러오는 중…</div></div>
+</div>
+<div id="side">
+  <button id="mute" title="소리 끄기/켜기">🔔</button>
+  <button id="hide" title="배너 작게">–</button>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app = initializeApp({
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const APP = window.matbapApp || null;
+const openOrders = () => { if (APP && APP.openOrders) APP.openOrders(); else window.open("orders.html", "_blank"); };
+$("box").onclick = openOrders;
+$("hide").onclick = () => { if (APP && APP.bannerSmall) APP.bannerSmall(); };
+
+let muted = false;
+try { muted = localStorage.getItem("bannerMute") === "1"; } catch {}
+const drawMute = () => { $("mute").textContent = muted ? "🔕" : "🔔"; };
+drawMute();
+$("mute").onclick = () => { muted = !muted; try { localStorage.setItem("bannerMute", muted ? "1" : "0"); } catch {} drawMute(); if (muted) stopSound(); };
+
+// 소리: 가게 알림 소리 파일이 있으면 그것, 없으면 딩동 + 목소리
+let mp3 = null, ac = null;
+fetch("sounds/order.mp3", { method: "HEAD", cache: "no-store" }).then(r => { if (r.ok) { mp3 = new Audio("sounds/order.mp3"); mp3.preload = "auto"; } }).catch(() => {});
+function ding() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    [[0, 988], [0.28, 784]].forEach(([t, f]) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.5, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.6); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.6); });
+  } catch {}
+}
+function say(text) {
+  if (mp3 && text.includes("주문")) { try { mp3.currentTime = 0; mp3.play().catch(() => {}); return; } catch {} }
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 0.95; speechSynthesis.speak(u); } catch {}
+}
+function stopSound() { try { speechSynthesis.cancel(); } catch {} try { mp3 && mp3.pause(); } catch {} }
+
+let newCnt = 0, payCnt = 0, lastNew = 0, ringT = null;
+function ring() {
+  if (!newCnt && !payCnt) { clearInterval(ringT); ringT = null; return; }
+  if (muted) return;
+  ding();
+  setTimeout(() => say(newCnt ? (newCnt > 1 ? `맛있는 밥집 주문, ${newCnt}건` : "맛있는 밥집 주문") : "입금 확인해 주세요"), 700);
+}
+function notify(n) {
+  try {
+    if (Notification.permission === "default") Notification.requestPermission();
+    if (Notification.permission === "granted") {
+      const no = new Notification("🍚 맛있는밥집 새 주문", { body: `배달·포장 주문 ${n}건이 접수를 기다려요`, requireInteraction: true });
+      no.onclick = openOrders;
+    }
+  } catch {}
+}
+function draw() {
+  document.body.classList.toggle("hot", newCnt > 0);
+  document.body.classList.toggle("pay", !newCnt && payCnt > 0);
+  $("ic").textContent = newCnt ? "🔔" : payCnt ? "💰" : "🍚";
+  $("t2").textContent = newCnt ? `새 주문 ${newCnt}건!` : payCnt ? `입금 확인 ${payCnt}건` : "새 주문 없음";
+  if (APP && APP.bannerState) APP.bannerState(newCnt + payCnt);
+  if ((newCnt || payCnt) && !ringT) { ring(); ringT = setInterval(ring, 10000); }
+  if (newCnt > lastNew) notify(newCnt);
+  lastNew = newCnt;
+}
+
+let unsub = null;
+onAuthStateChanged(auth, user => {
+  if (unsub) { unsub(); unsub = null; }
+  if (!user) { $("t2").textContent = "로그인 필요"; $("t1").textContent = "눌러서 접수 화면에서 로그인"; return; }
+  $("t1").textContent = "맛있는밥집 배달·포장";
+  unsub = onSnapshot(query(collection(db, "onlineOrders"), where("status", "==", "new")), snap => {
+    const ms = t => t?.toMillis ? t.toMillis() : Date.now();
+    const list = snap.docs.map(d => d.data()).filter(o => Date.now() - ms(o.createdAt) < 3 * 3600e3);   // 3시간 넘게 남은 옛 주문은 빼요
+    newCnt = list.filter(o => !o.payWait).length;
+    payCnt = list.filter(o => o.payWait && o.paySent).length;
+    draw();
+  }, e => { $("t2").textContent = "연결 오류"; console.error(e); });
+});
+</script>
+</body>
+</html>
