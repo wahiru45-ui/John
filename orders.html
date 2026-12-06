@@ -2205,8 +2205,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("button[data-to]"); if (!b) return;
   if (b.dataset.to === "canceled" && !confirmTap(b, "정말 취소?")) return;
   const od = orders.find(x => x.id === b.dataset.id);
-  const sms = b.dataset.to === "done" && od?.type === "delivery" && od.customer?.phone;
-  if (b.dataset.to === "done" && !confirmTap(b, sms ? "한 번 더 누르면 완료 + 문자" : "한 번 더 누르면 완료")) return;
+  if (b.dataset.to === "done" && !confirmTap(b, "한 번 더 누르면 배달 완료")) return;   // 손님 문자는 배달기사가 보내요
   b.disabled = true;
   const upd = { status: b.dataset.to };
   if (b.dataset.to === "out") upd.outAt = serverTimestamp();
@@ -2214,8 +2213,6 @@ document.addEventListener("click", async e => {
   const save = updateDoc(doc(db, "onlineOrders", b.dataset.id), upd);
   if (upd.stamped) save.then(() => giveStamp(od)).catch(() => {});
   if (b.dataset.to === "accepted" && P.auto && od && !od.autoPrinted) printOrder({ ...od, status: "accepted" });   // 들어올 때 이미 뽑았으면 또 안 뽑아요
-  // 가게에서 직접 배달했을 때도 손님에게 '배달 완료' 문자를 바로 열어줘요
-  if (sms) location.href = `sms:${od.customer.phone}?body=${encodeURIComponent(`[맛있는밥집] 주문번호 ${od.code} 배달 완료했어요. 맛있게 드세요! 감사합니다 :)`)}`;
   try { await save; }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "다시 눌러주세요"; }
 });
