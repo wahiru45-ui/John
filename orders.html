@@ -1750,8 +1750,10 @@ async function bankMatch() {
       const same = waits.filter(o => +o.total === p.amount);
       const n = nmz(p.name);
       const named = same.filter(o => { const d = nmz((o.payment || {}).depositor || (o.customer || {}).name); return n && d && (d.startsWith(n) || n.startsWith(d)); });
-      if (named.length === 1) hit = named[0];
-      else if (same.length) why = same.length > 1 ? "같은 금액 주문이 여러 건" : "입금자 이름이 달라요";
+      // 금액 우선: 같은 금액 대기 주문이 하나면 이름이 달라도 확인. 여러 건이면 이름으로 고르고, 그래도 모르면 직접 확인
+      if (same.length === 1) hit = same[0];
+      else if (named.length === 1) hit = named[0];
+      else if (same.length) why = "같은 금액 주문이 여러 건";
       else why = "맞는 금액의 주문이 없어요";
     }
     const old = Date.now() - bankSeen.get(b.id) > 10 * 60000;
