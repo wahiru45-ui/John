@@ -71,7 +71,8 @@ tr.today td{font-weight:700;background:#fff8ee}
     <div class="me"><span id="meTxt"></span><button id="meBtn"></button></div>
 
     <div class="note">
-      · <b>QR·직접</b> = QR을 찍었거나 주소를 직접 열었어요 (전단지 QR은 여기로 잡혀요).<br>
+      · <b>QR · 전단지/카운터/스티커</b> = 새로 뽑은 QR(qr-order.html)로 들어왔어요.<br>
+      · <b>직접</b> = 주소를 직접 열었거나, 12월 7일 전에 뽑은 예전 QR이에요. 예전 QR은 구분이 안 되니 새 QR로 바꿔 주세요.<br>
       · 같은 사람이 한 번 들어와 있는 동안은 1명으로 세요. 창을 닫고 다시 들어오면 새로 세요.<br>
       · 가게 폰·태블릿으로 테스트할 땐 아래 "이 기기 기록 빼기"를 먼저 눌러 두세요.
     </div>
@@ -98,6 +99,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const kday = (back = 0) => new Date(Date.now() + 9 * 3600e3 - back * 86400e3).toISOString().slice(0, 10);
 const STEPS = ["visit", "cart", "checkout", "order"];
 const NAMES = { visit: "들어옴", cart: "메뉴 담음", checkout: "주문 화면", order: "주문 완료" };
+const SRC = { flyer: "QR · 배달 전단지", counter: "QR · 카운터·매장", sticker: "QR · 도시락 스티커", qr: "QR · 기타", app: "설치 앱", "직접": "직접 (주소 입력·즐겨찾기·예전 QR)", "QR·직접": "직접 (주소 입력·즐겨찾기·예전 QR)" };
 const DEV = { android: "안드로이드", iphone: "아이폰", pc: "컴퓨터" };
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -160,7 +162,7 @@ function draw() {
     return arr.length ? arr.map(([k, x]) => `<tr><td>${esc(label(k))}</td><td>${cell(x.visit)}</td><td>${cell(x.order)}</td></tr>`).join("")
       : `<tr><td colspan="3" class="zero" style="text-align:center">아직 기록이 없어요</td></tr>`;
   };
-  $("srcs").innerHTML = group("src", k => k === "flyer" ? "전단지" : k);
+  $("srcs").innerHTML = group("src", k => SRC[k] || k);
   $("devs").innerHTML = group("dev", k => DEV[k] || k);
 }
 </script>
