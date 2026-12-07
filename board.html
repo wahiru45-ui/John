@@ -267,7 +267,7 @@ body.o #history{flex:1;max-height:none}
     <button class="tab" role="tab" id="t-cust" aria-selected="true">손님 화면</button>
     <button class="tab" role="tab" id="t-kitchen" aria-selected="false">주방 화면<span class="badge zero" id="badge"></span></button>
   </div>
-  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 845</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
+  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 846</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
 </header>
 
 <main id="cust">
@@ -290,7 +290,7 @@ body.o #history{flex:1;max-height:none}
 </div></div>
 
 <div id="rp" class="rp hide"><div class="rpb">
-  <h2>예약 시간 · 시를 누르고 분을 누르세요</h2><div id="rph" class="rpg"></div><div id="rpm" class="rpg m"></div>
+  <h2>예약 시간 · 시와 분을 누르세요 (순서 상관없어요)</h2><div id="rph" class="rpg"></div><div id="rpm" class="rpg m"></div>
   <div class="rpf"><button id="rpn" type="button">예약 안 함</button><button id="rpc" type="button">닫기</button></div>
 </div></div>
 
@@ -486,23 +486,23 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)wake
 function openGrid(){cart={};rtv="";renderMenu()}
 function syncBody(){document.body.classList.toggle("n",!$("cust").classList.contains("hide"))}
 
-var ph="",pm="00";
+var ph="",pm="";
 function drawResv(){
   var h="",i;for(i=10;i<=21;i++){var v=(i<10?"0":"")+i;h+='<button type="button" data-h="'+v+'" class="'+(ph===v?"on":"")+'">'+i+'시</button>'}
   $("rph").innerHTML=h;
   var m="";["00","10","20","30","40","50"].forEach(function(v){m+='<button type="button" data-m="'+v+'" class="'+(pm===v?"on":"")+'">'+v+'분</button>'});
   $("rpm").innerHTML=m;
 }
-function openResv(){ph=rtv?rtv.slice(0,2):"";pm=rtv?rtv.slice(3):"00";drawResv();$("rp").classList.remove("hide")}
+function openResv(){ph=rtv?rtv.slice(0,2):"";pm=rtv?rtv.slice(3):"";drawResv();$("rp").classList.remove("hide")}
 $("cf").addEventListener("click",function(e){if(e.target===$("cf")||e.target.closest("#cfo")){$("cf").classList.add("hide");clearTimeout(window.__cft);openGrid()}});
 $("rp").addEventListener("click",function(e){
   var t=e.target.closest("button");
   if(!t){if(e.target===$("rp"))$("rp").classList.add("hide");return}
-  if(t.dataset.h){ph=t.dataset.h;drawResv();return}
+  if(t.dataset.h){ph=t.dataset.h;if(pm){rtv=ph+":"+pm;$("rp").classList.add("hide");renderMenu()}else drawResv();return}
   if(t.dataset.m){pm=t.dataset.m;if(ph){rtv=ph+":"+pm;$("rp").classList.add("hide");renderMenu()}else drawResv();return}
   if(t.id==="rpn"){rtv="";$("rp").classList.add("hide");renderMenu();return}
   if(t.id==="rpc"){$("rp").classList.add("hide");return}
-  if(t.id==="rpo"){if(!ph)return;rtv=ph+":"+pm;$("rp").classList.add("hide");renderMenu()}
+  if(t.id==="rpo"){if(!ph||!pm)return;rtv=ph+":"+pm;$("rp").classList.add("hide");renderMenu()}
 });
 function doOrder(){
   var items=MENU.filter(function(m){return cart[m.id]}).map(function(m){return{name:m.name,qty:cart[m.id],price:m.price}});
