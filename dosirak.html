@@ -97,6 +97,30 @@
   .done h2 { font-size: 22px; margin-bottom: 10px; }
   .done button { margin-top: 24px; padding: 14px 24px; border-radius: 12px; border: none; background: #d9532b; color: #fff; font-size: 16px; }
   .hint { font-size: 13px; color: #999; margin-top: 8px; }
+  .paycard { border: 1.5px solid #3182f6; padding: 0; overflow: hidden; }
+  .paycard .pchead { display: flex; justify-content: space-between; align-items: center; padding: 16px; cursor: pointer; }
+  .paycard .pchead h2 { margin: 0; }
+  .paycard .pcarr { font-size: 15px; color: #777; }
+  .paycard .pcbody { padding: 0 16px 16px; border-top: 1px solid #eee; }
+  .paycard .prow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 15px; color: #666; }
+  .paycard .prow.amt { border-top: 1px solid #eee; margin-top: 4px; color: #2b2b2b; }
+  .paycard .prow.amt input { width: 130px; text-align: right; padding: 8px 10px; font-size: 17px; font-weight: 700; margin-right: 4px; }
+  .paycard .pmeth { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .paycard .pmeth button { padding: 12px 6px; border-radius: 12px; border: 1px solid #ccc; background: #fff; font-size: 15px; line-height: 1.35; }
+  .paycard .pmeth button.on.t { border: 2px solid #3182f6; background: #eef5ff; color: #1b64da; font-weight: 700; }
+  .paycard .pmeth button.on.b { border: 2px solid #2a7a2a; background: #eaf6ee; color: #2a6a3a; font-weight: 700; }
+  .paycard .pbtn { width: 100%; margin-top: 10px; padding: 14px; border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 700; }
+  .paycard .pbtn.blue { background: #3182f6; } .paycard .pbtn.green { background: #2a7a2a; }
+  .paycard .pbtn:disabled { opacity: .5; }
+  .paycard .bankbox { background: #fff8e6; border: 1px solid #f1d58a; border-radius: 12px; padding: 12px; text-align: center; color: #6a4a00; margin-top: 8px; font-size: 14px; }
+  .paycard .bankbox b { display: block; font-size: 21px; margin: 4px 0 6px; letter-spacing: .5px; }
+  .paycard .bankbox button { padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 13px; }
+  .paycard .rctype { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .paycard .rctype button { padding: 9px 4px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 13px; }
+  .paycard .rctype button.on { border: 2px solid #d9532b; color: #a0402a; font-weight: 700; }
+  .paycard .rcnone { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #777; margin: 8px 0 0; }
+  .paycard .rcnone input { width: auto; }
+  .paycard .waitln { font-size: 13px; color: #2a6a3a; background: #eaf6ee; border-radius: 8px; padding: 6px 10px; margin-top: 6px; }
   .welcome { background: #eaf6ee; color: #2a6a3a; font-size: 14px; padding: 10px 12px; border-radius: 10px; margin: 12px 12px 0; }
   .mystat { background:#fff8e6; border:1px solid #f1d58a; border-radius:12px; padding:12px 14px; margin-bottom:12px; }
   .mystat .st-t { font-weight:700; margin-bottom:6px; }
@@ -168,7 +192,34 @@
     </div>
     <label>요청사항 (선택)</label>
     <textarea id="memo" placeholder="예) 문 앞에 놓아주세요"></textarea>
-    <p class="hint">처음 한 번만 입력하면 이 휴대폰에 자동 등록돼서 다음부터는 날짜만 고르면 돼요.<br>결제는 신청 확인 후 가게에서 연락드려 안내해 드려요.</p>
+    <p class="hint">처음 한 번만 입력하면 이 휴대폰에 자동 등록돼서 다음부터는 날짜만 고르면 돼요.<br>결제는 아래 '도시락값 결제'에서 편하실 때 하시면 돼요.</p>
+  </section>
+
+  <section class="paycard" id="payCard" style="display:none">
+    <div class="pchead" id="payHead"><h2>💳 도시락값 결제</h2><span class="pcarr" id="payArr">▼</span></div>
+    <div class="pcbody" id="payBody" style="display:none">
+      <div class="prow"><span id="pUseL">이번 달 이용 금액</span><span id="pUse">0원</span></div>
+      <div class="prow"><span>결제한 금액</span><span id="pPaid">0원</span></div>
+      <div id="pWaitBox"></div>
+      <div class="prow amt"><b>결제할 금액</b><span><input id="pAmt" inputmode="numeric" autocomplete="off">원</span></div>
+      <div class="pmeth">
+        <button type="button" id="pmToss">💳 앱에서<br>바로 결제</button>
+        <button type="button" id="pmBank">🏦 계좌이체</button>
+      </div>
+      <div id="pToss" style="display:none">
+        <div id="dpMethods"></div><div id="dpAgree"></div>
+        <p class="hint" id="pTossNote" style="display:none"></p>
+        <button type="button" class="pbtn blue" id="tossGo">결제하기</button>
+      </div>
+      <div id="pBank" style="display:none">
+        <div class="bankbox"><div>농협 · 예금주 민형준(더 맛있는 밥집)</div><b>352-2231-4028-53</b><button type="button" id="copyAcc">계좌번호 복사</button></div>
+        <label>현금영수증</label>
+        <div class="rctype"><button type="button" data-rc="개인" class="on">개인 (휴대폰번호)</button><button type="button" data-rc="사업자">사업자 (사업자번호)</button></div>
+        <input id="rcNo" inputmode="numeric" placeholder="010-0000-0000" autocomplete="off">
+        <label class="rcnone"><input type="checkbox" id="rcNone"> 현금영수증 필요 없어요</label>
+        <button type="button" class="pbtn green" id="bankGo">입금했어요</button>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -210,7 +261,7 @@ const firebaseConfig = {
 };
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db = getFirestore(initializeApp(firebaseConfig));
 
 // ===== 설정 =====
@@ -305,6 +356,7 @@ function pickDate(d, m) {
 
 const STAT_FROM = "2026-12-01";   // '드신 도시락' 합계 시작일
 function renderMine() {
+  renderPay();
   const rows = [];
   Object.entries(live).forEach(([id, d]) => {
     if (d.status === "종료") return;
@@ -693,6 +745,178 @@ document.getElementById("submit").addEventListener("click", async () => {
     render();
   }
 });
+
+// ===================== 도시락값 결제 (부분 결제 · 월말 결제) =====================
+// 토스 키·승인 서버는 배달 주문 앱(order.html)과 같은 걸 써요
+var TOSS_CK = "live_gck_c19BLMAHFIDr4nySKtZNYuiAE6ssQqKvOf";
+var TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";
+var TOSS_OPEN = false;   // 카드사 심사가 끝나 앱 결제가 열리면 true 로 바꿔요
+var TOSS_NOTE = TOSS_OPEN ? "" : "앱 결제(카드·휴대폰)는 12월 중순부터 돼요. 그 전에는 계좌이체를 이용해 주세요.";
+var PQ = new URLSearchParams(location.search);
+var payYm = /^\d{4}-\d{2}$/.test(PQ.get("ym") || "") ? PQ.get("ym") : ymd(new Date()).slice(0, 7);
+var payRecs = {};            // 결제 기록 번호 → 내용
+var payOpen = PQ.has("pay") || PQ.has("ym") || PQ.has("dtoss");
+var payWay = TOSS_OPEN ? "toss" : "bank", rcType = "개인", amtTouched = false;
+var tossW = null, tossReady = null;
+me.pays = me.pays || [];
+const $p = id => document.getElementById(id);
+const digits = x => String(x || "").replace(/[^0-9]/g, "");
+const myKey = () => digits(me.phone) + "|" + String(me.name || "").trim();
+const saveMe = () => { try { localStorage.setItem(LS, JSON.stringify(me)); } catch {} };
+
+function payUse() {
+  let n = 0;
+  Object.values(live).forEach(d => { if (d.status !== "진행중") return; (d.orders || []).forEach(o => { if (String(o.date).startsWith(payYm)) n += o.amount || 0; }); });
+  return n;
+}
+function paySums() {
+  let done = 0, wait = 0; const waits = [];
+  Object.values(payRecs).forEach(r => { if (r.ym !== payYm) return; if (r.status === "done") done += r.amount; else if (r.status === "wait") { wait += r.amount; waits.push(r); } });
+  return { done, wait, waits };
+}
+function renderPay() {
+  const card = $p("payCard"); if (!card) return;
+  const use = payUse(), sm = paySums();
+  card.style.display = (me.phone && (use > 0 || sm.done || sm.wait)) ? "block" : "none";
+  $p("payBody").style.display = payOpen ? "block" : "none";
+  $p("payArr").textContent = payOpen ? "▲" : "▼";
+  const mNum = Number(payYm.slice(5));
+  $p("pUseL").textContent = payYm === ymd(new Date()).slice(0, 7) ? "이번 달 이용 금액" : `${mNum}월 이용 금액`;
+  $p("pUse").textContent = won(use);
+  $p("pPaid").textContent = won(sm.done);
+  $p("pWaitBox").innerHTML = sm.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금 확인 중이에요</div>`).join("");
+  const rest = Math.max(0, use - sm.done - sm.wait);
+  if (!amtTouched && document.activeElement !== $p("pAmt")) $p("pAmt").value = rest ? rest.toLocaleString("ko-KR") : "";
+  $p("pmToss").className = payWay === "toss" ? "on t" : "";
+  $p("pmBank").className = payWay === "bank" ? "on b" : "";
+  $p("pToss").style.display = payWay === "toss" ? "block" : "none";
+  $p("pBank").style.display = payWay === "bank" ? "block" : "none";
+  $p("pTossNote").style.display = TOSS_NOTE ? "block" : "none"; $p("pTossNote").textContent = TOSS_NOTE;
+  document.querySelectorAll(".paycard [data-rc]").forEach(b => b.classList.toggle("on", b.dataset.rc === rcType));
+  $p("rcNo").placeholder = rcType === "개인" ? "010-0000-0000" : "000-00-00000";
+  $p("rcNo").disabled = $p("rcNone").checked;
+  const a = payAmt();
+  $p("tossGo").textContent = a ? `${won(a)} 결제하기` : "결제하기";
+  $p("bankGo").textContent = a ? `${won(a)} 입금했어요` : "입금했어요";
+}
+const payAmt = () => Math.round(Number(digits($p("pAmt").value)) || 0);
+
+function watchPayRec(id) {
+  onSnapshot(doc(db, "dosirakPays", id), snap => {
+    if (snap.exists()) payRecs[id] = snap.data(); else { delete payRecs[id]; me.pays = me.pays.filter(x => x !== id); saveMe(); }
+    renderPay();
+  }, () => {});
+}
+me.pays.forEach(watchPayRec);
+
+$p("payHead").addEventListener("click", () => { payOpen = !payOpen; renderPay(); if (payOpen && payWay === "toss") tossInit(); });
+$p("pmToss").addEventListener("click", () => { payWay = "toss"; renderPay(); tossInit(); });
+$p("pmBank").addEventListener("click", () => { payWay = "bank"; renderPay(); });
+$p("pAmt").addEventListener("input", () => {
+  amtTouched = true;
+  const n = payAmt(); $p("pAmt").value = n ? n.toLocaleString("ko-KR") : "";
+  if (tossW) tossW.setAmount({ currency: "KRW", value: Math.max(100, n) }).catch(() => {});
+  renderPay();
+});
+document.querySelectorAll(".paycard [data-rc]").forEach(b => b.addEventListener("click", () => { rcType = b.dataset.rc; renderPay(); }));
+$p("rcNone").addEventListener("change", renderPay);
+$p("copyAcc").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText("352-2231-4028-53"); $p("copyAcc").textContent = "복사했어요 ✓"; }
+  catch { prompt("계좌번호를 길게 눌러 복사해 주세요", "352-2231-4028-53"); }
+  setTimeout(() => { $p("copyAcc").textContent = "계좌번호 복사"; }, 2000);
+});
+
+// ----- 계좌이체: 입금했어요 -----
+$p("bankGo").addEventListener("click", async () => {
+  const amount = payAmt();
+  if (!amount) { alert("결제할 금액을 넣어 주세요."); return; }
+  const none = $p("rcNone").checked, no = digits($p("rcNo").value);
+  if (!none && no.length < 10) { alert(rcType === "개인" ? "현금영수증 받을 휴대폰번호를 넣어 주세요.\n(필요 없으면 '현금영수증 필요 없어요'를 눌러 주세요)" : "사업자번호 10자리를 넣어 주세요."); return; }
+  if (!confirm(`${won(amount)} 입금하셨나요?\n가게에서 입금을 확인하면 결제한 금액에 들어가요.`)) return;
+  const btn = $p("bankGo"); btn.disabled = true;
+  try {
+    const ref = await addDoc(collection(db, "dosirakPays"), {
+      key: myKey(), name: me.name || "", phone: me.phone || "", ym: payYm, amount, method: "bank", status: "wait",
+      cashReceipt: none ? { type: "없음" } : { type: rcType, no }, at: serverTimestamp(), ...pushField()
+    });
+    me.pays.push(ref.id); saveMe(); watchPayRec(ref.id);
+    amtTouched = false;
+    alert("고마워요! 입금을 확인하면 바로 반영할게요 😊");
+  } catch (e) { console.error(e); alert("저장하지 못했어요. 잠시 후 다시 눌러 주세요."); }
+  btn.disabled = false; renderPay();
+});
+
+// ----- 앱에서 바로 결제 (토스) -----
+function loadTossSdk() {
+  if (window.TossPayments) return Promise.resolve();
+  return new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://js.tosspayments.com/v2/standard"; sc.onload = ok; sc.onerror = () => no(new Error("토스 결제 모듈을 불러오지 못했어요")); document.head.appendChild(sc); });
+}
+function tossInit() {
+  if (tossReady) return tossReady;
+  tossReady = (async () => {
+    await loadTossSdk();
+    tossW = TossPayments(TOSS_CK).widgets({ customerKey: TossPayments.ANONYMOUS });
+    await tossW.setAmount({ currency: "KRW", value: Math.max(100, payAmt()) });
+    await Promise.all([tossW.renderPaymentMethods({ selector: "#dpMethods", variantKey: "DEFAULT" }), tossW.renderAgreement({ selector: "#dpAgree", variantKey: "AGREEMENT" })]);
+  })();
+  tossReady.catch(e => { console.error(e); tossReady = null; tossW = null; $p("dpMethods").textContent = "결제창을 불러오지 못했어요. 계좌이체를 이용해 주세요."; });
+  return tossReady;
+}
+$p("tossGo").addEventListener("click", async () => {
+  const amount = payAmt();
+  if (amount < 100) { alert("결제할 금액을 넣어 주세요."); return; }
+  const btn = $p("tossGo"); btn.disabled = true; btn.textContent = "결제창 여는 중…";
+  try {
+    await tossInit();
+    await tossW.setAmount({ currency: "KRW", value: amount });
+    const orderId = "DSR" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
+    localStorage.setItem("dsrTossPend", JSON.stringify({ orderId, amount, ym: payYm, at: Date.now() }));
+    const back = location.origin + location.pathname;
+    await tossW.requestPayment({
+      orderId, orderName: `정기도시락 ${Number(payYm.slice(5))}월`,
+      successUrl: back + "?dtoss=ok", failUrl: back + "?dtoss=fail",
+      ...(me.name ? { customerName: me.name } : {}),
+      ...(digits(me.phone).length >= 10 ? { customerMobilePhone: digits(me.phone) } : {})
+    });
+  } catch (e) {
+    console.error(e);
+    if (!(e && e.code === "USER_CANCEL")) alert("결제를 시작하지 못했어요: " + (e && e.message || e));
+  }
+  btn.disabled = false; renderPay();
+});
+function payWait(t) { let w = $p("payWait"); if (!w) { w = document.createElement("div"); w.id = "payWait"; w.style.cssText = "position:fixed;inset:0;z-index:99;background:rgba(255,255,255,.93);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;text-align:center;padding:20px"; document.body.appendChild(w); } w.textContent = t; }
+function payWaitOff() { const w = $p("payWait"); if (w) w.remove(); }
+async function tossBack() {
+  const t = PQ.get("dtoss"); if (!t) return;
+  let p = null; try { p = JSON.parse(localStorage.getItem("dsrTossPend") || "null"); } catch {}
+  if (p && p.ym) payYm = p.ym;
+  history.replaceState(history.state, "", location.pathname + (p && p.ym ? "?ym=" + p.ym : ""));
+  if (t !== "ok") { if (PQ.get("code") !== "PAY_PROCESS_CANCELED") alert("결제가 완료되지 않았어요" + (PQ.get("message") ? ": " + PQ.get("message") : ".")); return; }
+  const paymentKey = PQ.get("paymentKey"), orderId = PQ.get("orderId"), amount = +PQ.get("amount");
+  if (!p || p.orderId !== orderId || +p.amount !== amount) { alert("결제 정보가 맞지 않아요. 가게로 전화해 주세요 (062-385-3450)."); return; }
+  if (me.pays.includes(orderId)) return;   // 이미 처리함 (새로고침)
+  payWait("결제를 확인하고 있어요…");
+  let conf;
+  try {
+    const r = await fetch(TOSS_CONFIRM, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentKey, orderId, amount }) });
+    conf = await r.json();
+    if (!r.ok || conf.status !== "DONE") throw new Error(conf.message || "결제 승인이 안 됐어요");
+  } catch (e) { payWaitOff(); console.error(e); alert(`결제가 완료되지 않았어요 (${e.message}).\n돈은 빠져나가지 않아요. 다시 시도해 주세요.`); return; }
+  try {
+    await setDoc(doc(db, "dosirakPays", orderId), {
+      key: myKey(), name: me.name || "", phone: me.phone || "", ym: p.ym, amount, method: "toss", status: "done",
+      paymentKey, tossMethod: conf.easyPay || conf.method || "", approvedAt: conf.approvedAt || "", receipt: conf.receipt || "",
+      at: serverTimestamp(), ...pushField()
+    });
+    me.pays.push(orderId); saveMe(); watchPayRec(orderId);
+    localStorage.removeItem("dsrTossPend");
+    payWaitOff(); alert(`${won(amount)} 결제됐어요. 감사합니다 😊`);
+  } catch (e) { payWaitOff(); console.error(e); alert("결제는 됐는데 기록이 저장되지 않았어요. 가게로 전화해 주세요 (062-385-3450)."); }
+  renderPay();
+}
+tossBack();
+if (payOpen) setTimeout(() => { $p("payCard").scrollIntoView({ behavior: "smooth", block: "start" }); if (payWay === "toss") tossInit(); }, 800);
+renderPay();
 
 render();
 // 점검 모드: 주소 끝에 ?debug=1

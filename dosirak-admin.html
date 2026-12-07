@@ -132,6 +132,14 @@
   .bill .bp { font-size: 12px; color: #888; }
   .bill .ba { font-size: 12px; color: #666; line-height: 1.4; margin-top: 2px; word-break: keep-all; }
   .bill .paid td { color: #999; }
+  .bill .pd1 { font-size: 12px; color: #1b64da; margin-top: 3px; }
+  .pwait { background: #eaf6ee; border: 1px solid #9bc29b; border-radius: 10px; padding: 10px 12px; margin: 4px 0 12px; }
+  .pwait .pwt { font-weight: 700; color: #2a6a3a; margin-bottom: 6px; }
+  .pwait .pwr { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px dashed #b8d8b8; font-size: 14px; }
+  .pwait .pwr:first-of-type { border-top: none; }
+  .pwait .pwr small { display: block; color: #666; font-size: 12px; }
+  .pwait button { padding: 6px 10px; border-radius: 8px; border: 1px solid #2a7a2a; background: #2a7a2a; color: #fff; font-size: 13px; margin-left: 3px; }
+  .pwait button.x { background: #fff; color: #c33; border-color: #e0a0a0; }
   .bill button { padding: 6px 8px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 12px; margin: 2px 0; white-space: nowrap; }
   .bill button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
   .paysum { display: flex; justify-content: space-between; font-weight: 700; padding: 10px 4px; font-size: 15px; }
@@ -403,6 +411,7 @@ onAuthStateChanged(auth, user => {
   if (user && !unsub) {
     watchAuto();
     watchHidden();
+    watchPayRecs();
     watchRelay();
     watchMenus();
     unsub = onSnapshot(query(collection(db, "subscriptions"), orderBy("createdAt", "desc")), snap => {
@@ -891,7 +900,21 @@ function watchPay(ym) {
   if (payWatch[ym]) return;
   payWatch[ym] = onSnapshot(doc(db, "settings", "pay-" + ym), snap => { pays[ym] = snap.exists() ? snap.data() : {}; if (view === "week" && pmode === "month") render(); }, () => {});
 }
-const PAY_MSG = "{이름}님, 맛있는밥집 정기 도시락 {월}월 이용 금액 안내드려요.\n{일수}일 · {개수}개\n합계 {금액}\n{월}월 말일까지 아래 계좌로 입금 부탁드립니다.\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!";
+const PAY_MSG = "{이름}님, 맛있는밥집 정기 도시락 {월}월 이용 금액 안내드려요.\n{일수}일 · {개수}개\n합계 {금액}{결제}\n\n아래 링크에서 카드 결제나 계좌이체를 하실 수 있어요.\n{링크}\n\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!";
+
+// ===== 손님이 앱에서 낸 도시락값 (dosirakPays) =====
+let payList = [], payRecWatch = null;
+function watchPayRecs() {
+  if (payRecWatch) return;
+  payRecWatch = onSnapshot(collection(db, "dosirakPays"), snap => {
+    payList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (view === "week") render();
+  }, () => {});
+}
+const PAY_LINK = ym => `https://wahiru45-ui.github.io/John/dosirak.html?ym=${ym}`;
+const recDone = (ym, k) => payList.filter(r => r.ym === ym && r.key === k && r.status === "done").reduce((a, r) => a + (r.amount || 0), 0);
+const rcText = r => !r.cashReceipt || r.cashReceipt.type === "없음" ? "현금영수증 필요 없음" : `현금영수증 ${r.cashReceipt.type} ${r.cashReceipt.no || ""}`;
+const tossName = r => ({ "카드": "카드", CARD: "카드", "휴대폰": "휴대폰", MOBILE_PHONE: "휴대폰" }[r.tossMethod] || r.tossMethod || "앱 결제");
 
 function monthSummary() {
   const M = monthDates(), ym = monFirst.slice(0, 7), mNum = Number(ym.slice(5));
@@ -917,21 +940,31 @@ function monthSummary() {
     const p = per[k] = per[k] || { k, name: s.name, phone: s.phone, addr: s.addr, days: new Set(), boxes: 0, money: 0 };
     p.days.add(o.date); o.items.forEach(i => p.boxes += i.qty); p.money += o.amount;
   }));
-  const list = Object.values(per).sort((a, b) => (paid[a.k] ? 1 : 0) - (paid[b.k] ? 1 : 0) || b.money - a.money);
-  const paidMoney = list.filter(p => paid[p.k]).reduce((a, p) => a + p.money, 0);
+  const list = Object.values(per).sort((a, b) => (paid[a.k] || recDone(ym, a.k) >= a.money ? 1 : 0) - (paid[b.k] || recDone(ym, b.k) >= b.money ? 1 : 0) || b.money - a.money);
+  const isPaid = p => paid[p.k] || (p.money > 0 && recDone(ym, p.k) >= p.money);
+  const paidMoney = list.reduce((a, p) => a + (paid[p.k] ? p.money : Math.min(p.money, recDone(ym, p.k))), 0);
+  const waits = payList.filter(r => r.status === "wait").sort((a, b) => (a.at?.seconds || 0) - (b.at?.seconds || 0));
+  const waitBox = waits.length ? `<div class="pwait"><div class="pwt">🏦 입금 확인 기다리는 중 · ${waits.length}건</div>${waits.map(r => `
+      <div class="pwr"><div><b>${esc(r.name || "-")}</b> ${won(r.amount)} <small>${Number(String(r.ym).slice(5))}월분 · ${esc(rcText(r))}</small></div>
+      <div style="white-space:nowrap"><button data-pok="${esc(r.id)}">입금 확인</button><button class="x" data-pdel="${esc(r.id)}">삭제</button></div></div>`).join("")}</div>` : "";
+  const doneLine = p => {
+    const rs = payList.filter(r => r.ym === ym && r.key === p.k && r.status === "done");
+    return rs.length ? `<div class="pd1">💳 결제 ${won(rs.reduce((a, r) => a + r.amount, 0))} (${rs.map(r => r.method === "bank" ? "이체" : tossName(r)).join("·")})</div>` : "";
+  };
   billCache = { ym, mNum, per };
   const none = `<tr><td colspan="3">없음</td></tr>`;
-  const custRows = list.map(p => `<tr class="${paid[p.k] ? "paid" : ""}">
+  const custRows = list.map(p => `<tr class="${isPaid(p) ? "paid" : ""}">
       <td><div class="bn">${esc(p.name || "-")}</div><div class="bp">${esc(p.phone || "")}</div>${p.addr ? `<div class="ba">${esc(p.addr)}</div>` : ""}</td>
-      <td>${p.days.size}일 · ${p.boxes}개<br><b>${won(p.money)}</b></td>
+      <td>${p.days.size}일 · ${p.boxes}개<br><b>${won(p.money)}</b>${doneLine(p)}</td>
       <td style="text-align:right">
-        <button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button><br>
+        ${!paid[p.k] && isPaid(p) ? `<button class="pd" disabled>✅ 결제 완료</button>` : `<button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button>`}<br>
         ${p.phone ? `<button data-bill="${esc(p.k)}">💬 청구 문자</button>` : ""}
       </td></tr>`).join("");
   const lastDay = M[M.length - 1];
   const wait = countUp(subs.filter(s => s.status === "신청").flatMap(inMon));
   return `
     <div class="sub" style="margin:2px 0 8px;color:#666">결제일: <b>${label(lastDay)}</b> (매달 마지막 날)</div>
+    ${waitBox}
     <div class="stitle">손님별 청구 · ${list.length}명</div>
     <table class="bill"><tr><th>손님</th><th>이용</th><th></th></tr>${custRows || none}</table>
     <div class="paysum"><span>입금 완료 ${won(paidMoney)}</span><span style="color:#d9532b">미입금 ${won(all.money - paidMoney)}</span></div>
@@ -1275,11 +1308,27 @@ document.addEventListener("click", async e => {
     try { await setDoc(doc(db, "settings", "pay-" + ym), { [k]: !cur }, { merge: true }); }
     catch (err) { alert("저장 실패: " + err.message); }
   }
+  if (t.dataset.pok) {
+    const r = payList.find(x => x.id === t.dataset.pok); if (!r) return;
+    if (!confirm(`${r.name || ""}님 ${won(r.amount)} 입금을 확인했나요?\n(${rcText(r)})`)) return;
+    try { await updateDoc(doc(db, "dosirakPays", r.id), { status: "done", confirmedAt: serverTimestamp() }); }
+    catch (err) { alert("저장 실패: " + err.message); }
+    return;
+  }
+  if (t.dataset.pdel) {
+    const r = payList.find(x => x.id === t.dataset.pdel); if (!r) return;
+    if (!confirm(`${r.name || ""}님 ${won(r.amount)} 입금 기록을 지울까요?\n(입금이 안 들어왔을 때만 지워 주세요)`)) return;
+    try { await deleteDoc(doc(db, "dosirakPays", r.id)); }
+    catch (err) { alert("삭제 실패: " + err.message); }
+    return;
+  }
   if (t.dataset.bill && billCache) {
     const p = billCache.per[t.dataset.bill];
     if (!p || !p.phone) return;
     const msg = PAY_MSG.replaceAll("{이름}", p.name || "고객").replaceAll("{월}", billCache.mNum)
-      .replace("{일수}", p.days.size).replace("{개수}", p.boxes).replace("{금액}", won(p.money));
+      .replace("{일수}", p.days.size).replace("{개수}", p.boxes).replace("{금액}", won(p.money))
+      .replace("{결제}", (d => d ? `\n결제하신 금액 ${won(d)} · 결제하실 금액 ${won(Math.max(0, p.money - d))}` : "")(recDone(billCache.ym, p.k)))
+      .replace("{링크}", PAY_LINK(billCache.ym));
     location.href = `sms:${p.phone.replace(/[^0-9]/g, "")}?body=${encodeURIComponent(msg)}`;
   }
   if (t.id === "addNew") { startNew(); return; }

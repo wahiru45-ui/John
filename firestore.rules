@@ -46,6 +46,16 @@ service cloud.firestore {
       allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
       allow delete: if request.auth != null;
     }
+    // 정기도시락 도시락값 결제 기록 (앱 결제 = 결제됨, 계좌이체 = 입금 확인 대기)
+    match /dosirakPays/{id} {
+      allow get: if true;
+      allow create: if request.resource.data.amount is int
+        && request.resource.data.amount > 0 && request.resource.data.amount <= 5000000
+        && request.resource.data.ym is string
+        && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)
+            || (request.resource.data.method == 'bank' && request.resource.data.status == 'wait'));
+      allow list, update, delete: if request.auth != null;
+    }
     // 스탬프
     match /stamps/{phone} {
       allow get: if true;
