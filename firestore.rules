@@ -46,11 +46,6 @@ service cloud.firestore {
       allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
       allow delete: if request.auth != null;
     }
-    // 정기도시락 적립금 (전화번호 숫자가 문서 이름, 손님은 자기 번호로만 조회)
-    match /dosirakPoints/{phone} {
-      allow get: if true;
-      allow list, write: if request.auth != null;
-    }
     // 스탬프
     match /stamps/{phone} {
       allow get: if true;

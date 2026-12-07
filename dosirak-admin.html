@@ -132,11 +132,6 @@
   .bill .bp { font-size: 12px; color: #888; }
   .bill .ba { font-size: 12px; color: #666; line-height: 1.4; margin-top: 2px; word-break: keep-all; }
   .bill .paid td { color: #999; }
-  .bill .pt { font-size: 12px; color: #b86b00; margin-top: 2px; }
-  .ptbox td { vertical-align: middle; }
-  .ptbox .pv { font-weight: 700; color: #b86b00; white-space: nowrap; }
-  .ptbox button { padding: 6px 9px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 13px; margin: 2px 0 2px 3px; }
-  .ptbox button.pa { border-color: #e0b050; background: #fff8e6; color: #8a5a00; font-weight: 700; }
   .bill button { padding: 6px 8px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 12px; margin: 2px 0; white-space: nowrap; }
   .bill button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
   .paysum { display: flex; justify-content: space-between; font-weight: 700; padding: 10px 4px; font-size: 15px; }
@@ -276,7 +271,7 @@ const firebaseConfig = {
 };
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, increment, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const app = initializeApp(firebaseConfig);
@@ -408,7 +403,6 @@ onAuthStateChanged(auth, user => {
   if (user && !unsub) {
     watchAuto();
     watchHidden();
-    watchPoints();
     watchRelay();
     watchMenus();
     unsub = onSnapshot(query(collection(db, "subscriptions"), orderBy("createdAt", "desc")), snap => {
@@ -928,7 +922,7 @@ function monthSummary() {
   billCache = { ym, mNum, per };
   const none = `<tr><td colspan="3">없음</td></tr>`;
   const custRows = list.map(p => `<tr class="${paid[p.k] ? "paid" : ""}">
-      <td><div class="bn">${esc(p.name || "-")}</div><div class="bp">${esc(p.phone || "")}</div>${p.addr ? `<div class="ba">${esc(p.addr)}</div>` : ""}${ptOf(p.phone) ? `<div class="pt">💰 적립금 ${won(ptOf(p.phone))}</div>` : ""}</td>
+      <td><div class="bn">${esc(p.name || "-")}</div><div class="bp">${esc(p.phone || "")}</div>${p.addr ? `<div class="ba">${esc(p.addr)}</div>` : ""}</td>
       <td>${p.days.size}일 · ${p.boxes}개<br><b>${won(p.money)}</b></td>
       <td style="text-align:right">
         <button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button><br>
@@ -1039,7 +1033,7 @@ function render() {
     if (pm && document.activeElement !== pm) { pm.value = memoOf(day); pm.dataset.day = day; }
     syncPrintDate();
   }
-  if (view === "week") document.getElementById("allSum").innerHTML = allSummary() + pointSection();
+  if (view === "week") document.getElementById("allSum").innerHTML = allSummary();
 
   document.getElementById("tabs").innerHTML = TABS.map(t => {
     const n = t === "전체" ? subs.length : subs.filter(s => s.status === t).length;
@@ -1168,49 +1162,6 @@ function watchHidden() {
   if (hiddenWatch) return;
   hiddenWatch = onSnapshot(doc(db, "settings", "pay-custhide"), s => { hiddenCust = s.exists() ? s.data() : {}; if (editing === "new") render(); }, () => {});
 }
-// ===== 적립금 (dosirakPoints/{전화번호 숫자}) =====
-let points = {}, ptWatch = null;
-const phoneId = ph => String(ph || "").replace(/[^0-9]/g, "");
-function watchPoints() {
-  if (ptWatch) return;
-  ptWatch = onSnapshot(collection(db, "dosirakPoints"), snap => {
-    points = {}; snap.docs.forEach(d => points[d.id] = d.data());
-    if (view === "week") render();
-  }, () => {});
-}
-const ptOf = ph => (points[phoneId(ph)] || {}).balance || 0;
-async function changePoint(c, sign) {
-  const id = phoneId(c.phone);
-  if (id.length < 8) { alert("연락처가 올바르지 않아 적립금을 넣을 수 없어요."); return; }
-  const cur = ptOf(c.phone);
-  const v = prompt(`${c.name || ""}님 (현재 적립금 ${won(cur)})\n${sign > 0 ? "적립할" : "사용(차감)할"} 금액을 숫자로 입력해 주세요`, "");
-  if (v === null) return;
-  const amt = Math.round(Number(String(v).replace(/[^0-9]/g, "")));
-  if (!amt) { alert("금액을 숫자로 입력해 주세요."); return; }
-  if (sign < 0 && amt > cur) { alert(`적립금이 부족해요. (현재 ${won(cur)})`); return; }
-  const memo = prompt("메모 (예: 12월 이용 적립, 결제 시 사용)", sign > 0 ? "적립" : "사용") || "";
-  try {
-    await setDoc(doc(db, "dosirakPoints", id), {
-      name: c.name || "", phone: c.phone || "", balance: increment(sign * amt), updatedAt: Date.now(),
-      log: arrayUnion({ at: Date.now(), amt: sign * amt, memo: memo.trim() })
-    }, { merge: true });
-  } catch (err) { alert("저장 실패: " + err.message + "\n(Firebase 규칙이 반영되는 데 1~2분 걸릴 수 있어요)"); }
-}
-function pointSection() {
-  const list = customers().map(c => ({ ...c, bal: ptOf(c.phone) }))
-    .sort((a, b) => b.bal - a.bal || String(a.name).localeCompare(String(b.name)));
-  const total = list.reduce((a, c) => a + c.bal, 0);
-  const rows = list.map(c => `<tr>
-      <td><div class="bn">${esc(c.name || "-")}</div><div class="bp">${esc(c.phone || "")}</div></td>
-      <td class="pv">${won(c.bal)}</td>
-      <td style="text-align:right"><button class="pa" data-pt="${esc(custKey(c))}" data-sg="1">+ 적립</button><button data-pt="${esc(custKey(c))}" data-sg="-1">− 사용</button><br><button data-ptlog="${esc(custKey(c))}">내역</button></td>
-    </tr>`).join("");
-  return `<div class="gap"></div>
-    <div class="stitle">💰 손님 적립금 · 총 ${won(total)}</div>
-    <div class="sub" style="color:#666;margin-bottom:6px">손님 화면 '내 신청'에 적립금이 바로 보여요</div>
-    <table class="bill ptbox"><tr><th>손님</th><th>적립금</th><th></th></tr>${rows || '<tr><td colspan="3">손님이 없어요</td></tr>'}</table>`;
-}
-
 function customers() {
   const m = {};
   subs.forEach(s => { const k = custKey(s); if ((s.phone || s.name) && !m[k] && !hiddenCust[k]) m[k] = { name: s.name, phone: s.phone, addr: s.addr, memo: s.memo }; });
@@ -1317,18 +1268,6 @@ document.addEventListener("click", async e => {
   const t = e.target.closest("button");
   if (!t) return;
   if (t.dataset.tab) { tab = t.dataset.tab; render(); }
-  if (t.dataset.pt) {
-    const c = customers().find(x => custKey(x) === t.dataset.pt);
-    if (c) await changePoint(c, Number(t.dataset.sg));
-    return;
-  }
-  if (t.dataset.ptlog) {
-    const c = customers().find(x => custKey(x) === t.dataset.ptlog); if (!c) return;
-    const L = ((points[phoneId(c.phone)] || {}).log || []).slice().sort((a, b) => b.at - a.at).slice(0, 15);
-    const f = ms => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
-    alert(`${c.name || ""}님 적립금 ${won(ptOf(c.phone))}\n\n` + (L.length ? L.map(x => `${f(x.at)}  ${x.amt > 0 ? "+" : "−"}${won(Math.abs(x.amt))}  ${x.memo || ""}`).join("\n") : "내역이 없어요"));
-    return;
-  }
   if (t.dataset.pay && billCache) {
     const ym = billCache.ym, k = t.dataset.pay, cur = !!(pays[ym] || {})[k];
     const p = billCache.per[k];
