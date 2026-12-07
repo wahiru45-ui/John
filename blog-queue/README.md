@@ -49,4 +49,4 @@
 | 2026-12-05_05_퇴근후한잔.jpg | 갓김치볶음에 곁들인 퇴근 후 한잔 (맥주·소주) | 올림 (12/5 사장님 저녁) 인스타 https://www.instagram.com/thedelicoushouse/p/DgkQGirEu_I/ · X https://x.com/delicioushouses/status/2129187508697342038 · 유튜브 https://youtube.com/shorts/lH8DY2fdnPI | 대기 (티스토리 로그인 필요) |
 | 2026-12-05_06_볶음밥마무리.jpg | 갓김치볶음 남은 양념에 밥 볶아 마무리 (볶음밥) | 올림 (12/5 사장님 저녁) 인스타 https://www.instagram.com/thedelicoushouse/p/DgkQGirEu_I/ · X https://x.com/delicioushouses/status/2129187508697342038 · 유튜브 https://youtube.com/shorts/lH8DY2fdnPI | 대기 (티스토리 로그인 필요) |
 | posted/2026-12-06_담양_01~08.jpg (손님·직원 얼굴 흐림) | 일요일 외식 — 담양 담빛 솔뚜껑 식육식당 (셀프 반찬바, 솥뚜껑 생삼겹, 물냉면, 환경부담금 1만원 안내판) | 올림 인스타 https://www.instagram.com/thedelicoushouse/p/DgmfDM_EqSJ/ · X https://x.com/delicioushouses/status/2129501908624891985 · 유튜브 https://youtube.com/shorts/r1kSW20U9iU | 대기 (티스토리 로그인 필요) |
-| shorts/rain-hum/2026-12-07_비오는날흥얼흥얼.mp4 (영상, 앞차 번호판·대시보드 전화번호 반사 흐림, 원래 소리+잔잔한 음악) | 비 오는 월요일 와이퍼 박자에 흥얼흥얼 | 대기 (오늘 묶음) | 대기 |
+| shorts/rain-hum/2026-12-07_비오는날흥얼흥얼.mp4 (영상, 앞차 번호판·대시보드 전화번호 반사 흐림, 영상 속 노래 원음 그대로) | 비 오는 월요일 와이퍼 박자에 흥얼흥얼 | 대기 (오늘 묶음) | 대기 |
