@@ -19,9 +19,6 @@ body{margin:0;background:#f4eadb;font-family:"Noto Sans KR",sans-serif;color:#1f
 button{margin-top:16px;font:700 16px "Noto Sans KR",sans-serif;background:#1f1a15;color:#fff;border:0;border-radius:12px;padding:14px 28px;min-height:48px}
 .tip{max-width:380px;font-size:14px;color:#6f6358;margin-top:14px;line-height:1.6;text-align:center}
 @media print{body{background:#fff}button,.tip{display:none}}
-.pick{display:block;width:100%;max-width:380px;margin:14px 0 0;font-weight:700;font-size:14px}
-.pick select{display:block;width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1.5px solid #d9cdbd;font:inherit;background:#fff}
-@media print{.pick{display:none}}
 </style>
 </head>
 <body>
@@ -31,25 +28,12 @@ button{margin-top:16px;font:700 16px "Noto Sans KR",sans-serif;background:#1f1a1
   <p class="msg">카메라로 찍고 바로 주문</p>
   <p class="sub">현장결제 · 카드 / 현금 · 매주 일요일 휴무</p>
 </div>
-<label class="pick">어디에 쓸 QR인가요? (접속 기록에서 따로 세져요)
-  <select id="src">
-    <option value="flyer">배달 전단지</option>
-    <option value="counter">카운터·매장</option>
-    <option value="sticker">도시락 스티커</option>
-    <option value="qr">기타</option>
-  </select>
-</label>
 <button onclick="window.print()">인쇄하기</button>
 <p class="tip">캡처하거나 인쇄해서 카운터, 전단지, 도시락 스티커에 쓰세요.</p>
 <script>
 {
-// QR마다 출처(src)를 붙여서 접속 기록(visits.html)에서 어떤 QR로 들어왔는지 나눠 봐요
-const sel = document.getElementById("src");
-const draw = () => {
-  const url = new URL("order.html?src=" + sel.value, location.href).href;
-  document.getElementById("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=10&data=" + encodeURIComponent(url);
-};
-sel.onchange = draw; draw();
+const url = new URL("order.html", location.href).href;
+document.getElementById("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=10&data=" + encodeURIComponent(url);
 }
 </script>
 </body>

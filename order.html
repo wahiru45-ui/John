@@ -1484,7 +1484,7 @@ const db = getFirestore(initializeApp(firebaseConfig));
 const VSID = (() => { try { let v = sessionStorage.getItem("vsid"); if (!v) { v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem("vsid", v); } return v; } catch { return Math.random().toString(36).slice(2, 12); } })();
 const VSRC = (() => {
   const p = new URLSearchParams(location.search).get("src"); if (p) return p.slice(0, 40);
-  try { const r = document.referrer; if (!r) return "직접"; const h = new URL(r).host; return h === location.host ? "홈페이지" : h.slice(0, 40); } catch { return "QR·직접"; }
+  try { const r = document.referrer; if (!r) return "QR·직접"; const h = new URL(r).host; return h === location.host ? "홈페이지" : h.slice(0, 40); } catch { return "QR·직접"; }
 })();
 const VDEV = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "iphone" : /Android/i.test(navigator.userAgent) ? "android" : "pc";
 function logStep(step) {

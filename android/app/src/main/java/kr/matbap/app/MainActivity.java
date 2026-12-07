@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
             web.clearCache(true);
             String fromPush = getIntent() == null ? null : getIntent().getStringExtra("url");
             web.loadUrl(safeUrl(fromPush) != null ? safeUrl(fromPush)
-                    : BuildConfig.START_URL + (BuildConfig.START_URL.contains("?") ? "&v=" : "?v=") + System.currentTimeMillis());
+                    : BuildConfig.START_URL + "?v=" + System.currentTimeMillis());
         }
         Push.init(this);
 

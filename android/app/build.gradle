@@ -42,7 +42,7 @@ android {
             resValue "string", "gcm_defaultSenderId", "621901289473"
             resValue "string", "project_id", "house-order-a689f"
             resValue "string", "app_name", "맛있는밥집"
-            buildConfigField "String", "START_URL", "\"${BASE}order.html?src=app\""
+            buildConfigField "String", "START_URL", "\"${BASE}order.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
             buildConfigField "boolean", "ASK_LOCATION", "false"
         }
