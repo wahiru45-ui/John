@@ -6,7 +6,7 @@
     regNo: "472-54-00945",
     addr: "광주광역시 서구 계수로59번길 4, 1층 (쌍촌동)",
     tel: ["062-385-3450", "010-6572-5152"],
-    mailOrder: ""          // 통신판매업 신고번호 (신고 후 입력)
+    mailOrder: "제2026-광주서구-1048호"  // 통신판매업 신고번호
   };
   function draw() {
     if (document.getElementById("bizFooter")) return;
