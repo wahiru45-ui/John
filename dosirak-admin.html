@@ -128,10 +128,12 @@
   .closebar .ctop { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .closebar .ctop input { width: 20px; height: 20px; vertical-align: middle; }
   .closebar .ctop span { font-size: 13px; color: #666; }
-  .closebar .cadd { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ddd; font-size: 14px; }
-  .closebar .cadd input[type=date] { width: auto; padding: 6px 8px; font-size: 14px; }
-  .closebar .cadd select { width: auto; padding: 6px 8px; font-size: 14px; }
-  .closebar .cadd button { padding: 6px 12px; border-radius: 8px; border: 1px solid #bbb; background: #fff; font-size: 14px; font-weight: 700; }
+  .closebar .cadd { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ddd; font-size: 14px; }
+  .closebar .cadd .cl { font-size: 13px; color: #666; margin-bottom: 6px; }
+  .closebar .cadd .cr { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; align-items: center; }
+  .closebar .cadd .cr2 { display: grid; grid-template-columns: 1fr 90px; gap: 6px; margin-top: 6px; }
+  .closebar .cadd input[type=date], .closebar .cadd select { width: 100%; min-width: 0; padding: 8px; font-size: 15px; margin: 0; }
+  .closebar .cadd button { padding: 8px 0; border-radius: 8px; border: 1px solid #bbb; background: #fff; font-size: 15px; font-weight: 700; }
   .closebar .cadd button.cgo { border-color: #c33; background: #c33; color: #fff; }
   .closebar .clist { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   .closebar .clist span { background: #fdeeee; border: 1px solid #e8a0a0; color: #a22; border-radius: 16px; padding: 4px 6px 4px 10px; font-size: 13px; font-weight: 700; }
@@ -258,10 +260,10 @@
   <div class="closebar" id="closeBar">
     <div class="ctop"><label><input type="checkbox" id="closeAll"> <b>🚫 주문 마감</b></label>
     <span id="closeTxt">꺼짐 · 손님이 앱에서 신청할 수 있어요</span></div>
-    <div class="cadd">날짜·식사만 마감:
-      <button type="button" data-cmv="-1">◀</button><input type="date" id="cDay"><button type="button" data-cmv="1">▶</button>
-      <select id="cMeal"><option value="전체">하루 전체</option><option>아침</option><option>점심</option><option>저녁</option></select>
-      <button type="button" class="cgo" id="cAdd">마감</button>
+    <div class="cadd">
+      <div class="cl">날짜·식사만 마감</div>
+      <div class="cr"><button type="button" data-cmv="-1">◀</button><input type="date" id="cDay"><button type="button" data-cmv="1">▶</button></div>
+      <div class="cr2"><select id="cMeal"><option value="전체">하루 전체</option><option>아침</option><option>점심</option><option>저녁</option></select><button type="button" class="cgo" id="cAdd">마감</button></div>
     </div>
     <div class="clist" id="closeList"></div>
   </div>
