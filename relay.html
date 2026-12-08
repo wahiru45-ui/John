@@ -374,6 +374,7 @@ const isOpenErr = e => String(e.message).includes("already open");
 const kOuts = () => outs.filter(o => !o.own);
 function writeOut(o, bytes, force) {
   if ((prtPaused(o) || posPaused()) && !force) return o.chain || Promise.resolve();   // 일시중지된 프린터는 건너뜀
+  o.chainBusy = (o.chainBusy || 0) + 1;
   o.chain = (o.chain || Promise.resolve()).then(async () => {
     if (!o.writer) return;
     // 선 속도에 맞춰 보내기 (너무 빨리 보내면 프린터가 뒷부분을 놓침)
@@ -385,12 +386,27 @@ function writeOut(o, bytes, force) {
       const rest = part.length * perByte - (Date.now() - t0);
       if (rest > 5) await sleep(rest);
     }
-  }).catch(e => log(`${o.name} 쓰기 오류: ${e.message}`));
+  }).catch(e => log(`${o.name} 쓰기 오류: ${e.message}`)).finally(() => { o.chainBusy--; });
   return o.chain;
 }
-async function pump(reader, onData) {
-  try { while (true) { const { value, done } = await reader.read(); if (done) break; if (value?.length) onData(value); } }
-  catch (e) { if (running) log("읽기 오류: " + e.message); }
+// 포트 읽기: 잡음·버퍼 넘침 같은 일시 오류가 나도 멈추지 않고 다시 읽음 (예전엔 여기서 멈춰서 주문지가 안 나왔음)
+async function pump(o, onData) {
+  while (true) {
+    const reader = o.reader;
+    if (!reader) return;
+    try { while (true) { const { value, done } = await reader.read(); if (done) break; if (value?.length) onData(value); } }
+    catch (e) { if (running) log(`${o.name} 읽기 오류 (다시 읽어요): ${e.message}`); }
+    if (!running || o.reader !== reader) return;           // 멈춤 눌렀거나 새로 열었으면 끝
+    try { reader.releaseLock(); } catch {}
+    await sleep(300);
+    if (o.port.readable && !o.port.readable.locked) { o.reader = o.port.readable.getReader(); continue; }
+    // 다시 못 읽으면 포트를 닫았다가 10초마다 다시 열기
+    log(`${o.name} 포트를 다시 열어요`);
+    try { o.writer?.releaseLock(); } catch {}
+    o.reader = o.writer = null; o.chain = null; o.down = true;
+    try { await o.port.close(); } catch {}
+    return;
+  }
 }
 async function openOne(o) {
   const isIn = ins.includes(o);
@@ -403,8 +419,8 @@ async function openOne(o) {
     o.writer = o.port.writable.getWriter();
     o.reader = o.port.readable.getReader();
     o.down = false;
-    if (isIn) { o.job = []; o.timer = null; pump(o.reader, v => { lastIn = Date.now(); answerStatus(o, v); capture(o, v); }); }
-    else pump(o.reader, () => {});      // 프린터 응답은 버림
+    if (isIn) { o.job = []; o.timer = null; pump(o, v => { lastIn = Date.now(); answerStatus(o, v); capture(o, v); }); }
+    else pump(o, () => {});      // 프린터 응답은 버림
     return null;
   } catch (e) {
     o.down = true;
@@ -447,7 +463,7 @@ async function start(fromAuto) {
   }
   if (fails.length) {
     log("일부 포트 못 엶: " + fails.join(" / "));
-    alert("일부 포트를 아직 못 열었어요. 나머지는 작동하고, 못 연 포트는 10초마다 자동으로 다시 시도해요.\n\n" + fails.join("\n") + "\n\n(다른 프로그램이 그 포트를 쓰고 있으면 그 프로그램을 끄거나 포트를 바꿔 주세요)");
+    if (!fromAuto) alert("일부 포트를 아직 못 열었어요. 나머지는 작동하고, 못 연 포트는 10초마다 자동으로 다시 시도해요.\n\n" + fails.join("\n") + "\n\n(다른 프로그램이 그 포트를 쓰고 있으면 그 프로그램을 끄거나 포트를 바꿔 주세요)");
   }
   running = true; cfg.auto = true; saveCfg();
   updUI(); heartbeat();
@@ -475,7 +491,24 @@ $("resetBtn").onclick = async () => {
   location.reload();
 };
 $("startBtn").onclick = () => running ? (cfg.auto = false, saveCfg(), stop()) : start();
-if ("serial" in navigator) navigator.serial.addEventListener("disconnect", () => { log("⚠️ 포트 연결이 빠졌어요"); if (running) stop(); });
+if ("serial" in navigator) navigator.serial.addEventListener("disconnect", async () => {
+  log("⚠️ 포트 연결이 빠졌어요 — 5초 뒤 자동으로 다시 시작해요");
+  if (running) { await stop(); cfg.auto = true; saveCfg(); }
+});
+
+// ---------- 스스로 복구 ----------
+// 1) 시작 상태여야 하는데 꺼져 있으면 30초마다 다시 시작 (멈춤 버튼으로 끈 건 건드리지 않음)
+setInterval(() => { if (cfg.auto && cfg.pos && outs.length && !running) { log("자동 다시 시작"); start(true); } }, 30000);
+// 2) 오래 켜 두면 크롬이 무거워져서(윈도우7) 6시간마다, 주문지 안 나오는 한가한 때(5분 조용) 새로고침
+const PAGE_AT = Date.now();
+let reloading = false;
+const busy = () => !!owner || ins.some(o => o.timer || (o.hold && o.hold.length)) || [...ins, ...outs].some(o => o.chainBusy);
+setInterval(() => {
+  if (!running || Date.now() - PAGE_AT < 6 * 3600000) return;
+  if (Date.now() - lastIn < 5 * 60000 || busy()) return;
+  reloading = true; log("메모리 정리: 새로고침");
+  stop().finally(() => { cfg.auto = true; saveCfg(); location.reload(); });
+}, 60000);
 
 // ---------- 배달앱 주문지 한 장 모으기 → 공유 ----------
 // 배달앱이 프린터 상태를 물어보면(DLE EOT) '정상'이라고 바로 대답
@@ -982,7 +1015,7 @@ async function boot() {
   if (!("serial" in navigator)) log("⚠️ 이 브라우저는 COM 포트를 못 써요 (윈도우 크롬/엣지 필요)");
   if (cfg.auto && cfg.pos && outs.length) start(true);
 }
-window.addEventListener("beforeunload", e => { if (running) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (running && !reloading) { e.preventDefault(); e.returnValue = ""; } });
 </script>
 </body>
 </html>
