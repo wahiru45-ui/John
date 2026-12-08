@@ -750,8 +750,8 @@ document.getElementById("submit").addEventListener("click", async () => {
 // 토스 키·승인 서버는 배달 주문 앱(order.html)과 같은 걸 써요
 var TOSS_CK = "live_gck_c19BLMAHFIDr4nySKtZNYuiAE6ssQqKvOf";
 var TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";
-var TOSS_OPEN = false;   // 카드사 심사가 끝나 앱 결제가 열리면 true 로 바꿔요
-var TOSS_NOTE = TOSS_OPEN ? "" : "앱 결제(카드·휴대폰)는 12월 중순부터 돼요. 그 전에는 계좌이체를 이용해 주세요.";
+var TOSS_OPEN = true;   // 앱 카드결제 열림 (2026-12-08: 신한·롯데·농협·우리 승인)
+var TOSS_NOTE = "지금은 신한·롯데·농협·우리카드로 결제할 수 있어요. 다른 카드는 곧 열려요. 그 전에는 계좌이체를 이용해 주세요.";
 var PQ = new URLSearchParams(location.search);
 var payYm = /^\d{4}-\d{2}$/.test(PQ.get("ym") || "") ? PQ.get("ym") : ymd(new Date()).slice(0, 7);
 var payRecs = {};            // 결제 기록 번호 → 내용
