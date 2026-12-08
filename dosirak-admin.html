@@ -123,6 +123,19 @@
   .autobar.on { border-color: #2e8b57; background: #eef8f1; }
   .autobar input { width: 20px; height: 20px; vertical-align: middle; }
   .autobar span { font-size: 13px; color: #666; }
+  .closebar { margin: 10px 12px 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 2px solid #ddd; font-size: 15px; }
+  .closebar.on { border-color: #c33; background: #fdeeee; }
+  .closebar .ctop { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .closebar .ctop input { width: 20px; height: 20px; vertical-align: middle; }
+  .closebar .ctop span { font-size: 13px; color: #666; }
+  .closebar .cadd { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ddd; font-size: 14px; }
+  .closebar .cadd input[type=date] { width: auto; padding: 6px 8px; font-size: 14px; }
+  .closebar .cadd select { width: auto; padding: 6px 8px; font-size: 14px; }
+  .closebar .cadd button { padding: 6px 12px; border-radius: 8px; border: 1px solid #bbb; background: #fff; font-size: 14px; font-weight: 700; }
+  .closebar .cadd button.cgo { border-color: #c33; background: #c33; color: #fff; }
+  .closebar .clist { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .closebar .clist span { background: #fdeeee; border: 1px solid #e8a0a0; color: #a22; border-radius: 16px; padding: 4px 6px 4px 10px; font-size: 13px; font-weight: 700; }
+  .closebar .clist button { border: none; background: none; color: #a22; font-size: 14px; padding: 0 4px; }
   .autobadge { display: inline-block; font-size: 11px; background: #2e8b57; color: #fff; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
   .pmode { display: flex; gap: 8px; margin: 12px 12px 0; }
   .pmode button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 15px; font-weight: 700; }
@@ -241,6 +254,16 @@
   <div class="autobar" id="autoBar">
     <label><input type="checkbox" id="autoAcc"> <b>⚡ 자동 수락</b></label>
     <span id="autoTxt">꺼짐 · 신청이 오면 직접 ✅확인을 눌러야 해요</span>
+  </div>
+  <div class="closebar" id="closeBar">
+    <div class="ctop"><label><input type="checkbox" id="closeAll"> <b>🚫 주문 마감</b></label>
+    <span id="closeTxt">꺼짐 · 손님이 앱에서 신청할 수 있어요</span></div>
+    <div class="cadd">날짜·식사만 마감:
+      <button type="button" data-cmv="-1">◀</button><input type="date" id="cDay"><button type="button" data-cmv="1">▶</button>
+      <select id="cMeal"><option value="전체">하루 전체</option><option>아침</option><option>점심</option><option>저녁</option></select>
+      <button type="button" class="cgo" id="cAdd">마감</button>
+    </div>
+    <div class="clist" id="closeList"></div>
   </div>
   <div style="margin:12px"><button id="addNew" class="addbtn">➕ 전화·문자 주문 직접 추가</button></div>
   <div id="newBox"></div>
@@ -410,6 +433,7 @@ onAuthStateChanged(auth, user => {
   document.getElementById("logout").style.display = user ? "block" : "none";
   if (user && !unsub) {
     watchAuto();
+    watchClose();
     watchHidden();
     watchPayRecs();
     watchRelay();
@@ -845,6 +869,56 @@ setInterval(() => {
   }
 }, 20000);
 
+
+// ===== 주문 마감 (settings/dosirak: closeAll, closeSlots ["2026-12-09|점심", "2026-12-10|전체"]) =====
+let closeAll = false, closeSlots = [];
+function watchClose() {
+  const cd = document.getElementById("cDay");
+  if (!cd.value) { const t = new Date(); t.setDate(t.getDate() + 1); cd.value = ymd(t); }
+  onSnapshot(doc(db, "settings", "dosirak"), snap => {
+    const d = snap.exists() ? snap.data() : {};
+    closeAll = !!d.closeAll;
+    const today = ymd(new Date());
+    closeSlots = (d.closeSlots || []).filter(k => k.split("|")[0] >= today).sort();
+    document.getElementById("closeAll").checked = closeAll;
+    document.getElementById("closeBar").classList.toggle("on", closeAll);
+    document.getElementById("closeTxt").textContent = closeAll
+      ? "켜짐 · 손님 앱에서 새 신청·수정을 못 해요"
+      : "꺼짐 · 손님이 앱에서 신청할 수 있어요";
+    document.getElementById("closeList").innerHTML = closeSlots.map(k => {
+      const [dd, m] = k.split("|");
+      return `<span>${label(dd)} ${m === "전체" ? "하루 전체" : m} 마감<button type="button" data-cdel="${k}" aria-label="마감 풀기">✕</button></span>`;
+    }).join("");
+  }, () => {});
+}
+async function saveClose(obj) {
+  try { await setDoc(doc(db, "settings", "dosirak"), obj, { merge: true }); }
+  catch (err) { alert("저장 실패: " + err.message); }
+}
+document.getElementById("closeAll").onchange = async e => {
+  const on = e.target.checked;
+  if (!confirm(on ? "주문을 마감할까요?\n손님 앱에서 새 신청과 수정이 막혀요. (이미 들어온 주문은 그대로예요)" : "주문 마감을 풀까요?\n손님이 다시 앱에서 신청할 수 있어요.")) { e.target.checked = !on; return; }
+  await saveClose({ closeAll: on });
+};
+document.getElementById("closeBar").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const cd = document.getElementById("cDay");
+  if (t.dataset.cmv) { cd.value = addDays(cd.value || ymd(new Date()), Number(t.dataset.cmv)); return; }
+  if (t.id === "cAdd") {
+    const d = cd.value, m = document.getElementById("cMeal").value;
+    if (!d) { alert("날짜를 골라 주세요."); return; }
+    const k = d + "|" + m;
+    if (closeSlots.includes(k)) { alert("이미 마감돼 있어요."); return; }
+    if (!confirm(`${label(d)} ${m === "전체" ? "하루 전체" : m}을 마감할까요?\n손님 앱에서 그 날짜${m === "전체" ? "" : " " + m}은 신청할 수 없어요.`)) return;
+    await saveClose({ closeSlots: [...closeSlots, k] });
+    return;
+  }
+  if (t.dataset.cdel) {
+    const k = t.dataset.cdel, [d, m] = k.split("|");
+    if (!confirm(`${label(d)} ${m === "전체" ? "하루 전체" : m} 마감을 풀까요?`)) return;
+    await saveClose({ closeSlots: closeSlots.filter(x => x !== k) });
+  }
+});
 
 // ===== 자동 수락 =====
 let autoAccept = false;
