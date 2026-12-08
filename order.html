@@ -346,13 +346,13 @@ li.in{background:var(--pick)}
       </div>
     </div>
 
-    <div class="box" id="payBox"><h4 style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px">결제 방법 <small style="font-size:12.5px;font-weight:600;color:var(--red)">현재는 만나서 카드·현금 결제, 계좌이체만 돼요</small></h4>
+    <div class="box" id="payBox"><h4 style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px">결제 방법 <small style="font-size:12.5px;font-weight:600;color:var(--red)">앱 결제는 신한·롯데·농협·우리카드만 돼요</small></h4>
       <div class="seg" style="--n:3">
         <label><input type="radio" name="pay" value="card" checked><span>만나서<br>카드결제</span></label>
         <label><input type="radio" name="pay" value="cash"><span>만나서<br>현금</span></label>
         <label><input type="radio" name="pay" value="transfer"><span>계좌이체<br><small style="font-weight:600;font-size:12px">미리 보내기</small></span></label>
       </div>
-      <label class="tossPick hide" id="tossPick"><input type="radio" name="pay" value="toss"><span>💳 <b>앱에서 바로 결제</b> <small style="font-weight:400;font-size:inherit">(카드·휴대폰)</small><em id="tossTag2" style="display:table;margin:6px auto 0;white-space:normal;line-height:1.45;text-align:center;padding:4px 12px;border-radius:10px">12월 중순 오픈 예정<br>지금은 결제가 안 돼요</em><em id="tossTag" class="hide">12월 중순 사용 가능</em></span></label>
+      <label class="tossPick hide" id="tossPick"><input type="radio" name="pay" value="toss"><span>💳 <b>앱에서 바로 결제</b> <small style="font-weight:400;font-size:inherit">(카드)</small><em id="tossTag2" style="display:table;margin:6px auto 0;white-space:normal;line-height:1.45;text-align:center;padding:4px 12px;border-radius:10px">신한·롯데·농협·우리카드 가능<br>다른 카드는 곧 열려요</em><em id="tossTag" class="hide">테스트</em></span></label>
       <div id="tossBox" class="hide"><div id="tossMethods"></div><div id="tossAgree"></div></div>
       <div class="soon" aria-disabled="true">💳 <b>앱에서 바로 결제</b> (카드·간편결제) <span>12월 중순 오픈 예정</span></div>
       <p class="hint" id="payHint"></p>
@@ -2018,7 +2018,7 @@ async function tossReturn() {
   catch (e) { console.error(e); if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제는 됐는데 주문이 전송되지 않았어요. 가게로 전화해 주세요 (${SHOP.phone}).`; }
 }
 
-const PAYHINT = { toss: "⚠ 앱 결제(카드·휴대폰)는 카드사 심사가 끝나는 12월 중순에 열려요. 지금은 결제가 안 되니 '만나서 카드결제'·'만나서 현금'·'계좌이체'를 골라 주세요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
+const PAYHINT = { toss: "지금은 신한·롯데·농협·우리카드로 결제할 수 있어요. 국민·하나·BC·삼성·현대카드는 카드사 심사 중이라 '만나서 카드결제'를 골라 주세요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
 function syncForm() {
   const pay = val("pay");
   $("addrField").classList.toggle("hide", val("how") !== "delivery");
@@ -2064,7 +2064,7 @@ function loadInfo() {
   if (s.sides) setRadio("sides", s.sides);
   if (s.memo) $("memo").value = s.memo;
   if (s.riderTxt) $("riderTxt").value = s.riderTxt;
-  if (s.pay && s.pay !== "toss") setRadio("pay", s.pay);   // 앱 결제는 오픈 전이라 기억해도 다시 고르지 않아요
+  if (s.pay) setRadio("pay", s.pay);
   if (s.rc) setRadio("rc", s.rc);
   if (s.rcType) setRadio("rcType", s.rcType);
   if (s.keep === false) $("keepInfo").checked = false;
