@@ -663,7 +663,7 @@ document.getElementById("submit").addEventListener("click", async () => {
   // 가게에서 주문 마감을 눌렀으면 막기
   const shut = pickedSlots().filter(k => !owner[k] && slotShut(slotDate(k), slotMeal(k)));
   if (CLOSE_ALL || shut.length) {
-    alert(CLOSE_ALL ? "지금은 주문을 받지 않고 있어요. 가게로 전화해 주세요 (062-385-3450)." : "고르신 날짜 중 주문이 마감된 곳이 있어요. 다른 날짜를 골라 주세요.");
+    alert(CLOSE_ALL ? "지금은 주문을 받지 않고 있어요. 급하시면 010-6572-5152로 연락 주세요." : "고르신 날짜 중 주문이 마감된 곳이 있어요. 다른 날짜를 골라 주세요.");
     shut.forEach(k => delete cart[k]); render(); return;
   }
   // 오늘 마감이 지난 식사를 새로 담았으면 막기 (화면을 오래 켜 둔 경우)
@@ -927,7 +927,7 @@ onSnapshot(doc(db, "settings", "dosirak"), snap => {
   const today = ymd(new Date());
   const mine = CLOSE_SLOTS.filter(k => k.split("|")[0] >= today).sort().map(k => { const [dd, m] = k.split("|"); const t = new Date(dd + "T00:00"); return `${t.getMonth() + 1}/${t.getDate()}(${WD[t.getDay()]}) ${m === "전체" ? "" : m}`.trim(); });
   const box = document.getElementById("closeNote");
-  box.innerHTML = CLOSE_ALL ? "🚫 지금은 정기도시락 주문을 받지 않아요.<br><span style='font-weight:400;font-size:14px'>급하시면 가게로 전화해 주세요 (062-385-3450)</span>"
+  box.innerHTML = CLOSE_ALL ? "🚫 지금은 정기도시락 주문을 받지 않아요.<br><span style='font-weight:400;font-size:14px'>급하시면 <a href="tel:01065725152" style="color:#a22">010-6572-5152</a>로 연락 주세요</span>"
     : mine.length ? `🚫 주문 마감: ${mine.join(", ")}` : "";
   box.style.display = box.innerHTML ? "block" : "none";
   if (CLOSE_ALL || CLOSE_SLOTS.length) Object.keys(cart).forEach(k => { if (!owner[k] && slotShut(slotDate(k), slotMeal(k))) delete cart[k]; });
