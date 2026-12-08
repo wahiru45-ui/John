@@ -267,7 +267,7 @@ body.o #history{flex:1;max-height:none}
     <button class="tab" role="tab" id="t-cust" aria-selected="true">손님 화면</button>
     <button class="tab" role="tab" id="t-kitchen" aria-selected="false">주방 화면<span class="badge zero" id="badge"></span></button>
   </div>
-  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 847</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
+  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 848</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
 </header>
 
 <main id="cust">
@@ -415,7 +415,7 @@ function escJob(list){
     huge=[0x1D,0x21,0x33],big=[0x1D,0x21,0x22],mid=[0x1D,0x21,0x11],nor=[0x1D,0x21,0x00],line="----------------------------------------------\n";
   list.forEach(function(o){
     var tm=new Date(o.time).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
-    b=b.concat(enc("\n\n\n"),huge,enc(tm+"\n"),mid,enc("주문\n"),nor);
+    b=b.concat(enc("\n\n\n"),huge,enc(tm+"\n"));if(o.no)b=b.concat(enc(o.no+"번\n"));b=b.concat(mid,enc("주문\n"),nor);
     if(o.resv)b=b.concat(big,enc("예약 "+o.resv+"\n"),nor);
     b=b.concat(enc(line));
     o.items.forEach(function(i){b=b.concat(big,enc(i.name+" x"+i.qty+"\n"),nor)});
@@ -468,7 +468,7 @@ function printOrders(list){
 function printHtml(list){
   $("printarea").innerHTML=list.map(function(o){
     var tm=new Date(o.time).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
-    return '<div class="pj"><div class="pt">'+tm+'</div><div class="pm">주문</div>'+
+    return '<div class="pj"><div class="pt">'+tm+'</div>'+(o.no?'<div class="pt">'+o.no+'번</div>':'')+'<div class="pm">주문</div>'+
       (o.resv?'<div class="pr">예약 '+o.resv+'</div>':'')+
       o.items.map(function(i){return '<div class="pi"><span>'+esc(i.name)+'</span><span>× '+i.qty+'</span></div>'}).join("")+
       (o.memo?'<div class="pn">요청: '+esc(o.memo)+'</div>':'')+'<div class="pe"></div></div>';
@@ -476,7 +476,7 @@ function printHtml(list){
   setTimeout(function(){try{window.print()}catch(err){}},150);
 }
 $("prt").onclick=function(){setPrt(!prtOn)};
-$("prtest").onclick=function(){printOrders([{table:"",time:Date.now(),resv:"18:30",memo:"공기밥 빼주세요",items:[{name:"백반",qty:2},{name:"고등어구이 백반",qty:1}]}])};
+$("prtest").onclick=function(){printOrders([{no:1,table:"",time:Date.now(),resv:"18:30",memo:"공기밥 빼주세요",items:[{name:"백반",qty:2},{name:"고등어구이 백반",qty:1}]}])};
 setPrt(prtOn);
 function wake(){
   try{if(wl||!navigator.wakeLock||document.hidden||$("kitchen").classList.contains("hide"))return;
@@ -505,14 +505,32 @@ $("rp").addEventListener("click",function(e){
   if(t.id==="rpc"){$("rp").classList.add("hide");return}
   if(t.id==="rpo"){if(!ph||!pm)return;rtv=ph+":"+pm;$("rp").classList.add("hide");renderMenu()}
 });
+function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+/* 하루마다 1번부터, 기기가 여러 대여도 번호가 겹치지 않게 서버에서 올려요. 안 되면 오늘 주문 수+1 */
+function nextNo(cb){
+  var done=false,day=dayKey(Date.now());
+  function fin(n){if(done)return;done=true;clearTimeout(tm);cb(n)}
+  function local(){var c=0;orders.forEach(function(o){if(dayKey(o.time)===day)c++});return c+1}
+  var tm=setTimeout(function(){fin(local())},2500);
+  try{
+    var r=fs.collection("orders").doc("seq");
+    fs.runTransaction(function(t){return t.get(r).then(function(s){
+      var v=s.exists?s.data():{},n=(v.day===day?v.n:0)+1;
+      t.set(r,{day:day,n:n,time:Date.now(),ts:Date.now(),closed:true,status:"done",items:[],table:""});return n})
+    }).then(fin).catch(function(){fin(local())});
+  }catch(e){fin(local())}
+}
 function doOrder(){
   var items=MENU.filter(function(m){return cart[m.id]}).map(function(m){return{name:m.name,qty:cart[m.id],price:m.price}});
   if(!items.length)return;
   var no={id:newId(),table:"",items:items,time:Date.now(),status:"new",memo:"",resv:rtv,closed:false};
-  orders.push(no);save(no);
-  if(prtOn)printOrders([no]);
-  cart={};rtv="";renderMenu();renderKitchen();ping();
+  cart={};rtv="";renderMenu();
   var b=$("nok");b.textContent="주문 완료!";clearTimeout(window.__nok);window.__nok=setTimeout(function(){b.textContent="주문하기"},1400);
+  nextNo(function(n){
+    no.no=n;orders.push(no);save(no);
+    if(prtOn)printOrders([no]);
+    renderKitchen();ping();
+  });
 }
 
 var kview="list";
@@ -552,7 +570,7 @@ function renderKitchen(){
   $("tickets").innerHTML=list.map(function(o){
     var mins=Math.floor((Date.now()-o.time)/60000),qn=0;
     o.items.forEach(function(i){qn+=i.qty});
-    return '<div class="cell '+(o.status==="new"?"new":"cook")+'" data-id="'+o.id+'"><div class="ch"><b>'+new Date(o.time).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</b><span>'+(mins<1?"방금":mins+"분")+" · "+qn+"개"+'</span></div>'+
+    return '<div class="cell '+(o.status==="new"?"new":"cook")+'" data-id="'+o.id+'"><div class="ch"><b>'+(o.no?o.no+'번 · ':'')+new Date(o.time).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</b><span>'+(mins<1?"방금":mins+"분")+" · "+qn+"개"+'</span></div>'+
       (o.resv?'<div class="rv rvl">🕒 '+o.resv+' 예약</div>':'')+
       '<ul>'+o.items.map(function(i){return '<li class="'+(o.status==="new"?"n":"")+'"><span>'+i.name+'</span><span class="q">× '+i.qty+'</span></li>'}).join("")+'</ul>'+
       (o.memo?'<div class="mm">📝 '+esc(o.memo)+'</div>':'')+
@@ -620,10 +638,10 @@ function start(){
   first=true;route();renderMenu();renderKitchen();net("off");fishStart();
   unsub=fs.collection("orders").onSnapshot(function(snap){
     var freshN=0,freshL=[];
-    if(!first){snap.docChanges().forEach(function(c){if(c.type==="added"&&c.doc.id!=="fish_state"&&!snap.metadata.hasPendingWrites&&!c.doc.data().closed){freshN++;var fv=c.doc.data();fv.id=c.doc.id;freshL.push(fv)}})}
+    if(!first){snap.docChanges().forEach(function(c){if(c.type==="added"&&c.doc.id!=="fish_state"&&c.doc.id!=="seq"&&!snap.metadata.hasPendingWrites&&!c.doc.data().closed){freshN++;var fv=c.doc.data();fv.id=c.doc.id;freshL.push(fv)}})}
     first=false;
     var fd=null;
-    orders=snap.docs.filter(function(x){if(x.id==="fish_state"){fd=x.data();return false}return true}).map(function(x){var v=x.data();v.id=x.id;return v}).sort(function(a,b){return a.time-b.time});
+    orders=snap.docs.filter(function(x){if(x.id==="fish_state"){fd=x.data();return false}if(x.id==="seq")return false;return true}).map(function(x){var v=x.data();v.id=x.id;return v}).sort(function(a,b){return a.time-b.time});
     fishDraw(fd||{});
     if(!pruned&&!snap.metadata.fromCache){pruned=true;orders.forEach(function(o){if(o.closed&&Date.now()-o.time>172800000)drop(o)})}
     net(snap.metadata.fromCache?"off":"ok");
