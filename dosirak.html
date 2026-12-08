@@ -927,7 +927,7 @@ onSnapshot(doc(db, "settings", "dosirak"), snap => {
   const today = ymd(new Date());
   const mine = CLOSE_SLOTS.filter(k => k.split("|")[0] >= today).sort().map(k => { const [dd, m] = k.split("|"); const t = new Date(dd + "T00:00"); return `${t.getMonth() + 1}/${t.getDate()}(${WD[t.getDay()]}) ${m === "전체" ? "" : m}`.trim(); });
   const box = document.getElementById("closeNote");
-  box.innerHTML = CLOSE_ALL ? "🚫 오늘은 주문이 마감되었어요.<br><span style='font-weight:400;font-size:14px'>급하시면 <a href="tel:01065725152" style="color:#a22">010-6572-5152</a>로 연락 주세요</span>"
+  box.innerHTML = CLOSE_ALL ? "🚫 오늘은 주문이 마감되었어요.<br><span style='font-weight:400;font-size:14px'>급하시면 <a href='tel:01065725152' style='color:#a22'>010-6572-5152</a>로 연락 주세요</span>"
     : mine.length ? `🚫 주문 마감: ${mine.join(", ")}` : "";
   box.style.display = box.innerHTML ? "block" : "none";
   if (CLOSE_ALL || CLOSE_SLOTS.length) Object.keys(cart).forEach(k => { if (!owner[k] && slotShut(slotDate(k), slotMeal(k))) delete cart[k]; });
