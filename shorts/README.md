@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-12-08 | taxoffice/2026-12-08_세무서.mp4 (세무서 대기실 → 미수령 환급금 QR → 무인발급기 → 투표, 민원인·직원 흐림) | https://youtube.com/shorts/Op4oIhJSIEM · X https://x.com/delicioushouses/status/2130195035312607563 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgraPNVktGX/ |
 | 2026-12-08 | redlight/2026-12-08_빨간불36초.mp4 (신호대기 2배속, 번호판·전화번호 흐림, 직접 만든 음악) | https://youtube.com/shorts/7mQ_2yJTeXs · X https://x.com/delicioushouses/status/2130162005848047731 · 인스타 https://www.instagram.com/thedelicoushouse/reel/DgrLOqKO5i5/ |
 | 2026-12-07 | rain-hum/2026-12-07_비오는날흥얼흥얼.mp4 (빗길 운전, 영상 속 노래 원음 유지, 번호판·전화번호 반사 흐림) | https://youtube.com/shorts/4jFW-jbjn3A · X https://x.com/delicioushouses/status/2129805417727533365 · 인스타 https://www.instagram.com/thedelicoushouse/reel/DgopEPet9mA/ |
 | 2026-12-06 | damyang/2026-12-06_담양담빛식육식당.mp4 (셀프 반찬바 → 솥뚜껑 생삼겹 → 물냉면 → 환경부담금 안내판 → 투표, 얼굴 흐림·직접 만든 음악) | https://youtube.com/shorts/r1kSW20U9iU · X https://x.com/delicioushouses/status/2129501908624891985 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgmfDM_EqSJ/ |
