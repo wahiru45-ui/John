@@ -51,3 +51,5 @@
 | posted/2026-12-06_담양_01~08.jpg (손님·직원 얼굴 흐림) | 일요일 외식 — 담양 담빛 솔뚜껑 식육식당 (셀프 반찬바, 솥뚜껑 생삼겹, 물냉면, 환경부담금 1만원 안내판) | 올림 인스타 https://www.instagram.com/thedelicoushouse/p/DgmfDM_EqSJ/ · X https://x.com/delicioushouses/status/2129501908624891985 · 유튜브 https://youtube.com/shorts/r1kSW20U9iU | 대기 (티스토리 로그인 필요) |
 | shorts/rain-hum/2026-12-07_비오는날흥얼흥얼.mp4 (영상, 앞차 번호판·대시보드 전화번호 반사 흐림, 영상 속 노래 원음 그대로) | 비 오는 월요일 와이퍼 박자에 흥얼흥얼 | 올림 인스타 릴스 https://www.instagram.com/thedelicoushouse/reel/DgopEPet9mA/ · X https://x.com/delicioushouses/status/2129805417727533365 · 유튜브 https://youtube.com/shorts/4jFW-jbjn3A | 대기 (티스토리 로그인 필요) |
 | shorts/redlight/2026-12-08_빨간불36초.mp4 (영상, 번호판·대시보드 전화번호·반사 흐림, 2배속, 무료 음악) | 신호 대기 36초를 2배속으로 | 올림 인스타 릴스 https://www.instagram.com/thedelicoushouse/reel/DgrLOqKO5i5/ · X https://x.com/delicioushouses/status/2130162005848047731 · 유튜브 https://youtube.com/shorts/7mQ_2yJTeXs | 대기 (티스토리 로그인 필요) |
+| 2026-12-08_01_세무서안내판.jpg | 서광주세무서 방문 — 무인민원발급기·미수령 환급금 안내 | 대기 (오늘 묶음) | 대기 |
+| 2026-12-08_02_세무서대기실.jpg (민원인·직원·번호판 흐림) | 서광주세무서 민원실 대기석 | 대기 (오늘 묶음) | 대기 |
