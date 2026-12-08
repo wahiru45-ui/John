@@ -232,6 +232,7 @@ namespace Matbap
             string tm = t0.ToString("tt hh:mm", new System.Globalization.CultureInfo("ko-KR"));
             B.AddRange(new byte[] { 0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01 });
             text("\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x33 }); text(tm + "\n");
+            long no = Fs.Long(o, "no"); if (no > 0) text(no + "번\n");
             B.AddRange(new byte[] { 0x1D, 0x21, 0x11 }); string table = Fs.Str(o, "table");
             text((!string.IsNullOrEmpty(table) && table != "0" ? table + "번 테이블" : "주문") + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
             string resv = Fs.Str(o, "resv");
