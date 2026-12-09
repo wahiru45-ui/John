@@ -74,6 +74,27 @@ service cloud.firestore {
             || (request.resource.data.method == 'bank' && request.resource.data.status == 'wait'));
       allow list, update, delete: if request.auth != null;
     }
+    // ===== 단체도시락 (danche.html / danche-admin.html) =====
+    match /groupOrders/{id} {
+      allow create: if true;
+      allow get: if true;
+      allow list, delete: if request.auth != null;
+      allow update: if request.auth != null
+        || (request.resource.data.phone == resource.data.phone
+            && (request.resource.data.status in ['신청', '종료']
+                || request.resource.data.status == resource.data.status
+                || (request.resource.data.status == '진행중'
+                    && get(/databases/$(database)/documents/settings/danche).data.autoAccept == true)));
+    }
+    match /groupPays/{id} {
+      allow get: if true;
+      allow create: if request.resource.data.amount is int
+        && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
+        && request.resource.data.ym is string
+        && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)
+            || (request.resource.data.method == 'bank' && request.resource.data.status == 'wait'));
+      allow list, update, delete: if request.auth != null;
+    }
     // 스탬프
     match /stamps/{phone} {
       allow get: if true;

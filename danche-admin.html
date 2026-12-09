@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<link rel="icon" href="logo.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단체도시락 관리</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: #f4f1ec; color: #2b2b2b; padding-bottom: 40px; }
+  header { background: #2f5d8a; color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 20px; }
+  header button { background: rgba(255,255,255,.2); color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 14px; }
+  .box { background: #fff; margin: 12px; border-radius: 14px; padding: 16px; }
+  #login input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; margin-top: 8px; }
+  #login button { width: 100%; padding: 14px; border: none; border-radius: 10px; background: #2f5d8a; color: #fff; font-size: 16px; font-weight: 700; margin-top: 12px; }
+  #loginMsg { color: #c33; font-size: 14px; margin-top: 8px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px; }
+  .tabs button { padding: 12px 4px; border-radius: 12px; border: 1px solid #ccc; background: #fff; font-size: 15px; }
+  .tabs button.on { background: #2f5d8a; color: #fff; border-color: #2f5d8a; font-weight: 700; }
+  .dnav { display: flex; align-items: center; gap: 8px; margin: 0 12px; }
+  .dnav button { width: 44px; height: 40px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 16px; }
+  .dnav input { flex: 1; padding: 9px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px; text-align: center; }
+  .sumbox { background: #eaf1f8; border-radius: 12px; padding: 12px 14px; margin: 12px; font-size: 15px; line-height: 1.7; }
+  .sumbox b { font-size: 17px; }
+  .card { background: #fff; border-radius: 14px; margin: 10px 12px; padding: 14px; border-left: 5px solid #2f5d8a; }
+  .card.wait { border-left-color: #e0a100; }
+  .card.done { border-left-color: #999; opacity: .75; }
+  .card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card .co { font-size: 18px; font-weight: 700; }
+  .tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 10px; color: #fff; white-space: nowrap; }
+  .tag.wait { background: #e0a100; } .tag.ok { background: #2a8a4a; } .tag.done { background: #888; } .tag.meal { background: #d9532b; }
+  .card .ln { font-size: 14px; color: #555; margin-top: 5px; line-height: 1.5; word-break: keep-all; }
+  .card .ln a { color: #2f5d8a; }
+  .card .items { font-size: 16px; font-weight: 700; margin-top: 8px; }
+  .card .btns { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .card .btns button { flex: 1; min-width: 90px; padding: 10px 6px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 14px; }
+  .card .btns .pri { background: #2a8a4a; border-color: #2a8a4a; color: #fff; font-weight: 700; }
+  .card .btns .blue { background: #2f5d8a; border-color: #2f5d8a; color: #fff; font-weight: 700; }
+  .card .btns .red { color: #c33; border-color: #e0a0a0; }
+  .empty { text-align: center; color: #999; padding: 30px 0; font-size: 15px; }
+  .h3 { font-size: 16px; font-weight: 700; margin: 16px 14px 4px; }
+  .prow { display: flex; justify-content: space-between; padding: 4px 0; font-size: 15px; }
+  .waitln { background: #fff8e6; border: 1px solid #f1d58a; border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 14px; }
+  .waitln button { margin-top: 6px; width: 100%; padding: 9px; border: none; border-radius: 8px; background: #2a8a4a; color: #fff; font-size: 14px; font-weight: 700; }
+  .sw { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; font-size: 16px; }
+  .sw:last-child { border-bottom: none; }
+  .sw small { display: block; font-size: 12px; color: #888; margin-top: 2px; }
+  .sw button { padding: 8px 16px; border-radius: 20px; border: 1px solid #ccc; background: #eee; font-size: 14px; font-weight: 700; min-width: 70px; }
+  .sw button.on { background: #2a8a4a; color: #fff; border-color: #2a8a4a; }
+  .sw button.red.on { background: #c33; border-color: #c33; }
+</style>
+</head>
+<body>
+<header><h1>🏢 단체도시락 관리</h1><button id="logout" style="display:none">로그아웃</button></header>
+
+<div class="box" id="login" style="display:none">
+  <b>직원 로그인</b>
+  <input id="email" type="email" placeholder="이메일" autocomplete="username">
+  <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button id="loginBtn">로그인</button>
+  <p id="loginMsg"></p>
+</div>
+
+<div id="app" style="display:none">
+  <div class="tabs">
+    <button data-tab="day" class="on">📅 날짜별 주문</button>
+    <button data-tab="pay">💰 결제 정산</button>
+    <button data-tab="set">⚙️ 설정</button>
+  </div>
+  <div id="newBox"></div>
+  <div id="vDay">
+    <div class="dnav"><button id="dPrev">◀</button><input type="date" id="dPick"><button id="dNext">▶</button></div>
+    <div class="sumbox" id="daySum"></div>
+    <div id="dayList"></div>
+  </div>
+  <div id="vPay" style="display:none">
+    <div class="dnav"><button id="mPrev">◀</button><input id="mTitle" readonly><button id="mNext">▶</button></div>
+    <div class="sumbox" id="paySum"></div>
+    <div id="payList"></div>
+  </div>
+  <div id="vSet" style="display:none">
+    <div class="box">
+      <div class="sw"><div>주문 자동 수락<small>켜 두면 손님 주문이 바로 '확인됨'이 돼요</small></div><button id="swAuto">끔</button></div>
+      <div class="sw"><div>오늘 주문 마감<small>켜 두면 손님 화면에서 주문을 못 넣어요</small></div><button id="swClose" class="red">끔</button></div>
+    </div>
+    <div class="box" style="font-size:14px;line-height:1.7;color:#555">
+      손님 주문 주소<br><b id="custUrl"></b><br>
+      <button id="copyUrl" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fafafa">주소 복사</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const firebaseConfig = {
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app), auth = getAuth(app);
+
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+const MEALS = ["아침", "점심", "저녁"];
+const won = n => (n || 0).toLocaleString("ko-KR") + "원";
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const label = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mealOf = o => o.meal || "점심";
+const custKey = s => String(s.phone || "").replace(/[^0-9]/g, "") + "|" + String(s.name || "").trim();
+const mapUrl = a => "https://map.kakao.com/link/search/" + encodeURIComponent(String(a || "").replace(/\s*\(.*?\)\s*/g, " ").trim());
+const CUST_URL = "https://wahiru45-ui.github.io/John/danche.html";
+const TODAY = ymd(new Date());
+
+let subs = [], pays = [], setting = {}, started = false;
+let tab = "day", day = TODAY, ym = TODAY.slice(0, 7);
+
+// ===== 로그인 =====
+const $ = id => document.getElementById(id);
+async function doLogin() {
+  const e = $("email").value.trim(), p = $("pw").value;
+  if (!e || !p) { $("loginMsg").textContent = "이메일과 비밀번호를 넣어 주세요."; return; }
+  $("loginBtn").disabled = true;
+  try { await signInWithEmailAndPassword(auth, e, p); }
+  catch (err) { $("loginMsg").textContent = "로그인하지 못했어요 (" + (err.code || err.message) + ")"; }
+  $("loginBtn").disabled = false;
+}
+$("loginBtn").onclick = doLogin;
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+$("logout").onclick = () => signOut(auth);
+onAuthStateChanged(auth, user => {
+  $("login").style.display = user ? "none" : "block";
+  $("app").style.display = user ? "block" : "none";
+  $("logout").style.display = user ? "block" : "none";
+  if (user && !started) start();
+});
+
+function start() {
+  started = true;
+  onSnapshot(query(collection(db, "groupOrders"), orderBy("createdAt", "desc")), snap => {
+    subs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render(); autoConfirm();
+  }, err => { $("dayList").innerHTML = `<div class="empty">불러오지 못했어요: ${esc(err.message)}</div>`; });
+  onSnapshot(collection(db, "groupPays"), snap => { pays = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+  onSnapshot(doc(db, "settings", "danche"), snap => { setting = snap.exists() ? snap.data() : {}; render(); autoConfirm(); }, () => {});
+}
+
+// ===== 화면 =====
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+$("dPick").value = day;
+$("dPick").onchange = () => { day = $("dPick").value || TODAY; render(); };
+const moveDay = n => { const d = new Date(day + "T00:00"); d.setDate(d.getDate() + n); day = ymd(d); $("dPick").value = day; render(); };
+$("dPrev").onclick = () => moveDay(-1); $("dNext").onclick = () => moveDay(1);
+const moveMon = n => { const d = new Date(ym + "-01T00:00"); d.setMonth(d.getMonth() + n); ym = ymd(d).slice(0, 7); render(); };
+$("mPrev").onclick = () => moveMon(-1); $("mNext").onclick = () => moveMon(1);
+$("custUrl").textContent = CUST_URL;
+$("copyUrl").onclick = async () => { try { await navigator.clipboard.writeText(CUST_URL); $("copyUrl").textContent = "복사했어요 ✓"; } catch { prompt("길게 눌러 복사해 주세요", CUST_URL); } };
+
+const qtyOf = o => (o.items || []).reduce((a, i) => a + (i.qty || 0), 0);
+const itemsTxt = o => (o.items || []).map(i => `${i.name} ${i.qty}개`).join(" · ");
+const custLines = s => `
+  <div class="ln">👤 ${esc(s.name)} · <a href="tel:${esc(String(s.phone || "").replace(/[^0-9]/g, ""))}">${esc(s.phone)}</a></div>
+  <div class="ln">📍 <a href="${mapUrl(s.addr)}" target="_blank" rel="noopener">${esc(s.addr)}</a></div>
+  ${s.time ? `<div class="ln">⏰ ${esc(s.time)}</div>` : ""}
+  ${s.memo ? `<div class="ln">📝 ${esc(s.memo)}</div>` : ""}`;
+
+function render() {
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  $("vDay").style.display = tab === "day" ? "block" : "none";
+  $("vPay").style.display = tab === "pay" ? "block" : "none";
+  $("vSet").style.display = tab === "set" ? "block" : "none";
+  // 새로 들어온 주문 (확인 대기)
+  const wait = subs.filter(s => s.status === "신청");
+  $("newBox").innerHTML = wait.length ? `<div class="h3">🔔 확인 기다리는 주문 ${wait.length}건</div>` + wait.map(s => `
+    <div class="card wait">
+      <div class="top"><span class="co">${esc(s.company || s.name)}</span><span class="tag wait">확인 대기</span></div>
+      ${custLines(s)}
+      ${(s.orders || []).map(o => `<div class="items">${label(o.date)} <span class="tag meal">${mealOf(o)}</span> ${itemsTxt(o)} · ${won(o.amount)}</div>`).join("")}
+      <div class="btns"><button class="pri" data-ok="${s.id}">✅ 주문 확인</button><button class="red" data-end="${s.id}">거절·취소</button></div>
+    </div>`).join("") : "";
+  if (tab === "day") renderDay();
+  if (tab === "pay") renderPay();
+  $("swAuto").textContent = setting.autoAccept ? "켬" : "끔"; $("swAuto").classList.toggle("on", !!setting.autoAccept);
+  $("swClose").textContent = setting.closeAll ? "켬" : "끔"; $("swClose").classList.toggle("on", !!setting.closeAll);
+}
+
+function renderDay() {
+  const rows = [];
+  subs.forEach(s => { if (s.status === "종료") return; (s.orders || []).forEach((o, i) => { if (o.date === day) rows.push({ s, o, i }); }); });
+  rows.sort((a, b) => MEALS.indexOf(mealOf(a.o)) - MEALS.indexOf(mealOf(b.o)));
+  const tot = {}; let n = 0, w = 0;
+  rows.filter(r => r.s.status === "진행중").forEach(({ o }) => { (o.items || []).forEach(i => { tot[i.name] = (tot[i.name] || 0) + i.qty; }); n += qtyOf(o); w += o.amount || 0; });
+  $("daySum").innerHTML = `<b>${label(day)}</b> 확인된 주문 ${rows.filter(r => r.s.status === "진행중").length}곳<br>` +
+    (n ? `${Object.entries(tot).map(([k, v]) => `${k} <b>${v}</b>개`).join(" · ")}<br>합계 ${n}개 · ${won(w)}` : "확인된 주문이 없어요");
+  $("dayList").innerHTML = rows.map(({ s, o, i }) => {
+    const st = o.delivered ? "done" : s.status === "신청" ? "wait" : "ok";
+    return `<div class="card ${st}">
+      <div class="top"><span class="co">${esc(s.company || s.name)} <span class="tag meal">${mealOf(o)}</span></span>
+        <span class="tag ${st}">${o.delivered ? "배달 완료" : s.status === "신청" ? "확인 대기" : "확인됨"}</span></div>
+      <div class="items">${itemsTxt(o)} · ${won(o.amount)}</div>
+      ${custLines(s)}
+      <div class="btns">
+        ${s.status === "신청" ? `<button class="pri" data-ok="${s.id}">✅ 주문 확인</button>` : ""}
+        ${s.status === "진행중" && !o.delivered ? `<button class="blue" data-dv="${s.id}|${i}">🚚 배달 완료</button>` : ""}
+        ${o.delivered ? `<button data-undv="${s.id}|${i}">배달 완료 취소</button>` : `<button class="red" data-del="${s.id}|${i}">이 주문 취소</button>`}
+      </div></div>`;
+  }).join("") || `<div class="empty">${label(day)} 단체 주문이 없어요</div>`;
+}
+
+function renderPay() {
+  const m = Number(ym.slice(5));
+  $("mTitle").value = `${ym.slice(0, 4)}년 ${m}월`;
+  const by = {};
+  const get = s => by[custKey(s)] = by[custKey(s)] || { name: s.name, company: s.company || "", phone: s.phone, use: 0, n: 0, done: 0, waits: [] };
+  subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => { if (String(o.date).startsWith(ym)) { const c = get(s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; } }); });
+  pays.forEach(r => { if (r.ym !== ym) return; const c = by[r.key] || (by[r.key] = { name: r.name, company: "", phone: r.phone, use: 0, n: 0, done: 0, waits: [] });
+    if (r.status === "done") c.done += r.amount || 0; else if (r.status === "wait") c.waits.push(r); });
+  const list = Object.values(by).sort((a, b) => b.use - a.use);
+  const U = list.reduce((a, c) => a + c.use, 0), D = list.reduce((a, c) => a + c.done, 0);
+  $("paySum").innerHTML = `${m}월 이용 <b>${won(U)}</b> · 결제 <b>${won(D)}</b><br>입금 확인 대기 ${list.reduce((a, c) => a + c.waits.length, 0)}건`;
+  const link = `${CUST_URL}?ym=${ym}`;
+  $("payList").innerHTML = list.map(c => `<div class="card">
+    <div class="top"><span class="co">${esc(c.company || c.name)}</span><span class="tag ${c.done >= c.use && c.use ? "ok" : "wait"}">${c.done >= c.use && c.use ? "결제 끝" : "결제 전"}</span></div>
+    <div class="ln">👤 ${esc(c.name)} · ${esc(c.phone)}</div>
+    <div class="prow"><span>이용 (${c.n}개)</span><b>${won(c.use)}</b></div>
+    <div class="prow"><span>결제한 금액</span><b>${won(c.done)}</b></div>
+    ${c.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금했다고 함 · ${r.cashReceipt && r.cashReceipt.type !== "없음" ? `현금영수증 ${esc(r.cashReceipt.type)} ${esc(r.cashReceipt.no)}` : "현금영수증 필요 없음"}
+      <button data-paid="${r.id}">입금 확인했어요</button></div>`).join("")}
+    <div class="btns"><button data-sms="${esc(c.phone)}|${c.use}|${esc(c.company || c.name)}">📩 결제 안내 문자</button></div>
+  </div>`).join("") || `<div class="empty">${m}월 단체 주문이 없어요</div>`;
+  $("payList").dataset.link = link;
+}
+
+// ===== 버튼 =====
+const alarm = msg => ({ alarm: { at: Date.now(), msg } });
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  try {
+    if (t.dataset.ok) {
+      const s = subs.find(x => x.id === t.dataset.ok);
+      await updateDoc(doc(db, "groupOrders", s.id), { status: "진행중", okAt: serverTimestamp(), ...alarm(`${s.company || s.name}, 단체 주문이 확인됐어요 ✅`) });
+    }
+    if (t.dataset.end) {
+      if (!confirm("이 주문을 거절(취소)할까요?")) return;
+      await updateDoc(doc(db, "groupOrders", t.dataset.end), { status: "종료", ...alarm("주문이 취소됐어요. 궁금한 점은 062-385-3450으로 연락 주세요.") });
+    }
+    if (t.dataset.dv || t.dataset.undv || t.dataset.del) {
+      const [id, i] = (t.dataset.dv || t.dataset.undv || t.dataset.del).split("|");
+      const s = subs.find(x => x.id === id); const orders = [...(s.orders || [])]; const o = orders[+i];
+      if (t.dataset.dv) { orders[+i] = { ...o, delivered: true }; await updateDoc(doc(db, "groupOrders", id), { orders, ...alarm(`도시락이 도착했어요 🍱\n맛있게 드세요!`) }); }
+      if (t.dataset.undv) { const { delivered, ...rest } = o; orders[+i] = rest; await updateDoc(doc(db, "groupOrders", id), { orders }); }
+      if (t.dataset.del) {
+        if (!confirm(`${s.company || s.name} ${label(o.date)} ${mealOf(o)} 주문을 취소할까요?`)) return;
+        orders.splice(+i, 1);
+        await updateDoc(doc(db, "groupOrders", id), { orders, total: orders.reduce((a, x) => a + (x.amount || 0), 0), ...(orders.length ? {} : { status: "종료" }),
+          ...alarm(`${label(o.date)} ${mealOf(o)} 주문이 취소됐어요.`) });
+      }
+    }
+    if (t.dataset.paid) {
+      if (!confirm("통장에 입금된 걸 확인하셨나요?")) return;
+      await updateDoc(doc(db, "groupPays", t.dataset.paid), { status: "done", confirmedAt: serverTimestamp() });
+    }
+    if (t.dataset.sms) {
+      const [ph, use, nm] = t.dataset.sms.split("|");
+      const m = Number(ym.slice(5));
+      const body = `${nm} 담당자님, 맛있는밥집 단체도시락 ${m}월 이용 금액은 ${won(+use)}이에요.\n아래 링크에서 카드 결제나 계좌이체를 하실 수 있어요.\n${$("payList").dataset.link}\n\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
+      location.href = `sms:${ph.replace(/[^0-9]/g, "")}${/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
+    }
+    if (t.id === "swAuto") await setDoc(doc(db, "settings", "danche"), { autoAccept: !setting.autoAccept }, { merge: true });
+    if (t.id === "swClose") await setDoc(doc(db, "settings", "danche"), { closeAll: !setting.closeAll }, { merge: true });
+  } catch (err) { alert("저장하지 못했어요: " + err.message); }
+});
+
+// 자동 수락이 켜져 있으면 대기 중인 주문을 바로 확인
+const autoDone = new Set();
+async function autoConfirm() {
+  if (!setting.autoAccept) return;
+  for (const s of subs) {
+    if (s.status !== "신청" || autoDone.has(s.id)) continue;
+    autoDone.add(s.id);
+    try { await updateDoc(doc(db, "groupOrders", s.id), { status: "진행중", autoOk: true, okAt: serverTimestamp(), ...alarm(`${s.company || s.name}, 단체 주문이 확인됐어요 ✅`) }); } catch {}
+  }
+}
+</script>
+</body>
+</html>
