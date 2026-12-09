@@ -2015,7 +2015,7 @@ $("cAddr").addEventListener("input", () => checkGeo());
 let postP = null;
 function loadPostcode() {
   if (window.daum?.Postcode) return Promise.resolve();
-  postP = postP || new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"; sc.onload = res; sc.onerror = () => { postP = null; rej(); }; document.head.appendChild(sc); });
+  postP = postP || new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"; sc.onload = res; sc.onerror = () => { postP = null; rej(); }; document.head.appendChild(sc); });
   return postP;
 }
 const closePost = () => { if ($("postBox").classList.contains("on")) popLayer("post"); };
