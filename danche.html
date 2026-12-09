@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<link rel="manifest" href="danche.webmanifest">
+<meta name="theme-color" content="#d9532b">
 <link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -975,5 +977,6 @@ function showDebug() {
 if (me.subs.length) loadMine().then(showDebug); else showDebug();
 </script>
 <script src="biz.js?v=6"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js").catch(function(){});</script>
 </body>
 </html>

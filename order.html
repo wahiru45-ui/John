@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<link rel="manifest" href="order.webmanifest">
+<meta name="theme-color" content="#c8352a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>광주 쌍촌동 배달도시락 주문 | 맛있는밥집 쌍촌본점</title>
@@ -2491,5 +2493,6 @@ addEventListener("pagehide", saveCart);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveCart(); });
 </script>
 <script src="biz.js?v=6"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js").catch(function(){});</script>
 </body>
 </html>

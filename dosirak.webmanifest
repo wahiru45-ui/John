@@ -1,0 +1,32 @@
+{
+ "id": "dosirak.html",
+ "name": "맛있는밥집 정기도시락",
+ "short_name": "정기도시락",
+ "start_url": "dosirak.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#fffcf9",
+ "theme_color": "#23452b",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "app-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
