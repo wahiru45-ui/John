@@ -68,6 +68,15 @@ android {
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
             buildConfigField "boolean", "ASK_LOCATION", "false"
         }
+        danche {
+            dimension "role"
+            applicationId "kr.matbap.danche"
+            buildConfigField "String", "PUSH_TOPIC", "\"\""
+            resValue "string", "app_name", "맛있는밥집 단체도시락"
+            buildConfigField "String", "START_URL", "\"${BASE}danche.html\""
+            buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
+            buildConfigField "boolean", "ASK_LOCATION", "false"
+        }
         freerider {
             dimension "role"
             applicationId "kr.matbap.freerider"
@@ -97,6 +106,7 @@ android {
         getByName('dosirak') { java.srcDir 'src/push/java' }
         getByName('freerider') { java.srcDir 'src/push/java' }
         getByName('store') { java.srcDir 'src/nopush/java' }
+        getByName('danche') { java.srcDir 'src/nopush/java' }
         getByName('rider') { java.srcDir 'src/nopush/java' }
     }
 
