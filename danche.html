@@ -169,7 +169,7 @@
   </section>
 
   <section>
-    <h2>3. 주문하시는 곳</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">3. 주문하시는 곳</h2><button type="button" id="clearMe" style="padding:6px 12px;border-radius:8px;border:1px solid #e0a0a0;background:#fff;color:#c33;font-size:13px">고객 내용 지우기</button></div>
     <div class="saved" id="savedBox" style="display:none"></div>
     <div id="infoForm">
     <label>회사·단체 이름</label>
@@ -535,6 +535,13 @@ document.addEventListener("click", e => {
   if (t.dataset.clear && active) { delete cart[activeSlot()]; render(); }
 });
 
+const SEEN_KEY = "danche_seen";
+// ===== 고객 내용 지우기: 이 휴대폰에 저장된 정보·입력칸 비우기 (가게 주문 기록은 그대로) =====
+document.getElementById("clearMe").addEventListener("click", () => {
+  if (!confirm("이 휴대폰에 저장된 고객 정보와 입력한 내용을 지울까요?\n(가게에 들어간 주문은 그대로 남아요)")) return;
+  try { localStorage.removeItem(LS); localStorage.removeItem(SEEN_KEY); } catch {}
+  location.href = location.pathname;
+});
 // ===== 카카오(다음) 주소 찾기 =====
 const syncAddr = () => {
   const m = document.getElementById("addrMain").value.trim(), d = document.getElementById("addrDetail").value.trim();
