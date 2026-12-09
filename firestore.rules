@@ -39,6 +39,24 @@ service cloud.firestore {
             && request.resource.data.paySent == true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paySent', 'paySentAt']));
     }
+    // 손님 리뷰: 배달·포장 완료된 주문 하나에 한 번만, 완료 20분 뒤부터 주문 4일 안에 (문서 이름 = 주문 번호)
+    match /reviews/{orderId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['stars', 'text', 'items', 'name', 'shop', 'code', 'at'])
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300
+        && request.resource.data.items is list && request.resource.data.items.size() <= 30
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.shop in ['a', 'b', 'ab']
+        && request.resource.data.code is string && request.resource.data.code.size() <= 12
+        && request.resource.data.at == request.time
+        && exists(/databases/$(database)/documents/onlineOrders/$(orderId))
+        && get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.status == 'done'
+        && request.time < get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.createdAt + duration.value(4, 'd')
+        && (!('doneAt' in get(/databases/$(database)/documents/onlineOrders/$(orderId)).data)
+            || request.time > get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.doneAt + duration.value(20, 'm'));
+      allow update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
     // 주문번호 번호표 (날짜별 오늘 몇 번째 주문인지): 손님은 1씩만 올릴 수 있어요
     match /orderSeq/{day} {
       allow get: if true;

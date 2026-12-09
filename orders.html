@@ -256,6 +256,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <a id="callBtn" href="call.html" target="_blank">전화 주문 입력</a>
     <a id="custBtn" href="customers.html" target="_blank">손님 관리</a>
     <button id="setBtn">⚙ 영업시간·할인</button>
+    <button id="rvBtn">⭐ 리뷰</button>
     <button id="muteBtn" class="hide">🔕 알림 멈추기</button>
     <button id="printBtn">자동 인쇄 켜짐</button>
     <button id="accBtn">자동 접수 꺼짐</button>
@@ -310,6 +311,14 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 </div>
 
 <!-- 영업시간·할인 설정 창 -->
+<div class="modal" id="rvModal">
+  <div class="sheet">
+    <div class="shead"><h3>⭐ 손님 리뷰</h3><button id="rvMClose">닫기</button></div>
+    <p style="font-size:13px;color:var(--soft);margin:10px 2px">손님이 배달·포장 완료 30분 뒤부터 3일 안에 쓸 수 있어요. 숨기기는 욕설·개인정보가 있을 때만 써 주세요.</p>
+    <div id="rvMSum" style="font-size:15px;margin:6px 2px 4px"></div>
+    <div id="rvMList"></div>
+  </div>
+</div>
 <div class="modal" id="setModal">
   <div class="sheet">
     <div class="shead"><h3>영업시간·할인 설정</h3><button id="sClose">닫기</button></div>
@@ -1453,7 +1462,7 @@ onAuthStateChanged(auth, user => {
   $("app").classList.toggle("hide", !user);
   if (unsub) { unsub(); unsub = null; }
   if (unsubS) { unsubS(); unsubS = null; }
-  if (user) { listen(); listenSettings(); watchPT(); bankListen(); watchAA(); }
+  if (user) { listen(); listenSettings(); watchPT(); bankListen(); watchAA(); rvListen(); }
 });
 
 // ===== 영업시간·할인 설정 =====
@@ -1709,6 +1718,47 @@ const readTips = () => [...document.querySelectorAll("#sTips .tiprow")].map(r =>
 $("sAddTip").onclick = () => { const ts = readTips(); const last = ts[ts.length - 1]; ts.push({ upto: last ? last.upto + 2 : 2, fee: last ? last.fee + 2000 : 0, min: last ? last.min || 0 : 0 }); drawTips(ts); };
 $("sTips").addEventListener("click", e => { const d = e.target.closest(".tdel"); if (!d) return; d.closest(".tiprow").remove(); if (!readTips().length) drawTips([]); });
 const closeSet = () => { $("setModal").classList.remove("on"); document.body.style.overflow = ""; };
+// ===== 손님 리뷰: 답글·숨기기 =====
+let RVS = [], rvFirst = true;
+const rvStars = n => "★".repeat(n) + `<span style="color:#ddd">${"★".repeat(5 - n)}</span>`;
+function rvListen() {
+  onSnapshot(collection(db, "reviews"), snap => {
+    const before = new Set(RVS.map(r => r.id));
+    RVS = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.toMillis ? b.at.toMillis() : 0) - (a.at && a.at.toMillis ? a.at.toMillis() : 0)));
+    if (!rvFirst) RVS.filter(r => !before.has(r.id)).forEach(r => printNote(`⭐ 새 리뷰 ${r.stars}점 (주문 ${r.code || ""}) ${r.text ? "— " + r.text.slice(0, 30) : ""}`, r.stars <= 2));
+    rvFirst = false; rvDrawM();
+  }, e => console.error(e));
+}
+function rvDrawM() {
+  const wait = RVS.filter(r => !r.reply && !r.hidden).length, shown = RVS.filter(r => !r.hidden && r.stars);
+  $("rvBtn").textContent = wait ? `⭐ 리뷰 · 답글 대기 ${wait}` : "⭐ 리뷰";
+  $("rvBtn").style.background = wait ? "#b7791f" : ""; $("rvBtn").style.color = wait ? "#fff" : "";
+  if (!$("rvModal").classList.contains("on")) return;
+  const avg = shown.length ? shown.reduce((t, r) => t + r.stars, 0) / shown.length : 0;
+  $("rvMSum").innerHTML = shown.length ? `평균 <b style="font-size:20px">${avg.toFixed(1)}</b> · 리뷰 ${shown.length}개${wait ? ` · <b style="color:#b7791f">답글 대기 ${wait}개</b>` : ""}` : "아직 리뷰가 없어요.";
+  $("rvMList").innerHTML = RVS.map(r => {
+    const t = r.at && r.at.toDate ? r.at.toDate() : null;
+    return `<div style="background:var(--card);border:1.5px solid ${r.reply || r.hidden ? "var(--line)" : "#e0b45c"};border-radius:12px;padding:12px;margin-top:8px;${r.hidden ? "opacity:.55" : ""}">
+      <div style="display:flex;justify-content:space-between;font-size:14px"><b>${esc(r.name || "손님")} · 주문 ${esc(r.code || "")}${r.shop === "b" ? " · 반찬" : r.shop === "ab" ? " · 밥집+반찬" : ""}</b><span style="color:var(--soft)">${t ? t.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" }) : ""}</span></div>
+      <div style="color:#e0a100;font-size:18px">${rvStars(r.stars || 0)}</div>
+      ${r.text ? `<div style="font-size:15px;white-space:pre-wrap">${esc(r.text)}</div>` : `<div style="font-size:13px;color:var(--soft)">(별점만 남김)</div>`}
+      <div style="font-size:12.5px;color:var(--soft);margin-top:4px">${esc((r.items || []).join(" · "))}</div>
+      ${r.hidden ? `<div style="font-size:13px;color:#c0392b;margin-top:6px">손님 앱에서 숨김</div>` : ""}
+      <div style="display:flex;gap:6px;margin-top:8px"><input data-rvin="${r.id}" value="${esc(r.reply || "")}" placeholder="사장님 답글" maxlength="200" style="flex:1;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font-size:14px"><button data-rvsave="${r.id}" style="border:0;border-radius:10px;background:#1f1a15;color:#fff;padding:0 12px;font-weight:700">${r.reply ? "고치기" : "답글"}</button><button data-rvhide="${r.id}" style="border:0;border-radius:10px;background:var(--chip);padding:0 10px;font-weight:700">${r.hidden ? "보이기" : "숨기기"}</button></div>
+    </div>`;
+  }).join("");
+}
+$("rvBtn").onclick = () => { $("rvModal").classList.add("on"); document.body.style.overflow = "hidden"; rvDrawM(); };
+const closeRv = () => { $("rvModal").classList.remove("on"); document.body.style.overflow = ""; };
+$("rvMClose").onclick = closeRv;
+$("rvModal").addEventListener("click", async e => {
+  if (e.target === $("rvModal")) return closeRv();
+  const sv = e.target.closest("[data-rvsave]"), hd = e.target.closest("[data-rvhide]");
+  try {
+    if (sv) { const v = document.querySelector(`[data-rvin="${sv.dataset.rvsave}"]`).value.trim().slice(0, 200); sv.disabled = true; await updateDoc(doc(db, "reviews", sv.dataset.rvsave), v ? { reply: v, replyAt: serverTimestamp() } : { reply: deleteField(), replyAt: deleteField() }); printNote(v ? "✔ 답글을 달았어요" : "답글을 지웠어요"); }
+    if (hd) { const r = RVS.find(x => x.id === hd.dataset.rvhide); if (!r) return; if (!r.hidden && !confirm("이 리뷰를 손님 앱에서 숨길까요? 욕설·개인정보가 있을 때만 숨겨 주세요.")) return; await updateDoc(doc(db, "reviews", r.id), { hidden: !r.hidden }); }
+  } catch (err) { alert("저장 실패: " + err.message); if (sv) sv.disabled = false; }
+});
 $("sClose").onclick = closeSet;
 $("setModal").addEventListener("click", e => { if (e.target === $("setModal")) closeSet(); });
 $("sSave").onclick = async () => {

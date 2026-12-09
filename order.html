@@ -69,6 +69,31 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 body.shopB .shopSw button.on{background:#2f6b2a}
 body.shopB header{background:#2f6b2a}
 body.shopB .chips a.on{background:#2f6b2a}
+.shopSw button.rvBtn{flex:.9;color:#8a5a00}
+.rvb{display:flex;align-items:center;gap:8px;background:#fff7e6;border:1.5px solid #f0d9a6;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.rvb span{flex:1}
+.rvb .go{border:0;border-radius:10px;background:#b7791f;color:#fff;font-weight:700;padding:8px 12px;font-size:14px;white-space:nowrap}
+.rvb .x{border:0;background:none;color:var(--soft);font-size:18px;padding:4px}
+.rvp{position:fixed;inset:0;z-index:25;background:var(--bg);overflow:auto;display:none}
+.rvp.on{display:block}
+.rvp .hd{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.rvp .hd h3{margin:0;font-size:20px}
+.rvp .hd button{border:0;background:#efe5d6;border-radius:10px;padding:8px 14px;font-size:15px;font-weight:700}
+.rvsum{display:flex;align-items:center;gap:14px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:14px 0 10px}
+.rvsum b{font-size:34px}
+.rvst{color:#e0a100;letter-spacing:1px}
+.rvst i{color:#ddd;font-style:normal}
+.rvf{display:flex;gap:6px;margin-bottom:6px}
+.rvf button{border:0;border-radius:999px;padding:7px 14px;font-size:14px;background:#efe5d6;color:var(--soft)}
+.rvf button.on{background:#b7791f;color:#fff;font-weight:700}
+.rvi{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px;font-size:15px}
+.rvi .top{display:flex;justify-content:space-between;font-size:14px}
+.rvi .its{font-size:12.5px;color:var(--soft);margin-top:4px}
+.rvi .own{background:#f6efe6;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
+.rvStars{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.rvStars button{border:0;background:none;font-size:38px;color:#ddd;padding:0 2px;line-height:1}
+.rvStars button.on{color:#e0a100}
+#rvText{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;font-family:inherit;resize:vertical}
 input,textarea{font:16px "Noto Sans KR",sans-serif;color:var(--ink)}
 .search{width:100%;padding:10px 44px 10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
 .search::-webkit-search-cancel-button{display:none}
@@ -275,15 +300,29 @@ li.in{background:var(--pick)}
   </div>
 </div>
 <div class="wrap hide" id="trackBar"></div>
+<div class="wrap hide" id="rvBar"></div>
 <div class="closed" id="closed"></div>
 <div class="bar"><div class="wrap">
-  <div class="shopSw" id="shopSw" role="tablist"><button type="button" data-shop="a" class="on" role="tab">🍚 밥집</button><button type="button" data-shop="b" role="tab">🥢 반찬</button></div>
+  <div class="shopSw" id="shopSw" role="tablist"><button type="button" data-shop="a" class="on" role="tab">🍚 밥집</button><button type="button" data-shop="b" role="tab">🥢 반찬</button><button type="button" class="rvBtn" id="rvOpen">⭐ 리뷰</button></div>
   <div class="qwrap"><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="메뉴 이름으로 찾기" aria-label="메뉴 검색"><button type="button" id="qClear" class="qclr hide" aria-label="검색어 지우기">✕</button></div>
   <nav class="chips" id="chips"></nav>
 </div></div>
 <main class="wrap"><div id="list"></div><p class="empty" id="empty">찾는 메뉴가 없어요.</p></main>
 
 <div class="toast" id="toast"></div>
+<!-- 리뷰 보기 -->
+<div class="rvp" id="rvPanel" role="dialog" aria-label="리뷰"><div class="hd"><h3>⭐ 리뷰</h3><button type="button" id="rvClose">닫기</button></div>
+<div class="wrap" style="padding-bottom:40px"><div class="rvsum" id="rvSum"></div>
+<div class="rvf" id="rvFilter"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="a">🍚 밥집</button><button type="button" data-f="b">🥢 반찬</button></div>
+<div id="rvList"></div></div></div>
+<!-- 리뷰 쓰기 -->
+<div class="alcM" id="rvWrite" role="dialog" aria-modal="true"><div class="abox">
+  <h3>음식은 어떠셨어요?</h3>
+  <p id="rvWho">주문한 메뉴</p>
+  <div class="rvStars" id="rvStars"><button type="button" data-s="1" aria-label="1점">★</button><button type="button" data-s="2" aria-label="2점">★</button><button type="button" data-s="3" aria-label="3점">★</button><button type="button" data-s="4" aria-label="4점">★</button><button type="button" data-s="5" aria-label="5점">★</button></div>
+  <textarea id="rvText" rows="3" maxlength="300" placeholder="맛, 양, 배달은 어땠나요? (안 써도 돼요)"></textarea>
+  <div class="abtn"><button type="button" class="no" id="rvCancel">나중에</button><button type="button" class="ok" id="rvSend" disabled>리뷰 남기기</button></div>
+</div></div>
 <!-- 주류 담을 때 동의 창 -->
 <div class="alcM" id="alcM" role="dialog" aria-modal="true"><div class="abox">
   <h3>🔞 주류 주문 확인</h3>
@@ -436,7 +475,7 @@ li.in{background:var(--pick)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, doc, getDoc, updateDoc, onSnapshot, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -1590,13 +1629,13 @@ function drawChips() { $("chips").innerHTML = MENU.map((c, ci) => inShop(c) ? `<
 function setShop(v, scroll) {
   SHOPV = v === "b" ? "b" : "a"; try { localStorage.setItem("mbjShop", SHOPV); } catch {}
   document.body.classList.toggle("shopB", SHOPV === "b");
-  document.querySelectorAll("#shopSw button").forEach(b => { const on = b.dataset.shop === SHOPV; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  document.querySelectorAll("#shopSw button[data-shop]").forEach(b => { const on = b.dataset.shop === SHOPV; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
   $("brandSub").textContent = SHOPV === "b" ? "반찬" : "쌍촌본점";
   $("brandTag").textContent = SHOPV === "b" ? "오늘 만든 국·찌개·반찬·김치를 집으로" : "매일 다른 반찬, 집밥 같은 든든한 한 끼";
   drawChips(); if (typeof renderList === "function" && scroll !== null) { renderList(); }
   if (scroll) { const b = document.querySelector(".bar"); window.scrollTo({ top: b.offsetTop + 1, behavior: "smooth" }); }
 }
-document.querySelectorAll("#shopSw button").forEach(b => b.onclick = () => { if (b.dataset.shop !== SHOPV) setShop(b.dataset.shop, true); });
+document.querySelectorAll("#shopSw button[data-shop]").forEach(b => b.onclick = () => { if (b.dataset.shop !== SHOPV) setShop(b.dataset.shop, true); });
 setShop(SHOPV, null);
 const ctlHTML = id => {
   const q = cart.get(id) || 0;
@@ -1889,7 +1928,9 @@ const RAW_CLOSE = {
   checkout: () => { $("checkout").classList.remove("on"); if (!$("donePanel").classList.contains("on")) document.body.style.overflow = ""; },
   post: () => { $("postBox").classList.remove("on"); $("postWrap").innerHTML = ""; },
   done: () => { $("donePanel").classList.remove("on"); document.body.style.overflow = ""; doneId = null; payPanel({}, false); window.scrollTo({ top: 0, behavior: "smooth" }); },
-  alert: () => $("alertBox").classList.remove("on")
+  alert: () => $("alertBox").classList.remove("on"),
+  rv: () => { $("rvPanel").classList.remove("on"); document.body.style.overflow = ""; },
+  rvw: () => $("rvWrite").classList.remove("on")
 };
 function pushLayer(name) {
   if (layers[layers.length - 1] === name) return;
@@ -2274,6 +2315,7 @@ function track(rec) {
     if (prev === "paywait" && st === "new") { if (doneId === rec.id) payPanel(rec, false); bigAlert(rec, "payok"); }
     if (doneId === rec.id) payPanel(rec, st === "paywait");
     if (rec.st !== st) { rec.st = st; saveMine(mine); if (st === "done" || st === "canceled") setTimeout(() => loadStamp(true), 2500); }
+    if (st === "done" && s.exists()) rvAdd(rec, d);
     if (doneId === rec.id) {
       $("doneStatus").textContent = trackText(rec, st);
       $("doneStatus").classList.toggle("ok", ["accepted", "ready", "out", "done"].includes(st));
@@ -2292,6 +2334,71 @@ function track(rec) {
     renderTrack();
   }, () => {}));
 }
+// ===== 리뷰: 다 먹고 나서(배달·픽업 완료 30분 뒤) 쓰기, 3일 안에, 주문 하나에 한 번 =====
+const RVK = "mbj-reviews", RV_WAIT = 30 * 60e3, RV_LIMIT = 3 * 864e5;
+let rvMine = []; try { rvMine = JSON.parse(localStorage.getItem(RVK) || "[]").filter(r => Date.now() - r.dm < RV_LIMIT + 864e5); } catch {}
+const rvSave = () => { try { localStorage.setItem(RVK, JSON.stringify(rvMine)); } catch {} };
+function rvAdd(rec, d) {
+  if (rvMine.some(r => r.id === rec.id)) return;
+  const its = (d.items || []).map(x => String(x.name || "")).filter(Boolean).slice(0, 30);
+  const dm = d.doneAt && d.doneAt.toMillis ? d.doneAt.toMillis() : Date.now();
+  rvMine.push({ id: rec.id, code: String(rec.code || d.code || "").slice(0, 12), its, nm: String((d.customer || {}).name || ""), dm, st: "w" });
+  rvSave(); rvBar();
+}
+const rvReady = r => r.st === "w" && Date.now() >= r.dm + RV_WAIT && Date.now() < r.dm + RV_LIMIT;
+function rvBar() {
+  const r = rvMine.find(rvReady);
+  $("rvBar").classList.toggle("hide", !r);
+  $("rvBar").innerHTML = r ? `<div class="rvb"><span>🍽 맛있게 드셨나요?<br><b>주문 ${esc(r.code)}</b> 리뷰를 남겨 주세요</span><button type="button" class="go" data-rvw="${r.id}">⭐ 리뷰 쓰기</button><button type="button" class="x" data-rvx="${r.id}" aria-label="리뷰 안 쓰기">✕</button></div>` : "";
+}
+setInterval(rvBar, 60000); rvBar();
+let rvCur = null, rvStar = 0;
+function rvDraw() { document.querySelectorAll("#rvStars button").forEach(b => b.classList.toggle("on", +b.dataset.s <= rvStar)); $("rvSend").disabled = !rvStar; }
+document.addEventListener("click", e => {
+  const w = e.target.closest("[data-rvw]"), x = e.target.closest("[data-rvx]");
+  if (x) { const r = rvMine.find(r => r.id === x.dataset.rvx); if (r) { r.st = "x"; rvSave(); rvBar(); } return; }
+  if (!w) return;
+  rvCur = rvMine.find(r => r.id === w.dataset.rvw); if (!rvCur) return;
+  rvStar = 0; $("rvText").value = ""; rvDraw();
+  $("rvWho").textContent = `주문 ${rvCur.code} · ${rvCur.its.map(n => n.replace(/^\[반찬\] /, "")).slice(0, 4).join(", ")}${rvCur.its.length > 4 ? " 외" : ""}`;
+  $("rvWrite").classList.add("on"); pushLayer("rvw");
+});
+document.querySelectorAll("#rvStars button").forEach(b => b.onclick = () => { rvStar = +b.dataset.s; rvDraw(); });
+$("rvCancel").onclick = () => popLayer("rvw");
+$("rvSend").onclick = async () => {
+  if (!rvCur || !rvStar) return;
+  const its = rvCur.its, hasB = its.some(n => n.startsWith("[반찬] ")), hasA = its.some(n => !n.startsWith("[반찬] "));
+  const nm = rvCur.nm.trim(), name = nm ? nm[0] + "**" : "손님";
+  $("rvSend").disabled = true; $("rvSend").textContent = "보내는 중…";
+  try {
+    await setDoc(doc(db, "reviews", rvCur.id), { stars: rvStar, text: $("rvText").value.trim().slice(0, 300), items: its, name, shop: hasA && hasB ? "ab" : hasB ? "b" : "a", code: rvCur.code, at: serverTimestamp() });
+    rvCur.st = "d"; rvSave(); rvBar(); popLayer("rvw"); toast("리뷰 고마워요! 다음에도 맛있게 만들게요");
+  } catch (err) {
+    console.error(err); rvCur.st = "x"; rvSave(); rvBar(); popLayer("rvw");
+    toast("이 주문은 리뷰를 남길 수 없어요 (이미 썼거나 기간이 지났어요)");
+  } finally { $("rvSend").textContent = "리뷰 남기기"; }
+};
+// 리뷰 보기
+let REVIEWS = [], rvF = "all";
+const starTxt = n => "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>`;
+function rvRender() {
+  const all = REVIEWS, n = all.length, avg = n ? all.reduce((t, r) => t + r.stars, 0) / n : 0;
+  $("rvOpen").textContent = n >= 3 ? `⭐ 리뷰 ${avg.toFixed(1)}` : "⭐ 리뷰";
+  if (!$("rvPanel").classList.contains("on")) return;
+  $("rvSum").innerHTML = n ? `<b>${avg.toFixed(1)}</b><div><div class="rvst" style="font-size:20px">${starTxt(Math.round(avg))}</div><div style="font-size:13px;color:var(--soft)">리뷰 ${n}개 · 주문한 손님만 쓸 수 있어요</div></div>` : `<div style="font-size:15px;color:var(--soft)">아직 리뷰가 없어요. 주문하고 첫 리뷰를 남겨 주세요!</div>`;
+  const list = all.filter(r => rvF === "all" || r.shop === rvF || r.shop === "ab");
+  $("rvList").innerHTML = list.map(r => {
+    const t = r.at && r.at.toDate ? r.at.toDate() : null;
+    return `<div class="rvi"><div class="top"><b>${esc(r.name || "손님")}</b><span style="color:var(--soft)">${t ? `${t.getMonth() + 1}/${t.getDate()}` : ""}</span></div><div class="rvst">${starTxt(r.stars)}</div>${r.text ? `<div style="margin-top:2px;white-space:pre-wrap">${esc(r.text)}</div>` : ""}<div class="its">${esc((r.items || []).slice(0, 6).join(" · "))}</div>${r.reply ? `<div class="own"><b>사장님</b> ${esc(r.reply)}</div>` : ""}</div>`;
+  }).join("") || (n ? `<p style="color:var(--soft);text-align:center;margin:24px 0">이 가게 리뷰는 아직 없어요</p>` : "");
+}
+onSnapshot(collection(db, "reviews"), snap => {
+  REVIEWS = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !r.hidden && r.stars).sort((a, b) => ((b.at && b.at.toMillis ? b.at.toMillis() : 0) - (a.at && a.at.toMillis ? a.at.toMillis() : 0)));
+  rvRender();
+}, () => {});
+$("rvOpen").onclick = () => { $("rvPanel").classList.add("on"); $("rvPanel").scrollTop = 0; document.body.style.overflow = "hidden"; pushLayer("rv"); rvRender(); };
+$("rvClose").onclick = () => popLayer("rv");
+$("rvFilter").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; rvF = b.dataset.f; document.querySelectorAll("#rvFilter button").forEach(x => x.classList.toggle("on", x === b)); rvRender(); };
 // ===== 계좌이체: 3분 안에 입금하고 '입금했어요' 누르기 =====
 const PAY_LIMIT = 3 * 60 * 1000;
 let payTick = null;
