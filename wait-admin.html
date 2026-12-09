@@ -159,11 +159,14 @@ async function relay(d){
       tx.set(oref,{id:"wait-"+d.id,table:"",waitNo:x.no,items:x.items,time:Date.now(),status:"new",
         memo:`[대기 ${x.no}번${x.size?" · "+x.size+"명":""}]`+(x.memo?" "+x.memo:""),closed:false,wait:true});
       tx.update(wref,{kitchenSent:true,orderId:"wait-"+d.id,sentAt:Date.now()});
-    })}catch(e){console.log(e)}
+    });
+    db.collection("sales").doc("wait-"+d.id).set({src:"홀",wait:true,items:(d.items||[]).map(i=>({name:i.name,qty:i.qty})),time:Date.now()}).catch(()=>{});
+    }catch(e){console.log(e)}
   }
   if(d.status==="cancel"&&d.kitchenSent&&d.orderId&&!d.orderRemoved){
     try{
       await db.collection("orders").doc(d.orderId).delete();
+      await db.collection("sales").doc(d.orderId).delete().catch(()=>{});
       await db.collection("waitlist").doc(d.id).update({orderRemoved:true});
       beep(3);toast(`⚠ ${d.no}번 대기 취소 → 주방 주문(${d.items.map(i=>i.name+" "+i.qty).join(", ")})도 삭제했습니다`,10000);
     }catch(e){console.log(e)}

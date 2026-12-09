@@ -343,6 +343,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function newId(){return "o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 function net(s){var e=$("net");e.className="net "+s;e.textContent=s==="ok"?"● 실시간 연결됨":s==="err"?"저장 실패 · 연결을 확인하세요":"연결 확인 중… (인터넷 상태를 확인하세요)"}
 function save(o){fs.collection("orders").doc(o.id).set(o).catch(function(){net("err")})}
+/* 재고 관리용 판매 기록 (주방에서 주문이 지워져도 남아요) */
+function logSale(o){try{fs.collection("sales").doc(o.id).set({src:"홀",items:o.items.map(function(i){return{name:i.name,qty:i.qty}}),time:o.time})}catch(e){}}
 function drop(o){fs.collection("orders").doc(o.id).delete().catch(function(){net("err")})}
 function tableOrders(t){return orders.filter(function(o){return o.table==t&&!o.closed})}
 function total(t){var s=0;tableOrders(t).forEach(function(o){o.items.forEach(function(i){s+=i.price*i.qty})});return s}
@@ -530,7 +532,7 @@ function doOrder(){
   cart={};rtv="";renderMenu();
   var b=$("nok");b.textContent="주문 완료!";clearTimeout(window.__nok);window.__nok=setTimeout(function(){b.textContent="주문하기"},1400);
   nextNo(function(n){
-    no.no=n;orders.push(no);save(no);
+    no.no=n;orders.push(no);save(no);logSale(no);
     if(prtOn)printOrders([no]);
     renderKitchen();ping();
   });

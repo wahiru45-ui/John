@@ -126,6 +126,20 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['text', 'at'])
         && request.resource.data.text is string && request.resource.data.text.size() < 500);
     }
+    // ===== 재고 관리 (stock.html) — 가게 직원 로그인만 =====
+    // sales: 홀·대기 주문 판매 기록 (주방 화면에서 주문이 지워져도 남김)
+    match /sales/{id} {
+      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    match /stock/{id} {
+      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    match /stockIn/{id} {
+      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    match /stockCount/{id} {
+      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
     match /receipts/{id} {
       allow read, write: if request.auth != null;
     }

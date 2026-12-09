@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>재고 관리 · 맛있는밥집</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#1f1a15;--soft:#6b6259;--line:#e6ddd1;--red:#c62828;--green:#2e7d32;--blue:#1565c0;--acc:#d35400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.hide{display:none!important}
+button,input,select{font:inherit}
+.login{max-width:360px;margin:15vh auto 0;padding:24px}
+.inp{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;margin-bottom:10px}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--ink);color:#fff;cursor:pointer;min-height:48px}
+.btn.s{padding:8px 12px;min-height:40px;font-size:15px}
+.btn.w{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.r{background:var(--red)}.btn.g{background:var(--green)}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:19px;margin:0;flex:1}
+.tabs{position:sticky;top:52px;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-bottom:1.5px solid var(--line)}
+.tabs button{border:0;background:none;padding:12px 2px;font-weight:700;color:var(--soft);border-bottom:3px solid transparent;font-size:16px}
+.tabs button.on{color:var(--ink);border-color:var(--acc)}
+main{max-width:860px;margin:0 auto;padding:14px 12px 80px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.warn{background:#fdecea;border-color:#f5c2c0}
+.muted{color:var(--soft);font-size:15px}
+h2{font-size:18px;margin:4px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.it{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px}
+.it.low{border-color:var(--red);background:#fff6f5}
+.it .n{font-weight:800;font-size:18px}
+.it .q{font-size:28px;font-weight:800;margin:4px 0}
+.it.low .q{color:var(--red)}
+.it .row{display:flex;gap:6px;margin-top:8px}
+.it .row .btn{flex:1}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--soft);font-weight:700;font-size:14px}
+tfoot td{font-weight:800}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.frm .full{grid-column:1/-1}
+.frm .inp{margin:0}
+.lst .r{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.lst .r span:first-child{flex:1}
+.x{border:0;background:#f1ece5;border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--soft)}
+.map .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.map .src{font-size:13px;color:var(--soft)}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;margin-right:4px}
+.c홀{background:#6d4c41}.c자사앱{background:var(--acc)}.c배민{background:#2ac1bc}.c쿠팡{background:#00a5e5}.c요기요{background:#fa0050}
+.mrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.mrow span:first-child{flex:1;font-weight:700}
+.rec .r{display:grid;grid-template-columns:minmax(0,1fr) 90px 50px 40px;gap:6px;align-items:center;margin-bottom:6px}
+.rec .r .inp{margin:0;padding:9px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-weight:700}
+.dnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.dnav b{flex:1;text-align:center;font-size:18px}
+</style>
+</head>
+<body>
+<div id="loginView" class="login hide">
+  <h1>재고 관리 로그인</h1>
+  <input id="email" class="inp" type="email" placeholder="이메일" autocomplete="username">
+  <input id="pw" class="inp" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button id="loginBtn" class="btn" style="width:100%">로그인</button>
+  <p id="loginErr" style="color:var(--red)"></p>
+</div>
+
+<div id="app" class="hide">
+  <div class="top"><h1>📦 재고 관리</h1><button id="logout" class="btn w s">로그아웃</button></div>
+  <div class="tabs" id="tabs">
+    <button data-t="stock" class="on">재고</button>
+    <button data-t="sales">판매</button>
+    <button data-t="in">입고</button>
+    <button data-t="map">메뉴 연결</button>
+    <button data-t="setup">재료 설정</button>
+  </div>
+  <main>
+    <!-- 재고 -->
+    <section id="t-stock">
+      <div id="lowBox"></div>
+      <div id="stockGrid" class="grid"></div>
+      <p class="muted" id="stockNote"></p>
+    </section>
+
+    <!-- 판매 -->
+    <section id="t-sales" class="hide">
+      <div class="dnav"><button class="btn w s" id="dPrev">◀ 전날</button><b id="dLabel"></b><button class="btn w s" id="dNext">다음날 ▶</button></div>
+      <div class="card"><h2>메뉴별 판매 (영업일: 아침 8시 ~ 다음날 아침 8시)</h2><div id="salesTbl"></div></div>
+      <div class="card"><h2>재료 사용량 (이날)</h2><div id="useTbl"></div></div>
+    </section>
+
+    <!-- 입고 -->
+    <section id="t-in" class="hide">
+      <div class="card">
+        <h2>식자재 들어온 것 적기</h2>
+        <div class="frm">
+          <select id="inItem" class="inp full"></select>
+          <input id="inQty" class="inp" type="number" inputmode="decimal" step="any" placeholder="수량">
+          <input id="inWhen" class="inp" type="datetime-local">
+          <input id="inMemo" class="inp full" placeholder="메모 (거래처·금액 등, 안 적어도 돼요)">
+          <button id="inSave" class="btn g full">입고 저장</button>
+        </div>
+      </div>
+      <div class="card"><h2>최근 입고</h2><div id="inList" class="lst"></div></div>
+    </section>
+
+    <!-- 메뉴 연결 -->
+    <section id="t-map" class="hide">
+      <div class="card">
+        <h2>배달앱 메뉴 이름 연결</h2>
+        <p class="muted">배민·쿠팡·요기요 주문지의 메뉴 이름이 우리 메뉴와 다르면 여기서 한 번만 짝지어 주세요. 옵션(공기밥 추가 등)이나 재고와 상관없는 줄은 '재고 상관없음'을 고르면 돼요.</p>
+        <div id="mapList" class="map"></div>
+      </div>
+      <div class="card"><h2>이미 연결한 이름</h2><div id="mapDone" class="lst"></div></div>
+    </section>
+
+    <!-- 재료 설정 -->
+    <section id="t-setup" class="hide">
+      <div class="card">
+        <h2>재료 추가</h2>
+        <div class="frm">
+          <input id="nName" class="inp full" placeholder="재료 이름 (예: 고등어)">
+          <input id="nUnit" class="inp" placeholder="단위 (예: 마리, kg, 봉)">
+          <input id="nMin" class="inp" type="number" inputmode="decimal" step="any" placeholder="이만큼 남으면 부족 알림">
+          <button id="nAdd" class="btn full">재료 추가</button>
+        </div>
+        <div id="itemList" class="lst" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>메뉴 1개 팔면 쓰는 재료</h2>
+        <p class="muted">메뉴를 누르고 재료와 양을 넣어 주세요. 예) 고등어구이 백반 → 고등어 1마리</p>
+        <div class="frm" style="margin-bottom:8px"><input id="newMenu" class="inp" placeholder="메뉴 직접 추가"><button id="addMenu" class="btn w">메뉴 추가</button></div>
+        <div id="menuList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="recModal" class="hide" style="position:fixed;inset:0;background:rgba(31,26,21,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center">
+  <div style="background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px">
+    <h2 id="recTitle"></h2>
+    <div id="recRows" class="rec"></div>
+    <button id="recAdd" class="btn w s" style="margin:4px 0 12px">+ 재료 한 줄 추가</button>
+    <div style="display:flex;gap:8px"><button id="recCancel" class="btn w" style="flex:1">닫기</button><button id="recSave" class="btn g" style="flex:2">저장</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, doc, setDoc, addDoc, deleteDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ms = t => t?.toMillis ? t.toMillis() : typeof t === "number" ? t : t?.seconds ? t.seconds * 1000 : 0;
+const num = n => (Math.round((+n || 0) * 100) / 100).toLocaleString("ko-KR");
+const norm = s => String(s || "").replace(/\s+/g, "").replace(/[()（）\[\]]/g, "").toLowerCase();
+const toast = (t, d = 2200) => { const e = document.createElement("div"); e.className = "toast"; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), d); };
+const DAY = 86400000;
+const bizStart = t => { const d = new Date(t - 8 * 3600000); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 8).getTime(); };
+const SKIP = "__skip";
+const SRC = ["홀", "자사앱", "배민", "쿠팡", "요기요"];
+
+// ---------- 로그인 ----------
+$("loginBtn").onclick = async () => { $("loginErr").textContent = ""; try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); } catch { $("loginErr").textContent = "이메일이나 비밀번호를 확인해 주세요."; } };
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = () => signOut(auth);
+let subs = [];
+onAuthStateChanged(auth, user => {
+  if (user?.isAnonymous) { signOut(auth); return; }
+  $("loginView").classList.toggle("hide", !!user); $("app").classList.toggle("hide", !user);
+  subs.forEach(u => u()); subs = [];
+  if (user) start();
+});
+
+// ---------- 탭 ----------
+let tab = "stock";
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t;
+  [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b));
+  ["stock", "sales", "in", "map", "setup"].forEach(t => $("t-" + t).classList.toggle("hide", t !== tab)); render(); };
+
+// ---------- 데이터 ----------
+// cfg: items [{id,name,unit,min,base:{qty,at}}], recipes {메뉴:[{id,qty}]}, alias {정리된이름:메뉴|__skip}, menus [메뉴]
+let cfg = { items: [], recipes: {}, alias: {}, menus: [] }, cfgLoaded = false;
+let hall = [], online = [], rcpts = [], ins = [];
+const FROM = Date.now() - 60 * DAY;   // 최근 60일 주문으로 계산
+
+function start() {
+  subs.push(onSnapshot(doc(db, "stock", "config"), s => { cfg = Object.assign({ items: [], recipes: {}, alias: {}, menus: [] }, s.data() || {}); cfgLoaded = true; render(); }, err));
+  subs.push(onSnapshot(query(collection(db, "sales"), where("time", ">=", FROM)), s => { hall = s.docs.map(d => d.data()); render(); }, err));
+  subs.push(onSnapshot(query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromMillis(FROM))), s => { online = s.docs.map(d => d.data()); render(); }, err));
+  subs.push(onSnapshot(query(collection(db, "receipts"), where("at", ">=", FROM)), s => { rcpts = s.docs.map(d => d.data()); render(); }, err));
+  subs.push(onSnapshot(query(collection(db, "stockIn"), where("at", ">=", FROM)), s => { ins = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at); render(); }, err));
+}
+function err(e) { console.error(e); toast("불러오기 오류: " + e.message, 5000); }
+const saveCfg = () => setDoc(doc(db, "stock", "config"), cfg).catch(err);
+
+// ---------- 배달앱 주문지 읽기 ----------
+function parseReceipt(text) {
+  const L = String(text || "").split("\n").map(x => x.replace(/\s+$/, ""));
+  const sep = x => /^[\s\-=_*~.·]{4,}$/.test(x);
+  const head = x => /(메뉴|품목|상품명|주문\s*내역|주문\s*메뉴)/.test(x) && !/요청/.test(x);
+  const stop = x => /(합\s*계|총\s*(금액|결제|주문)|결제\s*(금액|수단|방법|정보)|상품\s*금액|주문\s*금액|메뉴\s*금액|배달\s*(팁|비|료)|할인|쿠폰|부가세|과세|면세|받을\s*금액|카드|현금)/.test(x);
+  const s0 = L.findIndex(head); const out = []; if (s0 < 0) return out;
+  let pq = 1;
+  for (let i = s0 + 1; i < L.length && out.length < 60; i++) {
+    let x = L[i].trim();
+    if (!x || sep(x)) continue;
+    if (stop(x) || /요청/.test(x)) break;
+    const opt = /^[+\-ㄴ└┗→ㆍ·•>]/.test(x) || /^\(?\s*옵션/.test(x);
+    x = x.replace(/\s*-?\d{1,3}(,\d{3})+\s*원?\s*$/, "").replace(/\s+\d{1,3}(,\d{3})+\s*원?(?=\s)/g, " ").replace(/\s+0\s*원?\s*$/, "").replace(/\s+\d+원\s*$/, "")
+         .replace(/^[+\-ㄴ└┗→ㆍ·•>\s]+/, "").replace(/^\(?\s*옵션\s*\)?\s*[:：]?\s*/, "").trim();
+    let name = x, q = null, m;
+    if ((m = x.match(/^(.*?)\s*[xX×*]\s*(\d{1,2})\s*개?$/))) { name = m[1]; q = +m[2]; }
+    else if ((m = x.match(/^(.*?\S)\s+(\d{1,2})\s*개?$/))) { name = m[1]; q = +m[2]; }
+    else if ((m = x.match(/^(\d{1,2})\s*[xX×]?\s+(.+)$/))) { name = m[2]; q = +m[1]; }
+    name = name.replace(/[:：]\s*$/, "").trim();
+    if (!name || /^[\d\s.,]+$/.test(name)) continue;
+    if (opt) out.push({ name, qty: (q || 1) * pq, opt: true });
+    else { pq = q || 1; out.push({ name, qty: pq }); }
+  }
+  return out;
+}
+const SRCMAP = { "배달의민족": "배민", "쿠팡이츠": "쿠팡", "요기요": "요기요" };
+
+// 모든 판매 줄: {src, at, name, qty}
+let linesCache = null, linesKey = "";
+function allLines() {
+  const key = hall.length + "|" + online.length + "|" + rcpts.length;
+  if (linesCache && key === linesKey) return linesCache;
+  const L = [];
+  hall.forEach(o => (o.items || []).forEach(i => L.push({ src: "홀", at: o.time, name: i.name, qty: +i.qty || 1 })));
+  online.forEach(o => { if (o.status === "canceled") return; const at = ms(o.createdAt);
+    (o.items || []).forEach(i => L.push({ src: "자사앱", at, name: i.name, qty: +i.qty || 1 })); });
+  // 같은 주문이 고객용·주방용으로 두 번 찍혀도 한 번만 셈
+  const seen = new Map();
+  rcpts.filter(r => SRCMAP[r.src]).sort((a, b) => a.at - b.at).forEach(r => {
+    const items = parseReceipt(r.text); if (!items.length) return;
+    const src = SRCMAP[r.src];
+    const no = (String(r.text).match(/주문\s*번호\s*[:：]?\s*([0-9A-Za-z][0-9A-Za-z\-]{3,})/) || [])[1];
+    const sig = src + "|" + (no || items.map(i => norm(i.name) + i.qty).join(","));
+    const prev = seen.get(sig);
+    if (prev !== undefined && (no || r.at - prev < 5 * 60000)) return;
+    seen.set(sig, r.at);
+    items.forEach(i => L.push({ src, at: r.at, name: i.name, qty: i.qty, opt: i.opt }));
+  });
+  linesCache = L; linesKey = key; return L;
+}
+
+// 우리 메뉴 목록 = 홀·자사앱에서 판 이름 + 직접 추가한 메뉴 + 레시피 있는 메뉴
+function menuList() {
+  const s = new Map();
+  [...(cfg.menus || []), ...Object.keys(cfg.recipes || {})].forEach(n => s.set(norm(n), n));
+  allLines().forEach(l => { if (l.src === "홀" || l.src === "자사앱") if (!s.has(norm(l.name))) s.set(norm(l.name), l.name); });
+  return [...s.values()].sort((a, b) => a.localeCompare(b, "ko"));
+}
+function resolver() {
+  const byNorm = new Map(menuList().map(n => [norm(n), n]));
+  return name => { const k = norm(name); const a = cfg.alias?.[k];
+    if (a === SKIP) return SKIP; if (a) return a; return byNorm.get(k) || null; };
+}
+// 재료별 사용량 (t0 이후)
+function usageSince(t0, t1 = Infinity) {
+  const res = resolver(), use = {};
+  allLines().forEach(l => { if (l.at < t0 || l.at >= t1) return; const m = res(l.name); if (!m || m === SKIP) return;
+    (cfg.recipes?.[m] || []).forEach(r => { use[r.id] = (use[r.id] || 0) + (+r.qty || 0) * l.qty; }); });
+  return use;
+}
+function stockOf(it) {
+  if (!it.base) return null;
+  const t0 = it.base.at;
+  const inQ = ins.filter(x => x.itemId === it.id && x.at >= t0).reduce((s, x) => s + (+x.qty || 0), 0);
+  const used = (usageSince(t0)[it.id]) || 0;
+  return { now: it.base.qty + inQ - used, inQ, used };
+}
+
+// ---------- 화면 ----------
+let day = bizStart(Date.now());
+function render() {
+  if (!cfgLoaded) return;
+  if (tab === "stock") drawStock(); if (tab === "sales") drawSales(); if (tab === "in") drawIn();
+  if (tab === "map") drawMap(); if (tab === "setup") drawSetup();
+}
+
+function drawStock() {
+  const items = cfg.items || [];
+  if (!items.length) { $("stockGrid").innerHTML = ""; $("lowBox").innerHTML = `<div class="card">아직 재료가 없어요. <b>재료 설정</b> 탭에서 재료(예: 고등어, 소고기)를 먼저 추가해 주세요.</div>`; $("stockNote").textContent = ""; return; }
+  const low = [];
+  $("stockGrid").innerHTML = items.map(it => {
+    const s = stockOf(it);
+    const isLow = s && it.min != null && it.min !== "" && s.now <= +it.min;
+    if (isLow) low.push(it.name);
+    return `<div class="it ${isLow ? "low" : ""}">
+      <div class="n">${esc(it.name)}</div>
+      ${s ? `<div class="q">${num(s.now)} <small style="font-size:16px">${esc(it.unit || "")}</small></div>
+        <div class="muted">실사 ${num(it.base.qty)} + 입고 ${num(s.inQ)} − 판매 ${num(s.used)}<br>실사: ${new Date(it.base.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}${it.min !== "" && it.min != null ? ` · 부족 기준 ${num(it.min)}` : ""}</div>`
+        : `<div class="q" style="font-size:18px;color:var(--soft)">실사 필요</div><div class="muted">지금 남은 양을 한 번 세서 넣어 주세요</div>`}
+      <div class="row"><button class="btn w s" data-in="${it.id}">+ 입고</button><button class="btn s" data-cnt="${it.id}">실사 (지금 개수)</button></div>
+    </div>`;
+  }).join("");
+  $("lowBox").innerHTML = low.length ? `<div class="card warn"><b>⚠ 부족:</b> ${low.map(esc).join(", ")}</div>` : "";
+  const res = resolver(), un = new Set();
+  allLines().forEach(l => { if (l.at >= Date.now() - 14 * DAY && !res(l.name)) un.add(norm(l.name)); });
+  const noRec = menuList().filter(m => !(cfg.recipes?.[m] || []).length).length;
+  $("stockNote").innerHTML = [un.size ? `⚠ 연결 안 된 배달앱 메뉴 이름 ${un.size}개 → <b>메뉴 연결</b> 탭` : "", noRec ? `재료가 안 정해진 메뉴 ${noRec}개 → <b>재료 설정</b> 탭` : ""].filter(Boolean).join("<br>");
+}
+$("stockGrid").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.in) { $("tabs").querySelector('[data-t="in"]').click(); $("inItem").value = b.dataset.in; $("inQty").focus(); return; }
+  if (b.dataset.cnt) {
+    const it = cfg.items.find(x => x.id === b.dataset.cnt); if (!it) return;
+    const v = prompt(`${it.name} — 지금 실제로 남은 양 (${it.unit || ""})`, ""); if (v === null || v.trim() === "" || isNaN(+v)) return;
+    const at = Date.now();
+    it.base = { qty: +v, at };
+    await saveCfg();
+    addDoc(collection(db, "stockCount"), { itemId: it.id, name: it.name, qty: +v, at, by: auth.currentUser?.email || "" }).catch(() => {});
+    toast(`${it.name} ${num(v)}${it.unit || ""}로 맞췄어요`);
+  }
+};
+
+function drawSales() {
+  const t0 = day, t1 = day + DAY, d = new Date(day);
+  $("dLabel").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
+  const res = resolver(), tbl = new Map();
+  allLines().forEach(l => { if (l.at < t0 || l.at >= t1) return;
+    const m = res(l.name); if (m === SKIP) return; const k = m || `❓ ${l.name}`;
+    const r = tbl.get(k) || {}; r[l.src] = (r[l.src] || 0) + l.qty; tbl.set(k, r); });
+  const rows = [...tbl.entries()].map(([k, r]) => [k, r, SRC.reduce((s, x) => s + (r[x] || 0), 0)]).sort((a, b) => b[2] - a[2]);
+  const tot = {}; rows.forEach(([, r]) => SRC.forEach(x => tot[x] = (tot[x] || 0) + (r[x] || 0)));
+  $("salesTbl").innerHTML = rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>메뉴</th>${SRC.map(s => `<th>${s}</th>`).join("")}<th>합계</th></tr></thead><tbody>
+    ${rows.map(([k, r, t]) => `<tr><td>${esc(k)}</td>${SRC.map(s => `<td>${r[s] || ""}</td>`).join("")}<td><b>${t}</b></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>합계</td>${SRC.map(s => `<td>${tot[s] || ""}</td>`).join("")}<td>${rows.reduce((s, r) => s + r[2], 0)}</td></tr></tfoot></table></div>
+    ${rows.some(r => r[0].startsWith("❓")) ? `<p class="muted">❓ 표시는 아직 우리 메뉴와 연결 안 된 배달앱 이름이에요 (메뉴 연결 탭).</p>` : ""}` : `<p class="muted">이날 판매 기록이 없어요.</p>`;
+  const use = usageSince(t0, t1), its = (cfg.items || []).filter(it => use[it.id]);
+  $("useTbl").innerHTML = its.length ? `<table><tbody>${its.map(it => `<tr><td>${esc(it.name)}</td><td><b>${num(use[it.id])}</b> ${esc(it.unit || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">계산된 재료 사용량이 없어요. 메뉴별 재료를 정하면 나와요.</p>`;
+}
+$("dPrev").onclick = () => { day -= DAY; drawSales(); };
+$("dNext").onclick = () => { if (day + DAY <= Date.now()) { day += DAY; drawSales(); } };
+
+function itemOpts(sel) { return (cfg.items || []).map(it => `<option value="${it.id}" ${it.id === sel ? "selected" : ""}>${esc(it.name)}${it.unit ? ` (${esc(it.unit)})` : ""}</option>`).join(""); }
+function drawIn() {
+  const cur = $("inItem").value;
+  $("inItem").innerHTML = (cfg.items || []).length ? itemOpts(cur) : `<option value="">재료 설정 탭에서 재료를 먼저 추가해 주세요</option>`;
+  if (!$("inWhen").value) setNow();
+  const name = id => cfg.items.find(x => x.id === id);
+  $("inList").innerHTML = ins.slice(0, 80).map(x => { const it = name(x.itemId);
+    return `<div class="r"><span><b>${esc(it?.name || x.name || "?")}</b> ${num(x.qty)}${esc(it?.unit || "")}${x.memo ? ` <span class="muted">· ${esc(x.memo)}</span>` : ""}</span>
+      <span class="muted">${new Date(x.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</span><button class="x" data-del="${x.id}">지움</button></div>`; }).join("") || `<p class="muted">아직 입고 기록이 없어요.</p>`;
+}
+function setNow() { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); $("inWhen").value = d.toISOString().slice(0, 16); }
+$("inSave").onclick = async () => {
+  const id = $("inItem").value, q = +$("inQty").value; if (!id) return toast("재료를 골라 주세요"); if (!q) return toast("수량을 넣어 주세요");
+  const at = $("inWhen").value ? new Date($("inWhen").value).getTime() : Date.now();
+  const it = cfg.items.find(x => x.id === id);
+  await addDoc(collection(db, "stockIn"), { itemId: id, name: it?.name || "", qty: q, at, memo: $("inMemo").value.trim().slice(0, 100), by: auth.currentUser?.email || "" }).catch(err);
+  $("inQty").value = ""; $("inMemo").value = ""; setNow(); toast(`${it?.name} ${num(q)}${it?.unit || ""} 입고 저장`);
+};
+$("inList").onclick = async e => { const b = e.target.closest("[data-del]"); if (!b) return; if (!confirm("이 입고 기록을 지울까요?")) return; await deleteDoc(doc(db, "stockIn", b.dataset.del)).catch(err); };
+
+function drawMap() {
+  const res = resolver(), un = new Map(), menus = menuList();
+  allLines().forEach(l => { if (l.src === "홀" || l.src === "자사앱") return; const k = norm(l.name);
+    if (res(l.name) && cfg.alias?.[k] === undefined && menus.some(m => norm(m) === k)) return;
+    if (cfg.alias?.[k] !== undefined) return;
+    const u = un.get(k) || { name: l.name, n: 0, srcs: new Set(), opt: l.opt }; u.n += l.qty; u.srcs.add(l.src); un.set(k, u); });
+  const opts = `<option value="">— 골라 주세요 —</option><option value="${SKIP}">재고 상관없음 (무시)</option><option value="__new">이 이름 그대로 새 메뉴로</option>` + menus.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  $("mapList").innerHTML = un.size ? [...un.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, u]) =>
+    `<div class="r"><div><b>${esc(u.name)}</b><div class="src">${[...u.srcs].map(s => `<span class="chip c${s}">${s}</span>`).join("")}${u.opt ? "옵션 · " : ""}${u.n}개 판매</div></div>
+     <select class="inp" style="margin:0" data-k="${esc(k)}" data-n="${esc(u.name)}">${opts}</select></div>`).join("")
+    : `<p class="muted">연결할 이름이 없어요 👍 (배달앱 주문지가 들어오면 여기에 나와요)</p>`;
+  const done = Object.entries(cfg.alias || {});
+  $("mapDone").innerHTML = done.length ? done.map(([k, v]) => `<div class="r"><span>${esc(k)} → <b>${v === SKIP ? "재고 상관없음" : esc(v)}</b></span><button class="x" data-un="${esc(k)}">풀기</button></div>`).join("") : `<p class="muted">아직 없어요.</p>`;
+}
+$("mapList").onchange = async e => { const s = e.target.closest("select"); if (!s || !s.value) return;
+  cfg.alias = cfg.alias || {};
+  if (s.value === "__new") { cfg.menus = [...new Set([...(cfg.menus || []), s.dataset.n])]; cfg.alias[s.dataset.k] = s.dataset.n; }
+  else cfg.alias[s.dataset.k] = s.value;
+  await saveCfg(); toast("연결했어요"); };
+$("mapDone").onclick = async e => { const b = e.target.closest("[data-un]"); if (!b) return; delete cfg.alias[b.dataset.un]; await saveCfg(); };
+
+function drawSetup() {
+  $("itemList").innerHTML = (cfg.items || []).map(it => `<div class="r"><span><b>${esc(it.name)}</b> <span class="muted">${esc(it.unit || "")}${it.min !== "" && it.min != null ? ` · 부족 기준 ${num(it.min)}` : ""}</span></span>
+    <button class="x" data-edit="${it.id}">고치기</button><button class="x" data-rm="${it.id}">삭제</button></div>`).join("");
+  $("menuList").innerHTML = menuList().map(m => { const r = cfg.recipes?.[m] || [];
+    const txt = r.map(x => { const it = cfg.items.find(i => i.id === x.id); return it ? `${it.name} ${num(x.qty)}${it.unit || ""}` : ""; }).filter(Boolean).join(", ");
+    return `<div class="mrow" data-m="${esc(m)}"><span>${esc(m)}</span><span class="muted" style="text-align:right">${txt ? esc(txt) : "재료 미정 ›"}</span></div>`; }).join("") || `<p class="muted">아직 판매 기록이 없어요. 위에서 메뉴를 직접 추가해도 돼요.</p>`;
+}
+$("nAdd").onclick = async () => {
+  const name = $("nName").value.trim(); if (!name) return toast("재료 이름을 넣어 주세요");
+  cfg.items = [...(cfg.items || []), { id: "i" + Date.now().toString(36), name, unit: $("nUnit").value.trim(), min: $("nMin").value === "" ? "" : +$("nMin").value }];
+  await saveCfg(); $("nName").value = $("nUnit").value = $("nMin").value = ""; toast(`${name} 추가했어요`);
+};
+$("itemList").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const it = cfg.items.find(x => x.id === (b.dataset.edit || b.dataset.rm)); if (!it) return;
+  if (b.dataset.rm) { if (!confirm(`${it.name}을(를) 지울까요? 메뉴 재료에서도 빠져요.`)) return;
+    cfg.items = cfg.items.filter(x => x !== it); Object.keys(cfg.recipes || {}).forEach(m => cfg.recipes[m] = cfg.recipes[m].filter(r => r.id !== it.id)); await saveCfg(); return; }
+  const n = prompt("재료 이름", it.name); if (n === null) return;
+  const u = prompt("단위", it.unit || ""); if (u === null) return;
+  const mn = prompt("이만큼 남으면 부족 알림 (비우면 알림 없음)", it.min ?? ""); if (mn === null) return;
+  Object.assign(it, { name: n.trim() || it.name, unit: u.trim(), min: mn.trim() === "" ? "" : +mn }); await saveCfg();
+};
+$("addMenu").onclick = async () => { const m = $("newMenu").value.trim(); if (!m) return; cfg.menus = [...new Set([...(cfg.menus || []), m])]; await saveCfg(); $("newMenu").value = ""; };
+
+// 메뉴별 재료 편집
+let recMenu = null;
+$("menuList").onclick = e => { const r = e.target.closest("[data-m]"); if (!r) return;
+  if (!(cfg.items || []).length) return toast("먼저 위에서 재료를 추가해 주세요", 3000);
+  recMenu = r.dataset.m; $("recTitle").textContent = `${recMenu} 1개에 쓰는 재료`;
+  $("recRows").innerHTML = ""; const rows = cfg.recipes?.[recMenu] || []; (rows.length ? rows : [{}]).forEach(addRecRow);
+  $("recModal").classList.remove("hide"); };
+function addRecRow(r = {}) {
+  const d = document.createElement("div"); d.className = "r";
+  d.innerHTML = `<select class="inp">${itemOpts(r.id)}</select><input class="inp" type="number" inputmode="decimal" step="any" placeholder="양" value="${r.qty ?? ""}"><span class="muted u"></span><button class="x">✕</button>`;
+  const u = () => { const it = cfg.items.find(i => i.id === d.querySelector("select").value); d.querySelector(".u").textContent = it?.unit || ""; };
+  d.querySelector("select").onchange = u; u(); d.querySelector("button").onclick = () => d.remove();
+  $("recRows").appendChild(d);
+}
+$("recAdd").onclick = () => addRecRow();
+$("recCancel").onclick = () => $("recModal").classList.add("hide");
+$("recSave").onclick = async () => {
+  const rows = [...$("recRows").children].map(d => ({ id: d.querySelector("select").value, qty: +d.querySelector("input").value })).filter(r => r.id && r.qty > 0);
+  cfg.recipes = cfg.recipes || {}; cfg.recipes[recMenu] = rows; await saveCfg();
+  $("recModal").classList.add("hide"); toast("저장했어요");
+};
+</script>
+</body>
+</html>
