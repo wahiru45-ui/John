@@ -136,9 +136,9 @@
 <div id="form">
   <header>
     <h1>🏢 단체도시락 주문</h1>
-    <p>회사·단체 도시락 · 보온 6,000원 · 발열 6,900원 · 배송비 무료</p>
+    <p>회사·단체 도시락 · 보온 6,600원 · 발열 7,500원 · 배송비 무료</p>
   </header>
-  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>한 번에 <b>10개부터</b> 주문할 수 있어요 · 배송비 무료<br>보온도시락 <s style="color:#aaa">6,600원</s> → <b>6,000원</b> · 발열도시락 <s style="color:#aaa">7,500원</s> → <b>6,900원</b><small>가격은 부가세 포함이에요. 문의 062-385-3450</small></div>
+  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>한 번에 <b>10개부터</b> 주문할 수 있어요 · 배송비 무료<br>보온도시락 <b>6,600원</b> · 발열도시락 <b>7,500원</b><small>가격은 부가세 포함이에요. 문의 062-385-3450</small></div>
   <div class="welcome" id="welcome" style="display:none"></div>
   <div id="closeNote" style="display:none;margin:12px;padding:14px 16px;border-radius:12px;background:#fdeeee;border:1.5px solid #e8a0a0;color:#a22;font-size:15px;font-weight:700;line-height:1.6"></div>
   <section id="menuBox">
@@ -264,8 +264,8 @@ const db = getFirestore(initializeApp(firebaseConfig));
 
 // ===== 설정 =====
 const MENUS = [
-  { id: "warm",  name: "보온도시락", price: 6000 },
-  { id: "heat",  name: "발열도시락", price: 6900 },
+  { id: "warm",  name: "보온도시락", price: 6600 },
+  { id: "heat",  name: "발열도시락", price: 7500 },
 ];
 const MIN_QTY = 10;         // 한 번(날짜·식사)에 최소 몇 개부터 단체 주문인지
 const CLOSED = [];          // 휴무 요일 넣으면 못 고름 (0=일, 6=토)
