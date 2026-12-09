@@ -69,6 +69,8 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 body.shopB .shopSw button.on{background:#2f6b2a}
 body.shopB header{background:#2f6b2a}
 body.shopB .chips a.on{background:#2f6b2a}
+body.shopB #list .add,body.shopB #list .step button.plus{background:#2f6b2a;border-color:#2f6b2a}
+body.shopB li.in{background:#e9f3e5}
 .shopSw button.rvBtn{flex:.9;color:#8a5a00}
 .rvb{display:flex;align-items:center;gap:8px;background:#fff7e6;border:1.5px solid #f0d9a6;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 .rvb span{flex:1}
@@ -1624,9 +1626,10 @@ const cart = new Map();
 // 밥집 / 반찬 전환 (같은 사업자, 장바구니는 하나)
 let SHOPV = "a"; try { if (localStorage.getItem("mbjShop") === "b") SHOPV = "b"; } catch {}
 const inShop = c => c.svc || (c.shop || "a") === SHOPV;
-const catName = c => SHOPV === "b" ? c.c.replace(/^반찬 · /, "") : c.c;
-const showName = n => SHOPV === "b" ? n.replace(/^\[반찬\] /, "") : n;
-function drawChips() { $("chips").innerHTML = MENU.map((c, ci) => inShop(c) ? `<a href="#c${ci}" data-c="${ci}">${catName(c)}</a>` : "").join(""); }
+let SEARCHING = false;   // 검색할 때는 밥집·반찬을 같이 찾고, 이름도 [반찬]을 붙여서 보여 줘요
+const catName = c => SHOPV === "b" && !SEARCHING ? c.c.replace(/^반찬 · /, "") : c.c;
+const showName = n => SHOPV === "b" && !SEARCHING ? n.replace(/^\[반찬\] /, "") : n;
+function drawChips() { $("chips").innerHTML = MENU.map((c, ci) => inShop(c) ? `<a href="#c${ci}" data-c="${ci}">${SHOPV === "b" ? c.c.replace(/^반찬 · /, "") : c.c}</a>` : "").join(""); }
 function setShop(v, scroll) {
   SHOPV = v === "b" ? "b" : "a"; try { localStorage.setItem("mbjShop", SHOPV); } catch {}
   document.body.classList.toggle("shopB", SHOPV === "b");
@@ -1646,9 +1649,10 @@ const ctlHTML = id => {
 const rowHTML = it => `<li id="r${it.id}" class="${cart.has(it.id) ? "in" : ""}"><span class="nm" title="${esc(it.name)}">${esc(showName(it.name))}</span><span class="pr">${it.price ? won(it.price) : "무료"}</span><span class="ctl">${ctlHTML(it.id)}</span></li>`;
 function renderList() {
   const w = $("q").value.replace(/\s/g, "");
+  SEARCHING = !!w;
   let shown = 0;
   $("list").innerHTML = MENU.map((c, ci) => {
-    if (!inShop(c)) return "";
+    if (!w && !inShop(c)) return "";
     const its = items.filter(it => it.cat === ci && (!w || it.name.replace(/\s/g, "").includes(w)));
     shown += its.length;
     return its.length ? `<section id="c${ci}" data-c="${ci}"><h2>${catName(c)}</h2>${c.alc ? `<p style="margin:-4px 2px 8px;font-size:13px;color:var(--red)">🔞 만 19세 이상만 주문할 수 있어요. 받을 때 신분증을 확인할 수 있어요. 음식과 함께, 음식 금액 이하로만 주문돼요.</p>` : ""}<ul>${its.map(rowHTML).join("")}</ul></section>` : "";
