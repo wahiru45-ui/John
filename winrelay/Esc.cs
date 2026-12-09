@@ -183,21 +183,31 @@ namespace Matbap
                     if (items.Count > 40) break;
                 }
             }
-            bool inReq = false, keep = false;
+            // 요청사항: 가게(손님→가게) 요청만. [요청사항] 괄호 머리줄, 머리줄 밑 빈 줄·구분선, '고객 요청'·'조리 요청'도 알아봄
+            const string Lab = @"(?:(?:가게|사장님께?|매장|고객|손님|주문|조리|음식|메뉴)\s*)?";
+            Func<string, bool> rider = x => Regex.IsMatch(x, @"^(배달|라이더|기사|배송|도착)") || Regex.IsMatch(x, @"(배달|라이더|기사|배송)\s*(요청|메모)");
+            Func<string, bool> utensil = x => Regex.IsMatch(x, @"^(수저|포크|일회용|기본\s*반찬|반찬)") || (x.Length < 20 && Regex.IsMatch(x, "(수저|포크|일회용|반찬)"));
+            Func<string, bool> reqHead = x => Regex.IsMatch(x, "^" + Lab + @"(?:요청\s*사항|요청|메모)") || Regex.IsMatch(x, @"^(?:가게|사장님께?|매장)\s*[:：]") || x.StartsWith("사장님께");
+            Func<string, bool> contact = x => Regex.IsMatch(x, @"(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})");
+            Func<string, bool> empty = x => Regex.IsMatch(x, @"^(없음|없어요|x|X|-|해당\s*없음)$");
+            bool inReq = false, keep = false; int gap = 0;
             foreach (string raw in L)
             {
-                string x = raw.Trim();
-                if (!inReq) { if (Regex.IsMatch(x, @"(요청|사장님께|^가게\s*:)")) inReq = true; else continue; }
-                if (x.Length == 0 || Sep(x) || Stop(x) || Regex.IsMatch(x, @"(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})")) { if (reqs.Count > 0) break; inReq = false; keep = false; continue; }
-                if (Regex.IsMatch(x, @"^(배달|라이더|기사|수저|포크|일회용|기본\s*반찬|반찬)") || (x.Length < 16 && Regex.IsMatch(x, "(수저|포크|일회용|반찬)"))) { keep = false; continue; }
-                if (Regex.IsMatch(x, "^(가게|사장님|매장|요청)"))
+                string x = Regex.Replace(Regex.Replace(raw, @"^[\s\[\]【】<>()〈〉《》*★☆#•·▶►>\-]+", ""), @"[\s\]】>)〉》*]+$", "").Trim();
+                if (!inReq) { if (reqHead(x) && !rider(x)) { inReq = true; gap = 0; } else continue; }
+                if (x.Length == 0 || Sep(raw.Trim())) { if (keep && gap < 2 && reqs.Count == 0) { gap++; continue; } inReq = keep = false; continue; }
+                if (Stop(x) || contact(x)) { inReq = keep = false; continue; }
+                if (rider(x) || utensil(x)) { keep = false; continue; }
+                if (reqHead(x))
                 {
                     keep = true;
-                    string body = Regex.Replace(x, @"^(가게|사장님께?|매장)?\s*(요청\s*사항|요청)?\s*[:：]?\s*", "").Trim();
-                    if (body.Length > 0) reqs.Add(body);
+                    int ci = x.IndexOfAny(new[] { ':', '：' });
+                    string body = (ci >= 0 ? x.Substring(ci + 1) : Regex.Replace(x, "^" + Lab + @"(?:요청\s*사항|요청|메모)?\s*", "")).Trim();
+                    if (body.Length > 0 && !empty(body) && !reqs.Contains(body)) reqs.Add(body);
                     continue;
                 }
-                if (keep) reqs.Add(x);
+                if (keep && !empty(x) && !reqs.Contains(x)) reqs.Add(x);
+                else if (!keep) inReq = false;
             }
             if (reqs.Count > 8) reqs = reqs.Take(8).ToList();
             return items.Count > 0;

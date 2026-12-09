@@ -696,21 +696,31 @@ function shortParts(text) {
       if (items.length > 40) break;
     }
   }
-  // 요청사항: 가게 요청만 남기고 배달(라이더)·수저포크·반찬 줄은 뺌 (줄바꿈으로 이어진 줄도 같이)
+  // 요청사항: 가게(손님→가게) 요청만 남기고 배달(라이더)·수저포크·반찬 줄은 뺌
+  // [요청사항] 같은 괄호 머리줄, 머리줄 바로 밑 빈 줄·구분선, '고객 요청'·'조리 요청' 같은 이름도 알아봄
   const reqs = [];
-  let inReq = false, keep = false;
+  const norm = x => x.replace(/^[\s\[\]【】<>()〈〉《》*★☆#•·▶►>\-]+/, "").replace(/[\s\]】>)〉》*]+$/, "").trim();
+  const rider = x => /^(배달|라이더|기사|배송|도착)/.test(x) || /(배달|라이더|기사|배송)\s*(요청|메모)/.test(x);
+  const utensil = x => /^(수저|포크|일회용|기본\s*반찬|반찬)/.test(x) || (x.length < 20 && /(수저|포크|일회용|반찬)/.test(x));
+  const reqHead = x => /^(?:(?:가게|사장님께?|매장|고객|손님|주문|조리|음식|메뉴)\s*)?(?:요청\s*사항|요청|메모)/.test(x) || /^(?:가게|사장님께?|매장)\s*[:：]/.test(x) || /^사장님께/.test(x);
+  const contact = x => /(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})/.test(x);
+  const empty = x => /^(없음|없어요|x|X|-|해당\s*없음)$/.test(x);
+  let inReq = false, keep = false, gap = 0;
   for (const raw of L) {
-    const x = raw.trim();
-    if (!inReq) { if (/(요청|사장님께|^가게\s*:)/.test(x)) inReq = true; else continue; }
-    if (!x || sep(x) || stop(x) || /(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})/.test(x)) { if (reqs.length) break; inReq = false; keep = false; continue; }
-    if (/^(배달|라이더|기사|수저|포크|일회용|기본\s*반찬|반찬)/.test(x) || (x.length < 16 && /(수저|포크|일회용|반찬)/.test(x))) { keep = false; continue; }
-    if (/^(가게|사장님|매장|요청)/.test(x)) {
+    const x = norm(raw);
+    if (!inReq) { if (reqHead(x) && !rider(x)) { inReq = true; gap = 0; } else continue; }
+    if (!x || sep(raw.trim())) { if (keep && gap < 2 && !reqs.length) { gap++; continue; } inReq = keep = false; continue; }
+    if (stop(x) || contact(x)) { inReq = keep = false; continue; }
+    if (rider(x) || utensil(x)) { keep = false; continue; }
+    if (reqHead(x)) {
       keep = true;
-      const body = x.replace(/^(가게|사장님께?|매장)?\s*(요청\s*사항|요청)?\s*[:：]?\s*/, "").trim();
-      if (body) reqs.push(body);
+      const ci = x.search(/[:：]/);
+      const body = (ci >= 0 ? x.slice(ci + 1) : x.replace(/^(?:(?:가게|사장님께?|매장|고객|손님|주문|조리|음식|메뉴)\s*)?(?:요청\s*사항|요청|메모)?\s*/, "")).trim();
+      if (body && !empty(body) && !reqs.includes(body)) reqs.push(body);
       continue;
     }
-    if (keep) reqs.push(x);
+    if (keep && !empty(x) && !reqs.includes(x)) reqs.push(x);
+    else if (!keep) inReq = false;
   }
   return items.length ? { items, reqs: reqs.slice(0, 8) } : null;
 }
