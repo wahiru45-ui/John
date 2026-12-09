@@ -319,7 +319,7 @@ li.in{background:var(--pick)}
 <div class="alcM" id="rvWrite" role="dialog" aria-modal="true"><div class="abox">
   <h3>음식은 어떠셨어요?</h3>
   <p id="rvWho">주문한 메뉴</p>
-  <p style="margin:-6px 0 4px;font-size:12.5px">리뷰는 꼭 안 써도 돼요. 건너뛰면 다시 묻지 않아요.</p>
+  <p style="margin:-6px 0 4px;font-size:12.5px">리뷰는 꼭 안 써도 돼요.</p>
   <div class="rvStars" id="rvStars"><button type="button" data-s="1" aria-label="1점">★</button><button type="button" data-s="2" aria-label="2점">★</button><button type="button" data-s="3" aria-label="3점">★</button><button type="button" data-s="4" aria-label="4점">★</button><button type="button" data-s="5" aria-label="5점">★</button></div>
   <textarea id="rvText" rows="3" maxlength="300" placeholder="맛, 양, 배달은 어땠나요? (안 써도 돼요)"></textarea>
   <div class="abtn"><button type="button" class="no" id="rvCancel">건너뛰기</button><button type="button" class="ok" id="rvSend" disabled>리뷰 남기기</button></div>
@@ -2357,7 +2357,7 @@ let rvCur = null, rvStar = 0;
 function rvDraw() { document.querySelectorAll("#rvStars button").forEach(b => b.classList.toggle("on", +b.dataset.s <= rvStar)); $("rvSend").disabled = !rvStar; }
 document.addEventListener("click", e => {
   const w = e.target.closest("[data-rvw]"), x = e.target.closest("[data-rvx]");
-  if (x) { const r = rvMine.find(r => r.id === x.dataset.rvx); if (r) { r.st = "x"; rvSave(); rvBar(); toast("알겠어요. 이 주문은 다시 묻지 않을게요"); } return; }
+  if (x) { const r = rvMine.find(r => r.id === x.dataset.rvx); if (r) { r.st = "x"; rvSave(); rvBar(); } return; }
   if (!w) return;
   rvCur = rvMine.find(r => r.id === w.dataset.rvw); if (!rvCur) return;
   rvStar = 0; $("rvText").value = ""; rvDraw();
@@ -2365,7 +2365,7 @@ document.addEventListener("click", e => {
   $("rvWrite").classList.add("on"); pushLayer("rvw");
 });
 document.querySelectorAll("#rvStars button").forEach(b => b.onclick = () => { rvStar = +b.dataset.s; rvDraw(); });
-$("rvCancel").onclick = () => { if (rvCur) { rvCur.st = "x"; rvSave(); rvBar(); } popLayer("rvw"); toast("알겠어요. 이 주문은 다시 묻지 않을게요"); };
+$("rvCancel").onclick = () => { if (rvCur) { rvCur.st = "x"; rvSave(); rvBar(); } popLayer("rvw"); };
 $("rvSend").onclick = async () => {
   if (!rvCur || !rvStar) return;
   const its = rvCur.its, hasB = its.some(n => n.startsWith("[반찬] ")), hasA = its.some(n => !n.startsWith("[반찬] "));
