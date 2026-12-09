@@ -7,10 +7,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>광주 단체도시락 주문 | 맛있는밥집 쌍촌본점</title>
-<meta name="description" content="광주 전 지역 회사 회의·행사·현장 단체도시락. 보온도시락·발열도시락, 배송비 무료, 부가세 포함. 맛있는밥집 쌍촌본점 062-385-3450">
+<meta name="description" content="광주 전 지역 회사 회의·행사·현장 단체도시락. 보온도시락·발열도시락, 배송비 무료, 부가세 포함. 맛있는밥집 쌍촌본점 010-6572-5152">
 <link rel="canonical" href="https://wahiru45-ui.github.io/John/danche.html">
 <meta property="og:title" content="광주 단체도시락 주문 | 맛있는밥집 쌍촌본점">
-<meta property="og:description" content="광주 전 지역 회사 회의·행사·현장 단체도시락. 보온도시락·발열도시락, 배송비 무료, 부가세 포함. 맛있는밥집 쌍촌본점 062-385-3450">
+<meta property="og:description" content="광주 전 지역 회사 회의·행사·현장 단체도시락. 보온도시락·발열도시락, 배송비 무료, 부가세 포함. 맛있는밥집 쌍촌본점 010-6572-5152">
 <meta property="og:image" content="https://wahiru45-ui.github.io/John/logo.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -145,7 +145,7 @@
     <h1>🏢 단체도시락 주문</h1>
     <p>회사·단체 도시락 · 보온 6,600원 · 발열 7,500원 · 배송비 무료</p>
   </header>
-  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>배송비 무료<br>보온도시락 <b>6,600원</b> · 발열도시락 <b>7,500원</b><small>가격은 부가세 포함이에요. 문의 062-385-3450</small></div>
+  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>배송비 무료<br>보온도시락 <b>6,600원</b> · 발열도시락 <b>7,500원</b><small>가격은 부가세 포함이에요. 문의 010-6572-5152</small></div>
   <div class="welcome" id="welcome" style="display:none"></div>
   <div id="closeNote" style="display:none;margin:12px;padding:14px 16px;border-radius:12px;background:#fdeeee;border:1.5px solid #e8a0a0;color:#a22;font-size:15px;font-weight:700;line-height:1.6"></div>
   <section id="menuBox">
@@ -689,7 +689,7 @@ document.getElementById("submit").addEventListener("click", async () => {
   const v = id => document.getElementById(id).value.trim();
   if (!v("company") || !v("name") || !v("phone") || !v("addr")) { alert("회사·단체 이름, 담당자 이름·연락처를 넣고 🔍 주소 찾기로 주소를 골라 주세요."); return; }
   const few = pickedSlots().filter(k => slotCount(k) < MIN_QTY);
-  if (few.length) { alert(`단체 주문은 한 번에 ${MIN_QTY}개부터예요.\n${few.map(k => `${label(slotDate(k))} ${slotMeal(k)} ${slotCount(k)}개`).join("\n")}\n개수를 늘려 주세요. 적은 개수는 가게로 전화 주세요 (062-385-3450).`); return; }
+  if (few.length) { alert(`단체 주문은 한 번에 ${MIN_QTY}개부터예요.\n${few.map(k => `${label(slotDate(k))} ${slotMeal(k)} ${slotCount(k)}개`).join("\n")}\n개수를 늘려 주세요. 적은 개수는 가게로 전화 주세요 (010-6572-5152).`); return; }
   const btn = document.getElementById("submit");
   // 가게에서 주문 마감을 눌렀으면 막기
   const shut = pickedSlots().filter(k => !owner[k] && slotShut(slotDate(k), slotMeal(k)));
@@ -926,7 +926,7 @@ async function tossBack() {
   history.replaceState(history.state, "", location.pathname + (p && p.ym ? "?ym=" + p.ym : ""));
   if (t !== "ok") { if (PQ.get("code") !== "PAY_PROCESS_CANCELED") alert("결제가 완료되지 않았어요" + (PQ.get("message") ? ": " + PQ.get("message") : ".")); return; }
   const paymentKey = PQ.get("paymentKey"), orderId = PQ.get("orderId"), amount = +PQ.get("amount");
-  if (!p || p.orderId !== orderId || +p.amount !== amount) { alert("결제 정보가 맞지 않아요. 가게로 전화해 주세요 (062-385-3450)."); return; }
+  if (!p || p.orderId !== orderId || +p.amount !== amount) { alert("결제 정보가 맞지 않아요. 가게로 전화해 주세요 (010-6572-5152)."); return; }
   if (me.pays.includes(orderId)) return;   // 이미 처리함 (새로고침)
   payWait("결제를 확인하고 있어요…");
   let conf;
@@ -944,7 +944,7 @@ async function tossBack() {
     me.pays.push(orderId); saveMe(); watchPayRec(orderId);
     localStorage.removeItem("grpTossPend");
     payWaitOff(); alert(`${won(amount)} 결제됐어요. 감사합니다 😊`);
-  } catch (e) { payWaitOff(); console.error(e); alert("결제는 됐는데 기록이 저장되지 않았어요. 가게로 전화해 주세요 (062-385-3450)."); }
+  } catch (e) { payWaitOff(); console.error(e); alert("결제는 됐는데 기록이 저장되지 않았어요. 가게로 전화해 주세요 (010-6572-5152)."); }
   renderPay();
 }
 tossBack();
