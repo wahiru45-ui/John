@@ -54,3 +54,4 @@
 | 2026-12-08_01_세무서안내판.jpg | 서광주세무서 방문 — 무인민원발급기·미수령 환급금 안내 | 올림 인스타 https://www.instagram.com/thedelicoushouse/p/DgraPNVktGX/ · X https://x.com/delicioushouses/status/2130195035312607563 · 유튜브 https://youtube.com/shorts/Op4oIhJSIEM | 대기 (티스토리 로그인 필요) |
 | 2026-12-08_02_세무서대기실.jpg (민원인·직원·번호판 흐림) | 서광주세무서 민원실 대기석 | 올림 인스타 https://www.instagram.com/thedelicoushouse/p/DgraPNVktGX/ · X https://x.com/delicioushouses/status/2130195035312607563 · 유튜브 https://youtube.com/shorts/Op4oIhJSIEM | 대기 (티스토리 로그인 필요) |
 | 2026-12-09_01_비오는출근길.jpg (번호판·대시보드 전화번호·행인 흐림) | 12/9 아침 비 오는 출근길 | 인스타 DgtU4DftGg_ · X 2130464667105640669 · 쇼츠 u3C8852Qtvc | 대기 (티스토리 로그인 필요) |
+| 2026-12-09_02_오늘의반찬8가지.jpg (가릴 것 없음) | 12/9 오늘의 반찬 8가지 | 대기 (오늘 묶음) | 대기 |
