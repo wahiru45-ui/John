@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-12-09 오늘의 반찬 8가지 (최애 반찬 투표) | banchan-1209/ | https://youtube.com/shorts/sIt2RsMmfmU |
 | 2026-12-09 비 오는 출근길 (점심 국물 vs 제육 투표) | rain-wed/ | https://youtube.com/shorts/u3C8852Qtvc |
 | 2026-12-08 | taxoffice/2026-12-08_세무서.mp4 (세무서 대기실 → 미수령 환급금 QR → 무인발급기 → 투표, 민원인·직원 흐림) | https://youtube.com/shorts/Op4oIhJSIEM · X https://x.com/delicioushouses/status/2130195035312607563 · 인스타 https://www.instagram.com/thedelicoushouse/p/DgraPNVktGX/ |
 | 2026-12-08 | redlight/2026-12-08_빨간불36초.mp4 (신호대기 2배속, 번호판·전화번호 흐림, 직접 만든 음악) | https://youtube.com/shorts/7mQ_2yJTeXs · X https://x.com/delicioushouses/status/2130162005848047731 · 인스타 https://www.instagram.com/thedelicoushouse/reel/DgrLOqKO5i5/ |
