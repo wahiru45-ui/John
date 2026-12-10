@@ -145,7 +145,7 @@
     <h1>🏢 단체도시락 주문</h1>
     <p>회사·단체 도시락 · 보온 6,600원 · 발열 7,500원 · 배송비 무료</p>
   </header>
-  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>배송비 무료<br>메뉴: 제육 · 불고기 · 생선까스 · 순살돈까스 도시락<br>보온 <b>6,600원</b> · 발열 <b>7,500원</b> 중에 골라요<small>가격은 부가세 포함이에요. 문의 010-6572-5152</small></div>
+  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>배송비 무료<br>메뉴: 제육 · 불고기 · 생선까스 · 순살돈까스 도시락<br>보온 <b>6,600원</b> · 발열 <b>7,500원</b> 중에 골라요<br><b style="color:#d9532b">메뉴·보온·발열 교차 선택 가능해요</b> (예: 제육 보온 10개 + 불고기 발열 5개)<small>가격은 부가세 포함이에요. 문의 010-6572-5152</small></div>
   <div class="welcome" id="welcome" style="display:none"></div>
   <div id="closeNote" style="display:none;margin:12px;padding:14px 16px;border-radius:12px;background:#fdeeee;border:1.5px solid #e8a0a0;color:#a22;font-size:15px;font-weight:700;line-height:1.6"></div>
   <section id="menuBox" style="display:none">
@@ -458,6 +458,7 @@ function render() {
     const am = menus[active];
     panel.innerHTML = `
       <div class="ptitle">${label(active)} <span class="meal-tag">${activeMeal}</span> 도시락</div>
+      <p class="sub" style="margin:0 0 6px;color:#d9532b;font-weight:700">메뉴·보온·발열 교차 선택 가능해요. 여러 메뉴를 섞어서 담아 주세요</p>
       <p class="sub" style="margin:0 0 6px">가운데 숫자를 누르면 개수를 바로 쓸 수 있어요. 같은 날 다른 식사도 받으려면 옆 칸에서 아침·점심·저녁을 바꿔서 담아 주세요</p>
       ${slotCount(k) && slotCount(k) < MIN_QTY ? `<p class="sub" style="margin:0 0 6px;color:#d9532b;font-weight:700">단체 주문은 ${MIN_QTY}개부터예요 (지금 ${slotCount(k)}개)</p>` : ""}
       ${owner[k] ? `<p class="sub" style="margin:0 0 4px;color:${pendingSlot[k] ? "#d9532b" : "#2a8a4a"};font-weight:700">${pendingSlot[k] ? "⏳ 가게에서 확인 중이에요" : "✅ 가게에서 주문을 확인했어요"}</p>` : ""}
