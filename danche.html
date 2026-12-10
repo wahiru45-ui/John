@@ -145,10 +145,10 @@
     <h1>🏢 단체도시락 주문</h1>
     <p>회사·단체 도시락 · 보온 6,600원 · 발열 7,500원 · 배송비 무료</p>
   </header>
-  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>배송비 무료<br>보온도시락 <b>6,600원</b> · 발열도시락 <b>7,500원</b><small>가격은 부가세 포함이에요. 문의 010-6572-5152</small></div>
+  <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>배송비 무료<br>메뉴: 제육 · 불고기 · 생선까스 · 순살돈까스 도시락<br>보온 <b>6,600원</b> · 발열 <b>7,500원</b> 중에 골라요<small>가격은 부가세 포함이에요. 문의 010-6572-5152</small></div>
   <div class="welcome" id="welcome" style="display:none"></div>
   <div id="closeNote" style="display:none;margin:12px;padding:14px 16px;border-radius:12px;background:#fdeeee;border:1.5px solid #e8a0a0;color:#a22;font-size:15px;font-weight:700;line-height:1.6"></div>
-  <section id="menuBox">
+  <section id="menuBox" style="display:none">
     <h2>🍱 이번 주 식단 <span style="font-size:13px;color:#888;font-weight:400">발열·보온 도시락</span></h2>
     <div id="menuList"></div>
   </section>
@@ -270,10 +270,10 @@ import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, setDoc,
 const db = getFirestore(initializeApp(firebaseConfig));
 
 // ===== 설정 =====
-const MENUS = [
-  { id: "warm",  name: "보온도시락", price: 6600 },
-  { id: "heat",  name: "발열도시락", price: 7500 },
-];
+// 단체도시락 메뉴: 메뉴마다 보온(6,600원) / 발열(7,500원) 중에 골라요
+const DISHES = ["제육도시락", "불고기도시락", "생선까스도시락", "순살돈까스도시락"];
+const TYPES = [{ k: "w", t: "보온", price: 6600 }, { k: "h", t: "발열", price: 7500 }];
+const MENUS = DISHES.flatMap((d, i) => TYPES.map(x => ({ id: `d${i + 1}${x.k}`, dish: d, type: x.t, name: `${d}(${x.t})`, price: x.price })));
 const MIN_QTY = 1;          // 한 번(날짜·식사)에 최소 몇 개부터 단체 주문인지
 const CLOSED = [];          // 휴무 요일 넣으면 못 고름 (0=일, 6=토)
 const MAX_WEEK = 4;         // 이번 주 + 다음 4주 (약 한 달) 까지 볼 수 있게
@@ -460,12 +460,12 @@ function render() {
       <div class="ptitle">${label(active)} <span class="meal-tag">${activeMeal}</span> 도시락</div>
       <p class="sub" style="margin:0 0 6px">가운데 숫자를 누르면 개수를 바로 쓸 수 있어요. 같은 날 다른 식사도 받으려면 옆 칸에서 아침·점심·저녁을 바꿔서 담아 주세요</p>
       ${slotCount(k) && slotCount(k) < MIN_QTY ? `<p class="sub" style="margin:0 0 6px;color:#d9532b;font-weight:700">단체 주문은 ${MIN_QTY}개부터예요 (지금 ${slotCount(k)}개)</p>` : ""}
-      ${am && (am.main || am.soup) ? `<div class="mcards"><div class="mcard"><div class="k">메인</div><div class="v">${escH(am.main || "-")}</div></div><div class="mcard"><div class="k">국</div><div class="v">${escH(am.soup || "-")}</div></div></div>` : `<p class="sub" style="margin:4px 0">이 날 식단은 준비 중이에요</p>`}
       ${owner[k] ? `<p class="sub" style="margin:0 0 4px;color:${pendingSlot[k] ? "#d9532b" : "#2a8a4a"};font-weight:700">${pendingSlot[k] ? "⏳ 가게에서 확인 중이에요" : "✅ 가게에서 주문을 확인했어요"}</p>` : ""}
       ${owner[k] ? `<p class="sub" style="margin:0 0 4px">이미 신청한 ${activeMeal}이에요. 개수를 바꾸고 아래 버튼을 누르면 수정돼요. 0개로 만들면 취소돼요.</p>` : ""}
       ${MENUS.map(m => `
+        ${m.type === TYPES[0].t ? `<div style="font-size:17px;font-weight:800;margin:14px 0 0">${m.dish}</div>` : ""}
         <div class="menu">
-          <div><div class="name">${m.name}</div><div class="price">${won(m.price)}</div></div>
+          <div><div class="name" style="font-size:15px">${m.type}</div><div class="price">${won(m.price)}</div></div>
           <div class="qty">
             <button data-m="${m.id}" data-d="-1">−</button>
             <button data-set="${m.id}" style="width:auto;min-width:44px;border-radius:10px;font-size:17px;font-weight:700">${c[m.id] || 0}</button>
