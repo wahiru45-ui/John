@@ -90,15 +90,6 @@ android {
             resValue "string", "gcm_defaultSenderId", "621901289473"
             resValue "string", "project_id", "house-order-a689f"
         }
-        stock {
-            dimension "role"
-            applicationId "kr.matbap.stock"
-            buildConfigField "String", "PUSH_TOPIC", "\"\""
-            resValue "string", "app_name", "밥집 재고"
-            buildConfigField "String", "START_URL", "\"${BASE}stock.html\""
-            buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
-            buildConfigField "boolean", "ASK_LOCATION", "false"
-        }
         rider {
             dimension "role"
             applicationId "kr.matbap.rider"
@@ -117,7 +108,6 @@ android {
         getByName('store') { java.srcDir 'src/nopush/java' }
         getByName('danche') { java.srcDir 'src/nopush/java' }
         getByName('rider') { java.srcDir 'src/nopush/java' }
-        getByName('stock') { java.srcDir 'src/nopush/java' }
     }
 
     compileOptions {
