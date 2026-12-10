@@ -38,7 +38,7 @@ namespace Matbap
                     Install(Application.ExecutablePath);
                     Process.Start(InstalledExe);
                     if (Array.IndexOf(args, "/silent") >= 0) return;   // 자동 업데이트는 조용히
-                    MessageBox.Show("설치가 끝났어요!\n\n- 바탕화면과 시작 메뉴 '맛있는밥집' 폴더에 '맛있는밥집 주방 주문지 공유' 아이콘을 만들었어요\n- 컴퓨터를 켜면 자동으로 시작해요\n\n크롬에 켜 둔 '주방 주문지 공유' 화면은 꼭 닫아 주세요. 둘이 같이 켜져 있으면 프린터를 서로 차지해요.",
+                    MessageBox.Show("설치가 끝났어요!\n\n- 바탕화면과 시작 메뉴 '맛있는밥집' 폴더에 '맛있는밥집 주방 주문지 공유' 아이콘을 만들었어요\n- 컴퓨터를 켠 뒤에는 바탕화면 아이콘을 눌러 켜 주세요\n\n크롬에 켜 둔 '주방 주문지 공유' 화면은 꼭 닫아 주세요. 둘이 같이 켜져 있으면 프린터를 서로 차지해요.",
                         APPNAME, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception e) { MessageBox.Show("설치하지 못했어요: " + e.Message, APPNAME, MessageBoxButtons.OK, MessageBoxIcon.Error); }
@@ -88,8 +88,8 @@ namespace Matbap
             for (int i = 0; ; i++) { try { File.Copy(from, InstalledExe, true); break; } catch { if (i >= 10) throw; Thread.Sleep(700); } }
             string ico = Path.Combine(Home, "relay.ico");
             using (Stream s = Res("app.ico")) using (FileStream f = File.Create(ico)) s.CopyTo(f);
-            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
-                k.SetValue("MatbapRelay", "\"" + InstalledExe + "\"");
+            // 자동 실행 등록(레지스트리 Run)은 하지 않아요 — 포스 보안 프로그램(안랩)이 악성 행위로 막아서.
+            // 켤 때 자동으로 시작하려면 바탕화면 아이콘을 '시작프로그램' 폴더에 직접 복사해 두면 돼요.
             // 크롬으로 주문지 공유를 자동으로 여는 바로가기는 지워요 (둘이 프린터를 서로 차지하지 않게)
             string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
             foreach (string n in new string[] { "맛있는밥집 주문지 공유.lnk", "맛있는밥집 주방 주문지 공유.lnk" }) { try { File.Delete(Path.Combine(startup, n)); } catch { } }
