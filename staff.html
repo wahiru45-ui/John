@@ -12,17 +12,18 @@
 :root{--bg:#f6f1e8;--ink:#1f1a15;--soft:#6f6358;--line:#e3d7c4;--red:#c3321c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}
-header{background:var(--ink);color:#fff;padding:18px 18px 16px}
-header h1{font:400 28px "Do Hyeon",sans-serif;margin:0}
-header p{margin:4px 0 0;color:#d9cfc2;font-size:14px}
-main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:900px;margin:0 auto}
-a{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 14px;text-decoration:none;color:var(--ink);min-height:112px}
+header{background:var(--ink);color:#fff;padding:10px 14px}
+header h1{font:400 24px "Do Hyeon",sans-serif;margin:0}
+header p{margin:2px 0 0;color:#d9cfc2;font-size:12px}
+main{padding:8px 10px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:900px;margin:0 auto}
+a{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-decoration:none;color:var(--ink);min-height:clamp(72px,11.5vh,112px);word-break:keep-all}
 a:active{transform:scale(.98);background:#fff8ee}
-a .i{font-size:32px;line-height:1}
-a b{font-size:18px}
-a span{font-size:13px;color:var(--soft)}
+a .i{font-size:clamp(24px,4vh,32px);line-height:1}
+a b{font-size:15px;line-height:1.25}
+a span:not(.i){display:none;font-size:12px;color:var(--soft)}
 a.main{border:2px solid var(--red)}
-h2{grid-column:1/-1;margin:10px 2px 0;font-size:15px;color:var(--soft)}
+h2{grid-column:1/-1;margin:4px 2px -2px;font-size:13px;color:var(--soft)}
+@media (min-width:640px){main{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px}a{min-height:112px;padding:16px 12px}a b{font-size:18px}a span:not(.i){display:block}header{padding:16px 18px}header h1{font-size:28px}header p{font-size:14px}}
 </style>
 </head>
 <body>
@@ -40,11 +41,11 @@ h2{grid-column:1/-1;margin:10px 2px 0;font-size:15px;color:var(--soft)}
   <a href="relay.html"><span class="i">🖨️</span><b>주방 포스기 관리</b><span>주문지 출력·일시중지·다시 출력</span></a>
   <a href="fish.html"><span class="i">🐟</span><b>생선구이 현황</b><span>굽기 시작·알람</span></a>
   <h2>관리</h2>
-  <a href="stock.html"><span class="i">📦</span><b>재고 파악</b><span>메뉴별 주문 개수·내일 시킬 식자재</span></a>
   <a href="dosirak-admin.html"><span class="i">🍱</span><b>정기 도시락</b><span>신청 관리</span></a>
   <a href="danche-admin.html"><span class="i">🏢</span><b>단체 도시락</b><span>주문·결제 관리</span></a>
-  <a href="customers.html"><span class="i">👥</span><b>손님 관리</b><span>자사앱·전화 손님</span></a>
   <a href="freerider-admin.html"><span class="i">🛵</span><b>외부 배달기사</b><span>기사 승인·콜 기록</span></a>
+  <a href="stock.html"><span class="i">📦</span><b>재고 관리</b><span>메뉴별 주문 개수·내일 시킬 식자재</span></a>
+  <a href="customers.html"><span class="i">👥</span><b>손님 관리</b><span>자사앱·전화 손님</span></a>
 </main>
 </body>
 </html>
