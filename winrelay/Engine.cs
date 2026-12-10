@@ -489,7 +489,7 @@ namespace Matbap
         // 시험 출력
         public void TestPrint(PortCfg c)
         {
-            OutPort o; lock (L) o = outs.FirstOrDefault(x => x.C == c);
+            OutPort o; lock (L) o = outs.FirstOrDefault(x => x.C == c) ?? outs.FirstOrDefault(x => string.Equals(x.C.Com, c.Com, StringComparison.OrdinalIgnoreCase));   // 설정 저장으로 객체가 바뀌어도 같은 COM이면 열려 있는 포트로 출력
             List<byte> b = new List<byte> { 0x1B, 0x40 };
             b.AddRange(Esc.Enc("\n[시험 출력] " + c.Name + " (" + c.Com + ")\n맛있는밥집 주방 주문지 공유\n" + DateTime.Now.ToString("MM-dd HH:mm:ss") + "\n\n\n\n"));
             b.AddRange(new byte[] { 0x1D, 0x56, 0x42, 0x00 });
