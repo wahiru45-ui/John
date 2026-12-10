@@ -190,13 +190,19 @@ namespace Matbap
             Func<string, bool> reqHead = x => Regex.IsMatch(x, "^" + Lab + @"(?:요청\s*사항|요청|메모)") || Regex.IsMatch(x, @"^(?:가게|사장님께?|매장)\s*[:：]") || x.StartsWith("사장님께");
             Func<string, bool> contact = x => Regex.IsMatch(x, @"(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})");
             Func<string, bool> empty = x => Regex.IsMatch(x, @"^(없음|없어요|x|X|-|해당\s*없음)$");
+            // 배민 "(가게) …"·"(라이더) …" 괄호 이름표, 쿠팡 "[수저포크X] 요청…"
+            Func<string, string> labelFix = x => Regex.Replace(x, @"^[(\[【<〈]\s*(가게|사장님|매장|라이더|배달|기사|고객|손님)\s*[)\]】>〉]\s*", "$1: ");
+            Regex cpRe = new Regex(@"^[(\[【]\s*수저\s*포크[^)\]】]*[)\]】]\s*(.*)$");
             bool inReq = false, keep = false; int gap = 0;
-            foreach (string raw in L)
+            foreach (string raw0 in L)
             {
+                Match cp = cpRe.Match(raw0.Trim());
+                if (cp.Success) { string b = cp.Groups[1].Value.Trim(); inReq = keep = b.Length > 0 && !empty(b); gap = 2; if (keep && !reqs.Contains(b)) reqs.Add(b); continue; }
+                string raw = labelFix(raw0.Trim());
                 string x = Regex.Replace(Regex.Replace(raw, @"^[\s\[\]【】<>()〈〉《》*★☆#•·▶►>\-]+", ""), @"[\s\]】>)〉》*]+$", "").Trim();
                 if (!inReq) { if (reqHead(x) && !rider(x)) { inReq = true; gap = 0; } else continue; }
                 if (x.Length == 0 || Sep(raw.Trim())) { if (keep && gap < 2 && reqs.Count == 0) { gap++; continue; } inReq = keep = false; continue; }
-                if (Stop(x) || contact(x)) { inReq = keep = false; continue; }
+                if (Stop(x) || contact(x) || Head(x)) { inReq = keep = false; continue; }
                 if (rider(x) || utensil(x)) { keep = false; continue; }
                 if (reqHead(x))
                 {
@@ -207,7 +213,6 @@ namespace Matbap
                     continue;
                 }
                 if (keep && !empty(x) && !reqs.Contains(x)) reqs.Add(x);
-                else if (!keep) inReq = false;
             }
             if (reqs.Count > 8) reqs = reqs.Take(8).ToList();
             return items.Count > 0;

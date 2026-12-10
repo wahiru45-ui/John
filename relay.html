@@ -706,12 +706,18 @@ function shortParts(text) {
   const reqHead = x => /^(?:(?:가게|사장님께?|매장|고객|손님|주문|조리|음식|메뉴)\s*)?(?:요청\s*사항|요청|메모)/.test(x) || /^(?:가게|사장님께?|매장)\s*[:：]/.test(x) || /^사장님께/.test(x);
   const contact = x => /(주소|전화|연락처|안심번호|\d{2,4}-\d{3,4}-\d{4}|0\d{9,10})/.test(x);
   const empty = x => /^(없음|없어요|x|X|-|해당\s*없음)$/.test(x);
+  // 배민: "(가게) …", "(라이더) …" 처럼 괄호 이름표 → "가게: …"
+  const labelFix = x => x.replace(/^[(\[【<〈]\s*(가게|사장님|매장|라이더|배달|기사|고객|손님)\s*[)\]】>〉]\s*/, "$1: ");
+  // 쿠팡: "[수저포크X] 상추부탁드립니다" 처럼 수저포크 표시 뒤에 요청이 바로 붙음
+  const cpRe = /^[(\[【]\s*수저\s*포크[^)\]】]*[)\]】]\s*(.*)$/;
   let inReq = false, keep = false, gap = 0;
   for (const raw of L) {
-    const x = norm(raw);
+    const cp = raw.trim().match(cpRe);
+    if (cp) { const b = cp[1].trim(); inReq = keep = !!(b && !empty(b)); gap = 2; if (keep && !reqs.includes(b)) reqs.push(b); continue; }
+    const x = norm(labelFix(raw.trim()));
     if (!inReq) { if (reqHead(x) && !rider(x)) { inReq = true; gap = 0; } else continue; }
     if (!x || sep(raw.trim())) { if (keep && gap < 2 && !reqs.length) { gap++; continue; } inReq = keep = false; continue; }
-    if (stop(x) || contact(x)) { inReq = keep = false; continue; }
+    if (stop(x) || contact(x) || head(x)) { inReq = keep = false; continue; }
     if (rider(x) || utensil(x)) { keep = false; continue; }
     if (reqHead(x)) {
       keep = true;
@@ -720,8 +726,7 @@ function shortParts(text) {
       if (body && !empty(body) && !reqs.includes(body)) reqs.push(body);
       continue;
     }
-    if (keep && !empty(x) && !reqs.includes(x)) reqs.push(x);
-    else if (!keep) inReq = false;
+    if (keep && !empty(x) && !reqs.includes(x)) reqs.push(x);   // 이름표 없는 줄은 앞 줄(가게 요청)에 이어진 것만
   }
   return items.length ? { items, reqs: reqs.slice(0, 8) } : null;
 }
