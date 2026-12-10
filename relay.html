@@ -440,7 +440,7 @@ setInterval(async () => {
 // 이 포스에서 '주방 주문지 공유' 윈도우 프로그램(exe)이 돌고 있으면 크롬은 시작하지 않아요 (프린터를 서로 차지하지 않게)
 async function exeRunning() {
   if (!cfg.pos) return false;
-  try { const s = await getDoc(doc(db, "settings", "relay-pos" + cfg.pos)); const d = s.exists() ? s.data() : null; return !!(d && d.exe && d.running && Date.now() - (d.at || 0) < 90000); } catch { return false; }
+  try { const s = await getDoc(doc(db, "settings", "relay-pos" + cfg.pos)); const d = s.exists() ? s.data() : null; return !!(d && d.exe && d.running && Date.now() - (d.at || 0) < 150000); } catch { return false; }
 }
 async function start(fromAuto) {
   if (running) return;
@@ -997,7 +997,7 @@ function renderPeers() {
   const pill = (on, paused, label, attrs) =>
     `<span class="pill"><span class="pl"><span class="dot ${on ? (paused ? "y" : "g") : "r"}"></span>${label}</span><button class="pz ${paused ? "on" : "run"}" ${attrs}>${paused ? "⏸ 일시중지" : "▶ 출력 중"}</button></span>`;
   $("peers").innerHTML = [1, 2, 3].map(n => {
-    const p = peers[n], on = !!(p && p.running && Date.now() - (p.at || 0) < 90000);
+    const p = peers[n], on = !!(p && p.running && Date.now() - (p.at || 0) < 150000);
     const ps = !!ctrl["pos" + n];
     const body = n === 3
       ? ((p && p.names && p.names.length) ? p.names : ["주방1", "주방2"]).map(nm => pill(on, ps || !!ctrl[prtKey(n, nm)], esc(nm), `data-pprt="${n}" data-pname="${esc(nm)}"`)

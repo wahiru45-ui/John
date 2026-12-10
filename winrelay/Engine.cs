@@ -298,15 +298,16 @@ namespace Matbap
                 {
                     if (Fire.LoggedIn && Me != null)
                     {
-                        if (tick % 5 == 0) ReadCtrl();
+                        // 서버 읽기 횟수 줄이기 (무료 사용량 하루 5만 번 — 포스 3대가 4초마다 읽으면 넘쳐서 저녁에 멈췄음)
+                        if (tick % 10 == 0) ReadCtrl();                 // 40초마다
                         if (Running)
                         {
-                            Receipts();
-                            if (tick % 3 == 0) Jobs();
-                            if (tick % 3 == 1) Table();
+                            if (tick % 2 == 0) Receipts();              // 8초마다
+                            if (tick % 2 == 1) Table();                 // 8초마다
+                            if (tick % 8 == 3) Jobs();                  // 32초마다
                             if (tick % 3 == 2) Reopen();
                         }
-                        if (tick % 8 == 0) Heartbeat();
+                        if (tick % 15 == 0) Heartbeat();               // 1분마다
                     }
                 }
                 catch (Exception e) { if (tick % 15 == 0) Log("서버 확인 오류: " + Short(e.Message)); }
@@ -406,7 +407,7 @@ namespace Matbap
         void Jobs()
         {
             string me = Me;
-            long since = jobSince > 0 ? Math.Max(jobSince - 5 * 60000, Fs.NowMs() - 30 * 60000) : Fs.NowMs() - 30 * 60000;
+            long since = jobSince > 0 ? Math.Max(jobSince - 60000, Fs.NowMs() - 30 * 60000) : Fs.NowMs() - 30 * 60000;
             List<Doc> jobs = Fire.Query("printJobs", "at", 60, "at", "GREATER_THAN", since);
             jobs.Reverse();
             foreach (Doc d in jobs) jobSince = Math.Max(jobSince, Fs.Long(d.F, "at"));
@@ -461,7 +462,7 @@ namespace Matbap
             string me = Me;
             List<OutPort> mine = TP.Contains(me) ? KOuts.ToList() : KOuts.Where(x => TP.Contains(me + ":" + x.C.Name)).ToList();
             if (mine.Count == 0) return;
-            long since = tableSince > 0 ? Math.Max(tableSince - 5 * 60000, Fs.NowMs() - 10 * 60000) : Fs.NowMs() - 10 * 60000;
+            long since = tableSince > 0 ? Math.Max(tableSince - 60000, Fs.NowMs() - 10 * 60000) : Fs.NowMs() - 10 * 60000;
             List<Doc> docs = Fire.Query("orders", null, 0, "time", "GREATER_THAN", since);
             foreach (Doc d in docs) tableSince = Math.Max(tableSince, Fs.Long(d.F, "time"));
             if (tableSince == 0) tableSince = Fs.NowMs() - 5 * 60000;
