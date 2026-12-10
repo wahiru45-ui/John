@@ -147,11 +147,11 @@
 <div id="form">
   <header>
     <h1>🏢 단체도시락 주문</h1>
-    <p>회사·단체 도시락 · 배송비 무료<br>보온 6,600원 · 발열 7,500원</p>
+    <p>회사·단체 도시락 · 배송비 무료<br>보온 8,000원 · 발열 9,000원</p>
   </header>
   <div class="cutoff"><div class="ct">📌 단체 주문 안내</div>
     <div class="gi"><span class="gk">메뉴</span><span>제육 · 불고기 · 생선까스 · 순살돈까스</span></div>
-    <div class="gi"><span class="gk">가격</span><span>보온 <b>6,600원</b> · 발열 <b>7,500원</b></span></div>
+    <div class="gi"><span class="gk">가격</span><span>보온 <b>8,000원</b> · 발열 <b>9,000원</b></span></div>
     <div class="gi"><span class="gk">배송비</span><span>무료</span></div>
     <div class="gx"><b>메뉴·보온·발열 교차 선택 가능해요</b><br>예) 제육 보온 10개 + 불고기 발열 5개</div>
     <small>가격은 부가세 포함이에요 · 문의 010-6572-5152</small></div>
@@ -279,9 +279,9 @@ import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, setDoc,
 const db = getFirestore(initializeApp(firebaseConfig));
 
 // ===== 설정 =====
-// 단체도시락 메뉴: 메뉴마다 보온(6,600원) / 발열(7,500원) 중에 골라요
+// 단체도시락 메뉴: 메뉴마다 보온(8,000원) / 발열(9,000원) 중에 골라요
 const DISHES = ["제육도시락", "불고기도시락", "생선까스도시락", "순살돈까스도시락"];
-const TYPES = [{ k: "w", t: "보온", price: 6600 }, { k: "h", t: "발열", price: 7500 }];
+const TYPES = [{ k: "w", t: "보온", price: 8000 }, { k: "h", t: "발열", price: 9000 }];
 const MENUS = DISHES.flatMap((d, i) => TYPES.map(x => ({ id: `d${i + 1}${x.k}`, dish: d, type: x.t, name: `${d}(${x.t})`, price: x.price })));
 const MIN_QTY = 1;          // 한 번(날짜·식사)에 최소 몇 개부터 단체 주문인지
 const CLOSED = [];          // 휴무 요일 넣으면 못 고름 (0=일, 6=토)
