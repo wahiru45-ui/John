@@ -267,7 +267,7 @@ let buyText = "";
 let slips = [], base = { "재료": [], "규칙": [] };
 fetch("stock-recipe.json?t=" + Date.now()).then(r => r.json()).then(j => { base = j; render(); }).catch(() => {});
 const allItems = () => [...(cfg.items || []), ...(base["재료"] || [])];
-const recipeFor = k => { const r = cfg.recipes?.[k]; if (r && r.length) return r; const n = norm(k); const b = (base["규칙"] || []).find(x => n.includes(norm(x["포함"]))); return b ? b["재료"] : []; };
+const recipeFor = k => { const r = cfg.recipes?.[k]; if (r && r.length) return r; const n = norm(k); const b = (base["규칙"] || []).find(x => n.includes(norm(x["포함"])) && !(x["제외"] || []).some(e => n.includes(norm(e)))); return b ? b["재료"] : []; };
 fetch("stock-in.json?t=" + Date.now()).then(r => r.json()).then(j => { slips = j["전표"] || []; if (view === "main") drawMain(); }).catch(() => {});
 function drawIn() {
   const d = new Date(cut), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
