@@ -28,6 +28,7 @@ namespace Matbap
         public List<byte> Job = new List<byte>(), Seg = new List<byte>(), Hold = new List<byte>();
         public bool Ended; public Esc.HdrState Hst = new Esc.HdrState();
         public Timer Quiet; public int Tok;
+        public int FirstAt; public int Got;   // 느린지 재기: 첫 글자 받은 시각, 받은 바이트
     }
     class OutPort
     {
@@ -181,6 +182,7 @@ namespace Matbap
             {
                 foreach (byte[] bytes in o.Q.GetConsumingEnumerable())
                 {
+                    int w0 = Environment.TickCount;
                     try
                     {
                         if (o.P == null || !o.P.IsOpen) continue;
@@ -193,6 +195,8 @@ namespace Matbap
                             double rest = n * perByte - (DateTime.Now - t0).TotalMilliseconds;
                             if (rest > 5) Thread.Sleep((int)rest);
                         }
+                        int ms = Environment.TickCount - w0;
+                        if (bytes.Length > 1500 || ms > 3000) Log(o.C.Name + " 보냄 " + bytes.Length + "B · " + (ms / 1000.0).ToString("0.0") + "초" + (o.Q.Count > 0 ? " (대기 " + o.Q.Count + ")" : ""));
                     }
                     catch (Exception e) { Log(o.C.Name + " 쓰기 오류: " + e.Message); }
                 }
@@ -223,6 +227,8 @@ namespace Matbap
         }
         void Capture(InPort o, byte[] v)
         {
+            if (o.Got == 0) o.FirstAt = Environment.TickCount;
+            o.Got += v.Length;
             o.Ended = false;
             if (o.C.OnlyCust)
             {
@@ -265,6 +271,8 @@ namespace Matbap
         }
         void FinishJob(InPort o)
         {
+            if (o.Got > 1500) Log(o.C.Name + " 주문지 받음 " + o.Got + "B · 배달앱이 보내는 데 " + ((Environment.TickCount - o.FirstAt - 800) / 1000.0).ToString("0.0") + "초");
+            o.Got = 0;
             o.Hst = new Esc.HdrState();
             if (o.Seg.Count > 0) { byte[] rest = o.Seg.ToArray(); o.Seg.Clear(); if (rest.Length > 8) PassSeg(o, rest); else LocalPrint(o, rest); }
             if (o.Job.Count == 0) { if (owner == o) { owner = null; FlushNext(); } return; }
