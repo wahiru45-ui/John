@@ -68,6 +68,7 @@ h2{font-size:19px;margin:2px 0 10px}
       <div id="alertBox"></div>
       <div class="card buy"><h2>🛒 내일 시킬 식자재 <small class="muted">(전체 주문 기준)</small></h2><div id="buyList"></div>
         <button id="copyBtn" class="btn w" style="width:100%;margin-top:10px">📋 시킬 목록 복사 (문자로 보내기)</button></div>
+      <div class="card"><h2>🧾 이날 들어온 식자재 (전표)</h2><div id="inBox"></div></div>
       <div class="card"><h2>🍚 메뉴별 주문 개수</h2><div class="seg" id="seg"><button data-f="all" class="on">전체</button><button data-f="hall">테이블오더</button><button data-f="dlv">배달앱</button><button data-f="app">우리 앱</button></div><div class="total" id="srcTotal"></div><div id="menuCnt"></div></div>
     </section>
 
@@ -231,6 +232,7 @@ const FSRC = { all: SRC, hall: ["홀"], dlv: ["배민", "쿠팡", "요기요"], 
 $("seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; filt = b.dataset.f; [...$("seg").children].forEach(x => x.classList.toggle("on", x === b)); drawMain(); };
 function render() { if (!cfgLoaded) return; view === "main" ? drawMain() : drawSet(); }
 function drawMain() {
+  try { drawIn(); } catch (e) {}
   const t1 = cut, t0 = cut - DAY, now = Date.now(), d = new Date(t1), p = new Date(t0);
   $("dLabel").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]}) 마감`;
   $("dRange").textContent = `${p.getMonth() + 1}/${p.getDate()} 저녁 9시 ~ ${d.getMonth() + 1}/${d.getDate()} 저녁 9시${now < t1 ? " · 지금까지" : ""}`;
@@ -261,6 +263,16 @@ function drawMain() {
   $("alertBox").innerHTML = (unknown.size || noRec.length) ? `<div class="card alert muted">${unknown.size ? `⚠ 우리 메뉴와 이름이 다른 배달앱 메뉴 ${unknown.size}개 → ⚙ 설정 ③<br>` : ""}${noRec.length ? `⚠ 식자재가 안 정해진 메뉴: ${noRec.map(esc).join(", ")} → ⚙ 설정 ②` : ""}</div>` : "";
 }
 let buyText = "";
+// 전표 입고 기록 (저장소 stock-in.json) — 마감일 날짜의 전표를 보여줘요
+let slips = [];
+fetch("stock-in.json?t=" + Date.now()).then(r => r.json()).then(j => { slips = j["전표"] || []; if (view === "main") drawMain(); }).catch(() => {});
+function drawIn() {
+  const d = new Date(cut), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const list = slips.filter(x => x["날짜"] === key);
+  $("inBox").innerHTML = list.length ? list.map(x => `<div class="muted">${esc(x["거래처"])} · ${esc(x["시각"] || "")} · ${num(x["합계"])}원</div>` +
+    x["품목"].map(i => `<div class="big"><span>${esc(i["이름"])}<small>${esc(i["원산지"] || "")} · ${num(i["단가"])}원</small></span><b>${num(i["수량"])} ${esc(i["단위"])}</b></div>`).join("")).join("")
+    : `<p class="muted">이날 전표가 아직 없어요. 전표 사진을 보내 주시면 정리해서 넣어요.</p>`;
+}
 $("copyBtn").onclick = async () => { const d = new Date(cut + DAY); const t = `[맛있는밥집 ${d.getMonth() + 1}/${d.getDate()} 식자재 주문]\n` + buyText;
   try { await navigator.clipboard.writeText(t); toast("복사했어요. 문자에 붙여 넣으세요"); } catch { prompt("아래 글을 길게 눌러 복사하세요", t); } };
 $("dPrev").onclick = () => { cut -= DAY; drawMain(); };
