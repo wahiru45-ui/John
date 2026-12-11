@@ -280,10 +280,10 @@ function revCalc() {
   const lines = allLines().filter(l => l.at >= from && !l.opt);
   return rules.map(r => {
     const hit = name => { const n = norm(name); return r["포함"].some(p => n.includes(norm(p))) && !(r["제외"] || []).some(e => n.includes(norm(e))); };
-    let kg = 0; slips.forEach(x => x["품목"].forEach(i => { if (r["전표"].some(k => i["이름"].includes(k)) && i["단위"] === "kg") kg += +i["수량"] || 0; }));
+    let kg = 0; slips.forEach(x => x["품목"].forEach(i => { if (r["전표"].some(k => i["이름"].includes(k)) && i["단위"] === (r.unit || "kg")) kg += +i["수량"] || 0; }));
     let sold = 0, win = 0;
     lines.forEach(l => { const nm = (res(l.name) && res(l.name) !== SKIP) ? res(l.name) : l.name; if (!hit(nm)) return;
-      const sv = servOf(nm, l.qty); sold += sv; if (l.at >= cut - DAY && l.at < cut) win += sv; });
+      const sv = servOf(nm, l.qty) * ((r["반"] || []).some(h => norm(nm).includes(norm(h))) ? 0.5 : 1); sold += sv; if (l.at >= cut - DAY && l.at < cut) win += sv; });
     const days = Math.max(1, Math.round((Math.min(now, cut) - from) / DAY));
     return { r, kg, sold, win, days, per: sold ? kg / sold : 0 };
   });
@@ -293,7 +293,7 @@ function drawRev() {
   if (!rows.length) { $("revBox").innerHTML = `<p class="muted">전표가 쌓이면 여기서 1개당 양을 계산해요.</p>`; return; }
   const nDays = new Set(slips.map(x => x["날짜"])).size;
   $("revBox").innerHTML = `<p class="muted">전표 ${nDays}일치 모음 · 한 달쯤 쌓이면 정확해져요 (처음엔 남은 재고 때문에 크게 나와요)</p>` +
-    rows.map(x => `<div class="big"><span>${esc(x.r.name)}<small>들어온 ${num(x.kg)}kg · 팔린 ${x.sold}개 · 이날 ${x.win}개${x.per ? ` → 이날 필요 약 ${num(x.win * x.per)}kg` : ""}</small></span><b>${x.per ? `1개 ≈ ${Math.round(x.per * 1000)}g` : "—"}</b></div>`).join("");
+    rows.map(x => `<div class="big"><span>${esc(x.r.name)}<small>들어온 ${num(x.kg)}${x.r.unit} · 팔린 ${num(x.sold)}개 · 이날 ${num(x.win)}개${x.per ? ` → 이날 필요 약 ${num(x.win * x.per)}${x.r.unit}` : ""}</small></span><b>${!x.per ? "—" : x.r.unit === "kg" ? `1개 ≈ ${Math.round(x.per * 1000)}g` : `1개 ≈ ${num(x.per)}${x.r.unit}`}</b></div>`).join("");
 }
 function drawIn() {
   const d = new Date(cut), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
