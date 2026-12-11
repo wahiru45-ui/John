@@ -45,7 +45,7 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .stamp .dots{display:flex;gap:5px;flex:none}
 .stamp .dots i{width:26px;height:26px;border-radius:50%;border:2px dashed #d9b45a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;color:#fff}
 .stamp .dots i.on{background:var(--red);border:2px solid var(--red)}
-.stamp .tx{flex:1;font-size:13px;line-height:1.4}
+.stamp .tx{flex:1;font-size:13px;line-height:1.4;word-break:keep-all;text-wrap:balance}
 .stamp .tx b{display:block;font-size:15px;color:#7a4a00}
 .stamp.ready{background:#fdecea;border-color:#f3b9ae}
 .stamp.ready .tx b{color:var(--red)}
@@ -65,7 +65,6 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .track .mk.on{border-color:var(--red);background:var(--red)}
 .ticks{position:relative;height:34px;margin:4px 4px 0;font-size:12px;color:var(--soft)}
 .ticks span{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.25}
-.ticks span:last-child{transform:translateX(-100%);text-align:right}
 .ticks span:first-child:not(:last-child){}
 .ticks b{display:block;color:var(--red);font-size:13px}
 .closed{margin-top:10px;background:#fff3c4;color:#6b4e00;padding:10px 16px;font-size:14px;font-weight:500;display:none}
@@ -248,6 +247,7 @@ li.flash{animation:flash 1.2s ease}
 .mNudge{word-break:keep-all;background:#fff7e6;color:#8a5200;border-radius:10px;padding:9px 11px;font-size:14px;margin:6px 0 2px;line-height:1.45}
 .mNudge b{font-weight:800}
 .mNudge.warn{background:#fdecea;color:var(--red);font-weight:700}
+#baseInfo .nw{white-space:nowrap}
 #baseInfo .tipL{display:inline-block;margin-top:4px;background:#fff7e6;color:#8a5200;border-radius:8px;padding:2px 8px;font-size:12.5px}
 .bank{background:#f3f7ff;border:1.5px solid #c9d8f5;border-radius:12px;padding:12px;margin-top:12px}
 .bank b{font-size:18px;letter-spacing:.3px}
@@ -1773,18 +1773,18 @@ document.addEventListener("click", e => {
 function drawDeal(sub, dc, nx, ts) {
   $("factMin").textContent = minOrder() ? won(minOrder()) : "없음";
   const man = n => n % 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "만원" : n / 10000 + "만원";
-  const tl = S.kakaoKey ? tipList() : [], tipTxt = tl.map((t, i) => +t.fee ? `${i ? tl[i - 1].upto + "km 넘으면 " : ""}${won(t.fee)}` : "").filter(Boolean).join(" · ");
-  $("baseInfo").innerHTML = "🛵 배달비 " + baseList().map((t, i) => (i ? `${man(t.min)}↑ ` : "") + (+t.fee ? won(t.fee) : "무료")).join(" · ")
+  const tl = S.kakaoKey ? tipList() : [], tipTxt = tl.map((t, i) => +t.fee ? `<span class="nw">${i ? tl[i - 1].upto + "km↑ " : ""}${won(t.fee)}</span>` : "").filter(Boolean).join(" · ");
+  $("baseInfo").innerHTML = "🛵 배달비 " + baseList().map((t, i) => `<span class="nw">${(i ? `${man(t.min)}↑ ` : "") + (+t.fee ? won(t.fee) : "무료")}</span>`).join(" · ")
     + (tipTxt ? `<br><span class="tipL">📍 거리 배달팁 ${tipTxt}</span>` : "");
   $("deal").classList.toggle("hide", !ts.length);
   $("mDeal").classList.toggle("hide", !ts.length);
   if (!ts.length) return;
   // 구간 점은 같은 간격으로 두고, 막대는 구간 사이를 금액 비율만큼 채워요
-  const n = ts.length, at = i => (i + 1) / n * 100;
+  const n = ts.length, at = i => (i + .5) / n * 100;   // 점은 칸 가운데: 글씨가 잘리지 않고 고르게 놓여요
   let fill = 0;
   for (let i = 0; i < n; i++) {
     const lo = i ? ts[i - 1].min : 0, hi = ts[i].min, p0 = i ? at(i - 1) : 0;
-    if (sub >= hi) fill = at(i); else { fill = p0 + (at(i) - p0) * Math.max(0, sub - lo) / (hi - lo); break; }
+    if (sub >= hi) fill = i === n - 1 ? 100 : at(i); else { fill = p0 + (at(i) - p0) * Math.max(0, sub - lo) / (hi - lo); break; }
   }
   $("dealFill").style.width = fill + "%";
   $("dealMarks").innerHTML = ts.map((t, i) => `<i class="mk ${sub >= t.min ? "on" : ""}" style="left:${at(i)}%"></i>`).join("");
