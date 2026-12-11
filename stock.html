@@ -68,6 +68,7 @@ h2{font-size:19px;margin:2px 0 10px}
       <div id="alertBox"></div>
       <div class="card buy"><h2>🛒 내일 시킬 식자재 <small class="muted">(전체 주문 기준)</small></h2><div id="buyList"></div>
         <button id="copyBtn" class="btn w" style="width:100%;margin-top:10px">📋 시킬 목록 복사 (문자로 보내기)</button></div>
+      <div class="card"><h2>🔎 역산 (전표 kg ÷ 주문 개수)</h2><div id="revBox"></div></div>
       <div class="card"><h2>🧾 이날 들어온 식자재 (전표)</h2><div id="inBox"></div></div>
       <div class="card"><h2>🍚 메뉴별 주문 개수</h2><div class="seg" id="seg"><button data-f="all" class="on">전체</button><button data-f="hall">테이블오더</button><button data-f="dlv">배달앱</button><button data-f="app">우리 앱</button></div><div class="total" id="srcTotal"></div><div id="menuCnt"></div></div>
     </section>
@@ -233,6 +234,7 @@ $("seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; 
 function render() { if (!cfgLoaded) return; view === "main" ? drawMain() : drawSet(); }
 function drawMain() {
   try { drawIn(); } catch (e) {}
+  try { drawRev(); } catch (e) { console.error(e); }
   const t1 = cut, t0 = cut - DAY, now = Date.now(), d = new Date(t1), p = new Date(t0);
   $("dLabel").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]}) 마감`;
   $("dRange").textContent = `${p.getMonth() + 1}/${p.getDate()} 저녁 9시 ~ ${d.getMonth() + 1}/${d.getDate()} 저녁 9시${now < t1 ? " · 지금까지" : ""}`;
@@ -269,6 +271,30 @@ fetch("stock-recipe.json?t=" + Date.now()).then(r => r.json()).then(j => { base 
 const allItems = () => [...(cfg.items || []), ...(base["재료"] || [])];
 const recipeFor = k => { const r = cfg.recipes?.[k]; if (r && r.length) return r; const n = norm(k); const b = (base["규칙"] || []).find(x => n.includes(norm(x["포함"])) && !(x["제외"] || []).some(e => n.includes(norm(e)))); return b ? b["재료"] : []; };
 fetch("stock-in.json?t=" + Date.now()).then(r => r.json()).then(j => { slips = j["전표"] || []; if (view === "main") drawMain(); }).catch(() => {});
+// 역산: 전표 첫날부터 지금까지 들어온 kg ÷ 그 재료가 들어가는 메뉴 판매 개수
+const servOf = (name, qty) => qty * (/2\s*인분/.test(name) ? 2 : 1);
+function revCalc() {
+  const rules = base["역산"] || []; if (!rules.length || !slips.length) return [];
+  const dates = slips.map(x => x["날짜"]).sort(), [y, m, d] = dates[0].split("-").map(Number);
+  const from = new Date(y, m - 1, d - 1, CUT).getTime(), now = Date.now(), res = resolver();
+  const lines = allLines().filter(l => l.at >= from && !l.opt);
+  return rules.map(r => {
+    const hit = name => { const n = norm(name); return r["포함"].some(p => n.includes(norm(p))) && !(r["제외"] || []).some(e => n.includes(norm(e))); };
+    let kg = 0; slips.forEach(x => x["품목"].forEach(i => { if (r["전표"].some(k => i["이름"].includes(k)) && i["단위"] === "kg") kg += +i["수량"] || 0; }));
+    let sold = 0, win = 0;
+    lines.forEach(l => { const nm = (res(l.name) && res(l.name) !== SKIP) ? res(l.name) : l.name; if (!hit(nm)) return;
+      const sv = servOf(nm, l.qty); sold += sv; if (l.at >= cut - DAY && l.at < cut) win += sv; });
+    const days = Math.max(1, Math.round((Math.min(now, cut) - from) / DAY));
+    return { r, kg, sold, win, days, per: sold ? kg / sold : 0 };
+  });
+}
+function drawRev() {
+  const rows = revCalc();
+  if (!rows.length) { $("revBox").innerHTML = `<p class="muted">전표가 쌓이면 여기서 1개당 양을 계산해요.</p>`; return; }
+  const nDays = new Set(slips.map(x => x["날짜"])).size;
+  $("revBox").innerHTML = `<p class="muted">전표 ${nDays}일치 모음 · 한 달쯤 쌓이면 정확해져요 (처음엔 남은 재고 때문에 크게 나와요)</p>` +
+    rows.map(x => `<div class="big"><span>${esc(x.r.name)}<small>들어온 ${num(x.kg)}kg · 팔린 ${x.sold}개 · 이날 ${x.win}개${x.per ? ` → 이날 필요 약 ${num(x.win * x.per)}kg` : ""}</small></span><b>${x.per ? `1개 ≈ ${Math.round(x.per * 1000)}g` : "—"}</b></div>`).join("");
+}
 function drawIn() {
   const d = new Date(cut), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const list = slips.filter(x => x["날짜"] === key);
