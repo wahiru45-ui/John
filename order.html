@@ -1855,7 +1855,7 @@ async function geocode(addr) {
   for (let n = toks.length; n >= 4; n--) {
     const q = toks.slice(0, n).join(" ");
     const r = await new Promise(res => g.addressSearch(q, (d, st) => res(st === sv.Status.OK ? d[0] : null)));
-    if (r) return { lat: +r.y, lng: +r.x, region: r.address_name || "" };
+    if (r) return { lat: +r.y, lng: +r.x, region: r.address_name || "", jibun: (r.address && r.address.address_name) || "", road: (r.road_address && r.road_address.address_name) || "" };
   }
   const p = new sv.Places();
   const r = await new Promise(res => p.keywordSearch(a, (d, st) => res(st === sv.Status.OK ? d[0] : null)));
@@ -1880,7 +1880,7 @@ function checkGeo(now) {
       if (!shopP || shopAddrUsed !== S.shopAddr) { shopAddrUsed = S.shopAddr; shopP = geocode(S.shopAddr); }
       const [sp, p] = await Promise.all([shopP, geocode(addr)]);
       let r;
-      if (sp && p) { const km = Math.round(distKm(sp, p) * 10) / 10; r = km > (S.maxKm || 99) ? { status: "far", km, tip: 0, region: p.region } : { status: "ok", km, tip: tipFor(km), region: p.region, lat: p.lat, lng: p.lng }; }
+      if (sp && p) { const km = Math.round(distKm(sp, p) * 10) / 10; r = km > (S.maxKm || 99) ? { status: "far", km, tip: 0, region: p.region, jibun: p.jibun, road: p.road } : { status: "ok", km, tip: tipFor(km), region: p.region, jibun: p.jibun, road: p.road, lat: p.lat, lng: p.lng }; }
       else r = { status: "fail", km: null, tip: 0 };
       geoCache[addr] = r;
       if ($("cAddr").value.trim() === addr) { G = { ...r, addr }; drawGeo(); }
@@ -2052,6 +2052,7 @@ $("addrBtn").onclick = async () => {
       let a = d.userSelectedType === "J" ? (d.jibunAddress || d.autoJibunAddress) : (d.roadAddress || d.autoRoadAddress);
       if (d.userSelectedType !== "J" && d.buildingName) a += ` (${d.buildingName})`;
       $("cAddr").value = a; closePost();
+      AX = { for: a, jibun: d.jibunAddress || d.autoJibunAddress || "", road: (d.roadAddress || d.autoRoadAddress || "") + (d.buildingName ? ` (${d.buildingName})` : "") };
       checkGeo(true); saveInfo(); $("svDone").classList.toggle("hide", !infoOK());
       setTimeout(() => $("cAddr2").focus(), 100);
     }
@@ -2171,12 +2172,13 @@ $("copyBank").onclick = async () => {
 };
 // ===== 손님 정보 자동 저장 (이 폰 안에만 저장돼요) =====
 const KEY = "mbj-customer";
+let AX = { for: "", jibun: "", road: "" };   // 주소 검색에서 고른 지번·도로명
 const digits = s => s.replace(/\D/g, "");
 let editing = false;
 const setRadio = (name, v) => { const r = document.querySelector(`input[name=${name}][value="${v}"]`); if (r) r.checked = true; };
 function loadInfo() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
-  $("cName").value = s.name || ""; $("cPhone").value = s.phone || ""; $("cAddr").value = s.address || ""; $("cAddr2").value = s.address2 || ""; $("cDoor").value = s.door || "";
+  $("cName").value = s.name || ""; $("cPhone").value = s.phone || ""; $("cAddr").value = s.address || ""; if (s.ax && s.ax.for) AX = s.ax; $("cAddr2").value = s.address2 || ""; $("cDoor").value = s.door || "";
   $("depositor").value = s.depositor || ""; $("rcNo").value = s.rcNo || "";
   if (s.how) setRadio("how", s.how);
   if (s.rider) setRadio("rider", s.rider);
@@ -2193,11 +2195,20 @@ function loadInfo() {
 function saveInfo() {
   try {
     if (!$("keepInfo").checked) { localStorage.setItem(KEY, JSON.stringify({ keep: false })); return; }
-    localStorage.setItem(KEY, JSON.stringify({ name: $("cName").value.trim(), phone: digits($("cPhone").value), address: $("cAddr").value.trim(), address2: $("cAddr2").value.trim(), door: $("cDoor").value.trim().slice(0, 40),
+    localStorage.setItem(KEY, JSON.stringify({ name: $("cName").value.trim(), phone: digits($("cPhone").value), address: $("cAddr").value.trim(), address2: $("cAddr2").value.trim(), ax: AX, door: $("cDoor").value.trim().slice(0, 40),
       depositor: $("depositor").value.trim(), rcNo: digits($("rcNo").value), how: val("how"), pay: val("pay"), rc: val("rc"), rcType: val("rcType"), rider: val("rider"), riderTxt: $("riderTxt").value.trim(), spoon: val("spoon"), sides: val("sides"), memo: $("memo").value.trim().slice(0, 300) }));
   } catch {}
 }
 const fmtPhone = p => p.length === 11 ? `${p.slice(0, 3)}-${p.slice(3, 7)}-${p.slice(7)}` : p.length === 10 ? `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}` : p;
+// 지번·도로명 주소 둘 다 (주소 검색에서 고르면 바로, 직접 쓴 주소는 카카오 위치 찾기 결과로)
+function bothAddr() {
+  const a = $("cAddr").value.trim(), det = $("cAddr2").value.trim();
+  let j = "", r = "";
+  if (AX.for && AX.for === a) { j = AX.jibun; r = AX.road; }
+  else if (G.addr === a && (G.jibun || G.road)) { j = G.jibun; r = G.road; }
+  const add = x => x ? [x, det].filter(Boolean).join(" ").slice(0, 150) : "";
+  return { jibunAddr: add(j), roadAddr: add(r) };
+}
 const fullAddr = () => [$("cAddr").value.trim(), $("cAddr2").value.trim()].filter(Boolean).join(" ");
 const infoOK = () => { const p = digits($("cPhone").value); return p.length >= 10 && p.length <= 11 && (val("how") !== "delivery" || $("cAddr").value.trim().length >= 5); };
 function showInfo() {
@@ -2266,6 +2277,7 @@ $("submit").onclick = async () => {
   if (order.type === "delivery" && $("cAddr").value.trim().length < 5) { editing = true; showInfo(); $("err").textContent = "배달 주소를 입력해 주세요. '주소 검색'을 누르면 쉽게 찾을 수 있어요."; $("cAddr").focus(); return; }
   order.customer = { name: $("cName").value.trim().slice(0, 30), phone, address: order.type === "delivery" ? address.slice(0, 150) : "" };
   if (order.type === "delivery" && $("cDoor").value.trim()) order.customer.door = $("cDoor").value.trim().slice(0, 40);
+  if (order.type === "delivery") { const ba = bothAddr(); if (ba.jibunAddr) order.customer.jibunAddr = ba.jibunAddr; if (ba.roadAddr) order.customer.roadAddr = ba.roadAddr; }
   const pay = { method: val("pay"), receipt: false };
   if (pay.method === "transfer") pay.depositor = ($("depositor").value.trim() || order.customer.name || "").slice(0, 30);
   if (pay.method !== "card" && val("rc") === "yes") {
