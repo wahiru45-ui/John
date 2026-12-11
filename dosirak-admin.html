@@ -152,6 +152,22 @@
   .bill .adj { font-size: 12px; color: #2a7a2a; margin-top: 3px; }
   .bill .bfin { font-size: 15px; font-weight: 800; color: #d9532b; margin-top: 2px; }
   .bill button.adjb { border-color: #9bc29b; color: #2a6a3a; }
+  .bcards { display: flex; flex-direction: column; gap: 10px; }
+  .bcard { background: #fff; border: 1px solid #e2e2e2; border-radius: 14px; padding: 12px 14px; }
+  .bcard.paid { background: #f6f6f6; }
+  .bcard.paid .bc-name, .bcard.paid .bc-amt { color: #999; }
+  .bcard .bc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .bcard .bc-name { font-size: 17px; font-weight: 800; }
+  .bcard .bc-amt { font-size: 18px; font-weight: 800; white-space: nowrap; }
+  .bcard .bc-sub { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #888; margin-top: 2px; }
+  .bcard .bc-addr { font-size: 13px; color: #666; line-height: 1.4; margin-top: 2px; word-break: keep-all; }
+  .bcard .bc-adj { display: flex; justify-content: space-between; font-size: 14px; color: #2a7a2a; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ddd; }
+  .bcard .bc-fin { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #d9532b; margin-top: 2px; }
+  .bcard .bc-pay { font-size: 13px; color: #1b64da; margin-top: 4px; text-align: right; }
+  .bcard .bc-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .bcard .bc-btns button { padding: 10px 2px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .bcard .bc-btns button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
+  .bcard .bc-btns button.adjb { border-color: #9bc29b; color: #2a6a3a; }
   .adjbg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
   .adjsh { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px 18px 22px; max-height: 92vh; overflow-y: auto; }
   .adjsh h3 { margin: 0 0 2px; font-size: 19px; }
@@ -1058,25 +1074,29 @@ function monthSummary() {
       <div style="white-space:nowrap"><button data-pok="${esc(r.id)}">입금 확인</button><button class="x" data-pdel="${esc(r.id)}">삭제</button></div></div>`).join("")}</div>` : "";
   const doneLine = p => {
     const rs = payList.filter(r => r.ym === ym && r.key === p.k && r.status === "done");
-    return rs.length ? `<div class="pd1">💳 결제 ${won(rs.reduce((a, r) => a + r.amount, 0))} (${rs.map(r => r.method === "bank" ? "이체" : tossName(r)).join("·")})</div>` : "";
+    return rs.length ? `<div class="bc-pay">💳 결제 ${won(rs.reduce((a, r) => a + r.amount, 0))} (${rs.map(r => r.method === "bank" ? "이체" : tossName(r)).join("·")})</div>` : "";
   };
   billCache = { ym, mNum, per };
   const none = `<tr><td colspan="3">없음</td></tr>`;
-  const custRows = list.map(p => `<tr class="${isPaid(p) ? "paid" : ""}">
-      <td><div class="bn">${esc(p.name || "-")}</div><div class="bp">${esc(p.phone || "")}</div>${p.addr ? `<div class="ba">${esc(p.addr)}</div>` : ""}</td>
-      <td>${p.days.size}일 · ${p.boxes}개<br><b>${won(p.money)}</b>${p.adj ? `<div class="adj">− ${won(p.adj)}${p.adjMemo ? ` (${esc(p.adjMemo)})` : ""}</div><div class="bfin">${won(p.bill)}</div>` : ""}${doneLine(p)}</td>
-      <td style="text-align:right">
-        ${!paid[p.k] && isPaid(p) ? `<button class="pd" disabled>✅ 결제 완료</button>` : `<button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button>`}<br>
-        <button class="adjb" data-adj="${esc(p.k)}">✂️ 금액 조절</button><br>
-        ${p.phone ? `<button data-bill="${esc(p.k)}">💬 청구 문자</button>` : ""}
-      </td></tr>`).join("");
+  const custRows = list.map(p => `<div class="bcard ${isPaid(p) ? "paid" : ""}">
+      <div class="bc-top"><span class="bc-name">${esc(p.name || "-")}</span><span class="bc-amt">${won(p.money)}</span></div>
+      <div class="bc-sub"><span>${esc(p.phone || "")}</span><span>${p.days.size}일 · ${p.boxes}개</span></div>
+      ${p.addr ? `<div class="bc-addr">${esc(p.addr)}</div>` : ""}
+      ${p.adj ? `<div class="bc-adj"><span>✂️ ${esc(p.adjMemo || "할인")}</span><span>− ${won(p.adj)}</span></div><div class="bc-fin"><span>청구 금액</span><span>${won(p.bill)}</span></div>` : ""}
+      ${doneLine(p)}
+      <div class="bc-btns">
+        ${!paid[p.k] && isPaid(p) ? `<button class="pd" disabled>✅ 결제 완료</button>` : `<button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button>`}
+        <button class="adjb" data-adj="${esc(p.k)}">✂️ 금액 조절</button>
+        <button data-bill="${esc(p.k)}" ${p.phone ? "" : "disabled"}>💬 청구 문자</button>
+      </div>
+    </div>`).join("");
   const lastDay = M[M.length - 1];
   const wait = countUp(subs.filter(s => s.status === "신청").flatMap(inMon));
   return `
     <div class="sub" style="margin:2px 0 8px;color:#666">결제일: <b>${label(lastDay)}</b> (매달 마지막 날)</div>
     ${waitBox}
     <div class="stitle">손님별 청구 · ${list.length}명</div>
-    <table class="bill"><tr><th>손님</th><th>이용</th><th></th></tr>${custRows || none}</table>
+    <div class="bcards">${custRows || `<div class="bcard">없음</div>`}</div>
     <div class="paysum"><span>입금 완료 ${won(paidMoney)}</span><span style="color:#d9532b">미입금 ${won(billTotal - paidMoney)}</span></div>
     <table><tr class="tot"><td>${mNum}월 합계</td><td>${all.boxes}개</td><td>${won(all.money)}</td></tr>
     ${adjTotal ? `<tr><td>빼 준 금액</td><td></td><td style="color:#2a7a2a">− ${won(adjTotal)}</td></tr><tr class="tot"><td>청구 합계</td><td></td><td>${won(billTotal)}</td></tr>` : ""}</table>
