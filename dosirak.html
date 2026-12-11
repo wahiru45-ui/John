@@ -69,7 +69,10 @@
   .pcHead { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eee; font-weight: 700; font-size: 17px; }
   .pcHead button { border: none; background: none; font-size: 24px; }
   #pcBox { flex: 1; }
-  .mrow { display: grid; grid-template-columns: 70px minmax(0,1fr); padding: 8px 4px; border-top: 1px solid #f0f0f0; font-size: 15px; }
+  .mrow { display: grid; grid-template-columns: 64px minmax(0,1fr); padding: 5px 4px; border-top: 1px solid #f3f3f3; font-size: 14px; line-height: 1.45; }
+  .mrow:first-child { border-top: none; }
+  #menuBox { padding-top: 12px; padding-bottom: 10px; }
+  #menuBox h2 { margin-bottom: 6px; }
   .mrow .dd { color: #555; }
   .mrow.past { color: #bbb; } .mrow.past .dd { color: #bbb; }
   .mrow.on { background: #fff1ea; border-radius: 8px; color: #8a3410; }
@@ -409,13 +412,25 @@ function renderMine() {
 
 function renderMenus() {
   const today = ymd(new Date());
-  document.getElementById("menuList").innerHTML = DATES.map(d => {
+  const has = d => menus[d] && (menus[d].main || menus[d].soup);
+  const days = DATES.filter(d => d >= today);          // 지난 날은 안 보여요
+  const rows = []; let gap = [];
+  const flush = () => {                                 // 식단 없는 날은 한 줄로 묶어요
+    if (!gap.length) return;
+    const lb = gap.length === 1 ? label(gap[0]) : `${label(gap[0]).replace(/\(.*\)/, "")}~${label(gap[gap.length - 1]).replace(/\(.*\)/, "")}`;
+    rows.push(`<div class="mrow"><span class="dd">${lb}</span><span class="none">식단 준비 중</span></div>`);
+    gap = [];
+  };
+  days.forEach(d => {
+    if (!has(d)) { gap.push(d); return; }
+    flush();
     const m = menus[d];
-    const txt = m && (m.main || m.soup)
-      ? `<span><b>${escH(m.main || "-")}</b> · ${escH(m.soup || "-")}</span>`
-      : `<span class="none">식단 준비 중</span>`;
-    return `<div class="mrow ${d < today ? "past" : ""} ${d === active ? "on" : ""}"><span class="dd">${label(d)}</span>${txt}</div>`;
-  }).join("");
+    rows.push(`<div class="mrow ${d === active ? "on" : ""}"><span class="dd">${label(d)}</span><span><b>${escH(m.main || "-")}</b> · ${escH(m.soup || "-")}</span></div>`);
+  });
+  flush();
+  const box = document.getElementById("menuBox");
+  box.style.display = days.some(has) ? "" : "none";     // 이번 주 식단이 하나도 없으면 칸을 숨겨요
+  document.getElementById("menuList").innerHTML = rows.join("");
 }
 const escH = x => String(x ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const short = { "아침": "아", "점심": "점", "저녁": "저" };
