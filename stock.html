@@ -270,7 +270,7 @@ function drawIn() {
   const d = new Date(cut), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const list = slips.filter(x => x["날짜"] === key);
   $("inBox").innerHTML = list.length ? list.map(x => `<div class="muted">${esc(x["거래처"])} · ${esc(x["시각"] || "")} · ${num(x["합계"])}원</div>` +
-    x["품목"].map(i => `<div class="big"><span>${esc(i["이름"])}<small>${esc(i["원산지"] || "")} · ${num(i["단가"])}원</small></span><b>${num(i["수량"])} ${esc(i["단위"])}</b></div>`).join("")).join("")
+    x["품목"].map(i => `<div class="big"><span>${esc(i["이름"])}<small>${[i["원산지"], num(i["단가"]) + "원", i["메모"]].filter(Boolean).map(esc).join(" · ")}</small></span><b>${num(i["수량"])} ${esc(i["단위"])}</b></div>`).join("")).join("")
     : `<p class="muted">이날 전표가 아직 없어요. 전표 사진을 보내 주시면 정리해서 넣어요.</p>`;
 }
 $("copyBtn").onclick = async () => { const d = new Date(cut + DAY); const t = `[맛있는밥집 ${d.getMonth() + 1}/${d.getDate()} 식자재 주문]\n` + buyText;
