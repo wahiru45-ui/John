@@ -420,6 +420,18 @@ li.flash{animation:flash 1.2s ease}
       </div>
     </div>
 
+    <div class="box"><h4 style="margin-bottom:8px">가게 요청사항</h4>
+      <div class="opt2"><b>수저·포크</b><div class="rqs"><label class="rq"><input type="radio" name="spoon" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="spoon" value="no"><span>필요 없어요</span></label></div></div>
+      <div class="opt2"><b>기본 반찬</b><div class="rqs"><label class="rq"><input type="radio" name="sides" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="sides" value="no"><span>필요 없어요</span></label></div></div>
+      <label class="field" style="margin-top:8px"><textarea id="memo" placeholder="예: 덜 맵게, 밥 많이 주세요"></textarea></label>
+      <p style="margin:4px 2px 0;font-size:12px;color:var(--soft)">적은 내용은 다음 주문 때도 그대로 남아 있어요. 바꾸려면 고쳐 쓰면 돼요.</p>
+    </div>
+    <div class="box" id="riderBox"><h4 style="margin-bottom:8px">🛵 배달 기사님께</h4>
+      <p id="riderNote" class="hide" style="margin:0 0 6px;font-size:13px;color:var(--red)">만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요.</p>
+      <div class="rqs"><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 벨 눌러 주세요" checked><span>문 앞 + 벨</span></label><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 노크해 주세요"><span>문 앞 + 노크</span></label><label class="rq"><input type="radio" name="rider" value="벨·노크 없이 문 앞에만 두고 가 주세요"><span>문 앞에만 (벨·노크 X)</span></label><label class="rq"><input type="radio" name="rider" value="직접 받을게요"><span>직접 받을게요</span></label><label class="rq"><input type="radio" name="rider" value="도착하면 전화 주세요"><span>도착하면 전화</span></label><label class="rq"><input type="radio" name="rider" value="직접 입력"><span>직접 입력</span></label></div>
+      <label class="field hide" id="riderTxtF" style="margin-top:8px"><input id="riderTxt" maxlength="80" placeholder="예: 공동현관 비밀번호 #1234, 경비실에 맡겨 주세요"></label>
+    </div>
+
     <div class="box" id="payBox"><h4 style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px">결제 방법 <small style="font-size:12.5px;font-weight:600;color:var(--red)">앱 결제는 국민·삼성·현대카드만 아직 안 돼요</small></h4>
       <div class="seg" style="--n:3">
         <label><input type="radio" name="pay" value="card" checked><span>만나서<br>카드결제</span></label>
@@ -450,18 +462,6 @@ li.flash{animation:flash 1.2s ease}
           <label class="field"><span id="rcLabel">휴대폰 번호</span><input id="rcNo" inputmode="numeric" placeholder="숫자만 입력"></label>
         </div>
       </div>
-    </div>
-
-    <div class="box"><h4 style="margin-bottom:8px">가게 요청사항</h4>
-      <div class="opt2"><b>수저·포크</b><div class="rqs"><label class="rq"><input type="radio" name="spoon" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="spoon" value="no"><span>필요 없어요</span></label></div></div>
-      <div class="opt2"><b>기본 반찬</b><div class="rqs"><label class="rq"><input type="radio" name="sides" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="sides" value="no"><span>필요 없어요</span></label></div></div>
-      <label class="field" style="margin-top:8px"><textarea id="memo" placeholder="예: 덜 맵게, 밥 많이 주세요"></textarea></label>
-      <p style="margin:4px 2px 0;font-size:12px;color:var(--soft)">적은 내용은 다음 주문 때도 그대로 남아 있어요. 바꾸려면 고쳐 쓰면 돼요.</p>
-    </div>
-    <div class="box" id="riderBox"><h4 style="margin-bottom:8px">🛵 배달 기사님께</h4>
-      <p id="riderNote" class="hide" style="margin:0 0 6px;font-size:13px;color:var(--red)">만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요.</p>
-      <div class="rqs"><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 벨 눌러 주세요" checked><span>문 앞 + 벨</span></label><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 노크해 주세요"><span>문 앞 + 노크</span></label><label class="rq"><input type="radio" name="rider" value="벨·노크 없이 문 앞에만 두고 가 주세요"><span>문 앞에만 (벨·노크 X)</span></label><label class="rq"><input type="radio" name="rider" value="직접 받을게요"><span>직접 받을게요</span></label><label class="rq"><input type="radio" name="rider" value="도착하면 전화 주세요"><span>도착하면 전화</span></label><label class="rq"><input type="radio" name="rider" value="직접 입력"><span>직접 입력</span></label></div>
-      <label class="field hide" id="riderTxtF" style="margin-top:8px"><input id="riderTxt" maxlength="80" placeholder="예: 공동현관 비밀번호 #1234, 경비실에 맡겨 주세요"></label>
     </div>
     <p class="err" id="err"></p>
     <label class="agreeBox"><input type="checkbox" id="agreeAll"><span><b>[필수] 주문 내용을 확인했으며, 아래 내용에 모두 동의합니다.</b><br>
@@ -2182,7 +2182,7 @@ function syncForm() {
   const noDoor = meet || hasAlc;
   document.querySelectorAll('input[name=rider]').forEach((r, i) => { const off = noDoor && i < 3; r.disabled = off; r.closest(".rq").classList.toggle("off", off); });
   if (noDoor && document.querySelector('input[name=rider]:checked').disabled) document.querySelector('input[name=rider][value="직접 받을게요"]').checked = true;
-  $("riderNote").textContent = hasAlc ? "주류가 있어서 문 앞 두기는 안 돼요. 기사님이 신분증을 확인해요." : "만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요.";
+  $("riderNote").textContent = hasAlc ? "주류가 있어서 문 앞 두기는 안 돼요. 기사님이 신분증을 확인해요." : "만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요. 문 앞에 두려면 아래 결제 방법에서 계좌이체나 앱 결제를 골라 주세요.";
   $("riderNote").classList.toggle("hide", !noDoor);
   $("riderTxtF").classList.toggle("hide", val("rider") !== "직접 입력");
   $("payHint").textContent = PAYHINT[pay];
