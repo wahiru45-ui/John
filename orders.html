@@ -97,6 +97,11 @@ h2{font:400 22px "Do Hyeon",sans-serif;margin:18px 16px 8px}
 .line span:first-child{color:var(--soft);flex:none}
 .line a{color:var(--blue);font-weight:700}
 .pay{font-weight:700}
+.payBig{margin:8px 0 4px;padding:9px 12px;border-radius:10px;font-weight:800;font-size:16px;line-height:1.35}
+.pb-card{background:#e3eefc;color:#174a8b;border:1.5px solid #9cc0ef}
+.pb-cash{background:#e6f4e3;color:#25602a;border:1.5px solid #9fd09a}
+.pb-app{background:#efe7fb;color:#4b2a8a;border:1.5px solid #c5b1ec}
+.pb-wait{background:#fff1dc;color:#8a5200;border:1.5px solid #f0c27a}
 .memo{background:#fff6d6;border-radius:10px;padding:8px 10px;font-size:15px}
 .frl{background:#eaf1fb;border-radius:10px;padding:8px 10px;font-size:14px;margin-top:6px;display:flex;flex-direction:column;gap:6px}
 .frl div{display:flex;gap:6px;flex-wrap:wrap}.frl button{min-height:36px}.frok{color:#2f7d4f;font-weight:700}
@@ -1620,6 +1625,7 @@ function orderBytes(o) {
   if (o.type === "delivery" && c.door) { bold(1); text("공동현관: " + c.door); bold(0); }
   if (o.memo || o.riderReq) { line("="); bold(1); if (o.memo) wrap("요청: " + o.memo, cols).forEach(text); bold(0); if (o.riderReq) wrap("기사님: " + o.riderReq, cols).forEach(text); line("="); } else line("-");
   if (o.spoon != null) { size(0x11); bold(1); text(`수저 ${o.spoon ? "O" : "X"}  반찬 ${o.sides ? "O" : "X"}`); bold(0); size(0); line("-"); }
+  { const ps = payShort(o); if (ps) { size(0x11); bold(1); wrap("[" + ps.r + "]", cols / 2).forEach(text); bold(0); size(0); line("-"); } }
   if (o.alc) { size(0x11); bold(1); text("** 주류 - 신분증 확인 **"); text("** 문 앞 두기 금지 **"); bold(0); size(0); line("-"); }
   size(0x01); (o.items || []).forEach(i => text(lr(i.name, "x" + i.qty))); size(0); line("-");
   if (o.subtotal != null) text(lr("상품 금액", won(o.subtotal)));
@@ -2126,6 +2132,20 @@ $("tabs").onclick = e => {
   render();
 };
 
+// 한눈에 보는 결제 방법 (카드 위 큰 띠 · 주문지 큰 글씨)
+function payShort(o) {
+  const p = o.payment || {};
+  if (o.type === "table") return null;
+  if (p.method === "toss") {
+    const how = /휴대폰/.test(p.tossMethod || "") ? "휴대폰" : /카드/.test(p.tossMethod || "") || !p.tossMethod ? "카드" : p.tossMethod;
+    if (p.test) return { k: "cash", t: "앱 테스트 결제 · 돈 받아야 해요", r: "앱테스트결제 - 돈 받으세요" };
+    if (!p.confirmed) return { k: "wait", t: `📱 앱 결제(${how}) · 승인 전`, r: `앱결제(${how}) 승인 전` };
+    return { k: "app", t: `📱 앱 결제 완료(${how}) · 돈 받지 마세요`, r: `앱결제 완료(${how}) - 돈 받지 마세요` };
+  }
+  if (p.method === "card") return { k: "card", t: "💳 만나서 카드 · 받을 때 결제", r: "만나서 카드 - 단말기 챙기기" };
+  if (p.method === "transfer") return p.paid ? { k: "app", t: "🏦 계좌이체 · 입금 완료 · 돈 받지 마세요", r: "계좌이체 입금완료 - 돈 받지 마세요" } : { k: "wait", t: "🏦 계좌이체 · 입금 전", r: "계좌이체 입금 전" };
+  return { k: "cash", t: "💵 만나서 현금 · 받을 때 결제", r: "만나서 현금 - 거스름돈 챙기기" };
+}
 function payText(o) {
   if (o.type === "table") return "카운터 계산";
   const p = o.payment || {};
@@ -2184,7 +2204,7 @@ function card(o) {
   return `<div class="card ${o.status === "new" ? "new" : ""}">
     <div class="head"><span class="code">${esc(o.code)}</span><span class="tag t-${o.type}">${TYPE[o.type] || ""}${o.type === "table" ? " " + esc(o.table) + "번" : ""}</span><span class="st">${o.source === "phone" ? "전화주문 · " : ""}${ST[o.status] || ""}</span>${o.editedAt ? `<span class="edited">수정됨</span>` : ""}<span class="time">${time}</span></div>
     <div class="body"><div class="cl">
-    <ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>
+    <ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>${(() => { const ps = payShort(o); return ps ? `<div class="payBig pb-${ps.k}">${ps.t}</div>` : ""; })()}
     ${o.discount || o.stampDiscount || o.baseFee || o.deliveryTip || o.tipCheck ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
     <div class="total">${o.discount || o.stampDiscount ? "결제 " : ""}${won(o.total)}</div>
     </div><div class="cr">
@@ -2192,7 +2212,7 @@ function card(o) {
       ${c.name ? `<div class="line nm"><span>이름</span><b>${esc(c.name)}</b></div>` : ""}
       <div class="line ph"><span>전화</span><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></div>
       ${o.type === "delivery" ? `<div class="line"><span>주소</span><b style="text-align:right">${esc(c.address)}</b></div>` : ""}${o.type === "delivery" && c.door ? `<div class="line"><span>🔑 공동현관</span><b>${esc(c.door)}</b></div>` : ""}` : ""}
-    <div class="pay">${payText(o)}</div>${o.payment?.method === "toss" ? `<div class="appPaid">💳 앱 결제 완료 · 돈 받지 마세요</div>` : ""}
+    <div class="pay">${payText(o)}</div>
     ${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}${o.riderReq ? `<div class="memo">기사님: ${esc(o.riderReq)}</div>` : ""}${o.spoon != null ? `<div class="memo">수저 ${o.spoon ? "O" : "X"} · 반찬 ${o.sides ? "O" : "X"}</div>` : ""}${o.alc ? `<div class="memo" style="color:#d00;font-weight:800">🔞 주류 포함 · 신분증 확인 · 문 앞 두기 금지</div>` : ""}
     ${o.type === "delivery" && o.source !== "table" ? frLine(o) : ""}
     <div class="acts">
