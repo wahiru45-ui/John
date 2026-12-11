@@ -335,7 +335,7 @@ var MENU=[
   {id:13,c:"탕·조림",name:"고등어김치조림(1인분)",price:30000,e:"🥘"}
 ];
 var LABEL={new:"접수",cook:"조리중",done:"완료"};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js").catch(function(){});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});
 var cart={},orders=[],audio=null,fs=null,auth=null,unsub=null,first=true,pruned=false,cur=null,armed=false,rtv="";
 var $=function(id){return document.getElementById(id)};
 function won(n){return n.toLocaleString("ko-KR")+"원"}

@@ -969,6 +969,6 @@ function showDebug() {
 if (me.subs.length) loadMine().then(showDebug); else showDebug();
 </script>
 <script src="biz.js?v=6"></script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js").catch(function(){});</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
 </body>
 </html>
