@@ -2279,7 +2279,7 @@ const trackText = (r, st) => st === "paywait" ? (r.ps ? "가게에서 입금을 
   : r.type === "delivery"
   ? ({ ready: "음식이 준비됐어요. 곧 배달 출발해요" }[st] || TRACK[st])
   : ({ out: "포장이 준비됐어요. 가게로 와주세요" }[st] || TRACK[st]);
-const alertKey = (r, st) => st === "canceled" ? "canceled" : r.type === "delivery" ? (st === "out" ? "out" : null) : (st === "ready" || st === "out" ? "ready" : null);
+const alertKey = (r, st) => st === "canceled" ? "canceled" : st === "accepted" ? "accepted" : r.type === "delivery" ? (st === "out" ? "out" : null) : (st === "ready" || st === "out" ? "ready" : null);
 const loadMine = () => { try { return JSON.parse(localStorage.getItem(OKEY) || "[]").filter(o => Date.now() - o.t < 12 * 3600e3); } catch { return []; } };
 const saveMine = list => { try { localStorage.setItem(OKEY, JSON.stringify(list)); } catch {} };
 const mine = loadMine();
@@ -2294,6 +2294,7 @@ function chime() {
 }
 function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; const v = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch {} }
 const ALERT = {
+  accepted: { icon: "✅", title: "주문이 접수됐어요!", text: r => r.type === "delivery" ? "가게에서 주문을 받았어요. 배달 출발하면 다시 알려 드릴게요." : "가게에서 주문을 받았어요. 포장이 준비되면 다시 알려 드릴게요.", voice: "주문이 접수됐어요" },
   out: { icon: "🛵", title: "배달 출발했어요!", text: "맛있게 만든 음식이 출발했어요. 곧 도착해요.", voice: "배달 출발했어요" },
   ready: { icon: "🛍️", title: "포장이 준비됐어요!", text: "가게로 오셔서 찾아가세요.", voice: "포장 준비됐어요" },
   canceled: { icon: "⚠️", title: "주문이 취소됐어요", text: `궁금한 점은 가게로 전화해 주세요 (${SHOP.phone}).`, voice: "주문이 취소됐어요" },
@@ -2302,7 +2303,7 @@ const ALERT = {
 function bigAlert(rec, st) {
   const a = ALERT[st]; if (!a) return;
   $("alertIcon").textContent = a.icon; $("alertTitle").textContent = a.title;
-  $("alertText").textContent = `주문번호 ${rec.code} · ${st === "canceled" && rec.why ? rec.why + ". " : ""}${a.text}`;
+  $("alertText").textContent = `주문번호 ${rec.code} · ${st === "canceled" && rec.why ? rec.why + ". " : ""}${typeof a.text === "function" ? a.text(rec) : a.text}`;
   if (!$("alertBox").classList.contains("on")) { $("alertBox").classList.add("on"); pushLayer("alert"); }
   chime(); setTimeout(() => say(a.voice), 900);
   try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400]); } catch {}
@@ -2332,8 +2333,7 @@ function track(rec) {
     if (doneId === rec.id) {
       $("doneStatus").textContent = trackText(rec, st);
       $("doneStatus").classList.toggle("ok", ["accepted", "ready", "out", "done"].includes(st));
-      $("doneHead").textContent = st === "paywait" ? "입금하면 주문이 들어가요" : st === "canceled" ? "주문이 취소됐어요" : "주문이 들어갔어요";
-      if (st === "accepted") setTimeout(() => { if (doneId === rec.id) { backToMenu(); toast(rec.type === "delivery" ? "주문 접수! 배달 출발하면 알려드릴게요" : "주문 접수! 포장 준비되면 알려드릴게요"); } }, 2500);
+      $("doneHead").textContent = st === "paywait" ? "입금하면 주문이 들어가요" : st === "canceled" ? "주문이 취소됐어요" : st === "new" ? "주문이 들어갔어요" : "✅ 주문이 접수됐어요";
     }
     // 배달 출발·포장 준비·취소는 한 번만 크게 알려줘요 (화면을 닫았다 다시 열어도)
     const ak = alertKey(rec, st);
