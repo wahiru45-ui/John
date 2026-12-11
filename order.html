@@ -55,6 +55,18 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .paybox .pbn{font-size:13px;color:#7a5a20;margin:8px 0 0}
 .paybox.sent{background:#e3f5e9;border-color:#7cc59a}
 .trk .pbtn{margin-top:6px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;padding:8px 12px;font-size:14px}
+.perk{margin-top:10px;background:#fff;border:1px solid #eadfcd;border-radius:16px;padding:4px 14px}
+.perk .deal{margin:0;background:none;border:0;border-radius:0;padding:10px 0 6px}
+.perk .deal:not(.hide)~.r:not(.hide){border-top:1px dashed #eee3d2}
+.perk .r{display:grid;grid-template-columns:74px 1fr;align-items:center;padding:7px 0;font-size:13px;color:var(--soft);word-break:keep-all}
+.perk .r~.r{border-top:1px dashed #eee3d2}
+.perk .r>b{font-weight:600;color:var(--soft)}
+.perk .nw{white-space:nowrap}
+.perk .sd{display:inline-flex;gap:3px;vertical-align:-2px;margin-right:6px}
+.perk .sd i{width:13px;height:13px;border-radius:50%;border:1.5px dashed #d6b45a;display:inline-block}
+.perk .sd i.on{background:var(--red);border:1.5px solid var(--red)}
+.perk .r.ready>b,.perk .r.ready span{color:var(--red);font-weight:700}
+.deal .msg:empty{display:none}
 .deal{margin-top:10px;background:var(--pick);border:1px solid #f3d3c9;border-radius:16px;padding:12px 14px 10px}
 .deal .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .deal .hd b{color:var(--red);font-size:15px}
@@ -317,13 +329,16 @@ li.flash{animation:flash 1.2s ease}
     <div><small>최소 주문</small><b id="factMin">13,000원</b></div>
     <div><small>전화 주문</small><b><a href="tel:01065725152" aria-label="전화 010-6572-5152">📞 전화하기</a></b></div>
   </div>
-  <p id="baseInfo" style="margin:8px 4px 0;font-size:13px;color:var(--soft);text-align:center"></p>
-  <div class="stamp hide" id="stampTop"></div>
-  <div class="deal" id="deal">
-    <div class="hd"><b>많이 담을수록 더 할인돼요</b></div>
-    <div class="msg" id="dealMsg"></div>
-    <div class="track"><div class="fill" id="dealFill"></div><span id="dealMarks"></span></div>
-    <div class="ticks" id="dealTicks"></div>
+  <div class="perk" id="perk">
+    <div class="deal" id="deal">
+      <div class="hd"><b>🎁 많이 담을수록 더 할인돼요</b></div>
+      <div class="msg" id="dealMsg"></div>
+      <div class="track"><div class="fill" id="dealFill"></div><span id="dealMarks"></span></div>
+      <div class="ticks" id="dealTicks"></div>
+    </div>
+    <div class="r hide" id="stampTop"></div>
+    <div class="r"><b>🛵 배달비</b><span id="baseInfo"></span></div>
+    <div class="r hide" id="tipRow"><b>📍 배달팁</b><span id="tipInfo"></span></div>
   </div>
 </div>
 <div class="wrap hide" id="trackBar"></div>
@@ -1723,9 +1738,20 @@ function drawStamp() {
     const sub = ready ? `이번 주문 ${won(t.amount)} 할인이 자동으로 들어가요` : stampBusy() && stampN >= need ? `지금 주문이 끝나면 다음 주문에 쓸 수 있어요` : `${need - n}번 더 주문하면 다음 주문 ${won(t.amount)} 할인`;
     return [`<div class="dots">${dots}</div><div class="tx"><b>${head}</b>${sub}</div>`, ready];
   };
-  ["stampTop", "stampCk"].forEach(id => {
+  const show = t.on && stampN != null;
+  const top = $("stampTop");
+  if (top) {
+    top.classList.toggle("hide", !t.on);
+    if (t.on) {
+      const n = Math.min(stampN || 0, need), ready = stampReady();
+      const dots = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
+      const tx = ready ? `🎉 이번 주문 ${won(t.amount)} 할인!` : stampN != null && stampBusy() && stampN >= need ? `다음 주문에 ${won(t.amount)} 할인` : `${need - n}번 더 주문하면 ${won(t.amount)} 할인`;
+      top.innerHTML = `<b>🎟 도장</b><span><span class="sd">${dots}</span>${tx}</span>`;
+      top.classList.toggle("ready", ready);
+    }
+  }
+  ["stampCk"].forEach(id => {
     const el = $(id); if (!el) return;
-    const show = t.on && stampN != null;
     el.classList.toggle("hide", !show);
     if (!show) return;
     const [h, ready] = html(); el.innerHTML = h; el.classList.toggle("ready", ready);
@@ -1774,8 +1800,8 @@ function drawDeal(sub, dc, nx, ts) {
   $("factMin").textContent = minOrder() ? won(minOrder()) : "없음";
   const man = n => n % 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "만원" : n / 10000 + "만원";
   const tl = S.kakaoKey ? tipList() : [], tipTxt = tl.map((t, i) => +t.fee ? `<span class="nw">${i ? tl[i - 1].upto + "km↑ " : ""}${won(t.fee)}</span>` : "").filter(Boolean).join(" · ");
-  $("baseInfo").innerHTML = "🛵 배달비 " + baseList().map((t, i) => `<span class="nw">${(i ? `${man(t.min)}↑ ` : "") + (+t.fee ? won(t.fee) : "무료")}</span>`).join(" · ")
-    + (tipTxt ? `<br><span class="tipL">📍 거리 배달팁 ${tipTxt}</span>` : "");
+  $("baseInfo").innerHTML = baseList().map((t, i) => `<span class="nw">${(i ? `${man(t.min).replace("만원", "만")}↑ ` : "") + (+t.fee ? won(t.fee) : "무료")}</span>`).join(" · ");
+  $("tipRow").classList.toggle("hide", !tipTxt); $("tipInfo").innerHTML = tipTxt;
   $("deal").classList.toggle("hide", !ts.length);
   $("mDeal").classList.toggle("hide", !ts.length);
   if (!ts.length) return;
@@ -1788,11 +1814,11 @@ function drawDeal(sub, dc, nx, ts) {
   }
   $("dealFill").style.width = fill + "%";
   $("dealMarks").innerHTML = ts.map((t, i) => `<i class="mk ${sub >= t.min ? "on" : ""}" style="left:${at(i)}%"></i>`).join("");
-  $("dealTicks").innerHTML = ts.map((t, i) => `<span style="left:${at(i)}%"><b>−${won(t.amount)}</b>${won(t.min)}~</span>`).join("");
+  $("dealTicks").innerHTML = ts.map((t, i) => `<span style="left:${at(i)}%"><b>−${won(t.amount)}</b>${man(t.min).replace("만원", "만")}~</span>`).join("");
   $("mDealFill").style.width = fill + "%";
   $("mDealMarks").innerHTML = ts.map((t, i) => `<i class="mk ${sub >= t.min ? "on" : ""}" style="left:${at(i)}%"><b>−${(t.amount / 1000)}천</b></i>`).join("");
   $("mDealMsg").textContent = short(sub) ? `${won(short(sub))} 더 담아야 주문할 수 있어요` : nx ? `🎁 ${won(nx.min - sub)} 더 담으면 −${won(nx.amount)} 할인` : `🎉 최대 할인 −${won(dc)} 적용 중!`;
-  $("dealMsg").textContent = !sub ? `${won(ts[0].min)}부터 할인` : nx ? (dc ? `지금 −${won(dc)} · ` : "") + `${won(nx.min - sub)} 더 담으면 −${won(nx.amount)}` : `최대 할인 −${won(dc)} 적용 중`;
+  $("dealMsg").textContent = !sub ? "" : nx ? (dc ? `지금 −${won(dc)} · ` : "") + `${won(nx.min - sub)} 더 담으면 −${won(nx.amount)}` : `최대 할인 −${won(dc)} 적용 중`;
 }
 let toastT;
 function toast(msg) {
