@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-12-11 상무지구 가지치기 (국밥 vs 김치찌개 투표) | leaves-1211/ | https://youtube.com/shorts/jRkDUdGUEEM |
 | 2026-12-10 멸치 손질 + 저녁 홀 (멸치볶음 vs 멸치육수 투표) | myeolchi-1210/ | https://youtube.com/shorts/ovQPCNpkCSQ |
 | 2026-12-09 오늘의 반찬 8가지 (최애 반찬 투표) | banchan-1209/ | https://youtube.com/shorts/sIt2RsMmfmU |
 | 2026-12-09 비 오는 출근길 (점심 국물 vs 제육 투표) | rain-wed/ | https://youtube.com/shorts/u3C8852Qtvc |
