@@ -302,7 +302,7 @@ namespace Matbap
                         if (tick % 10 == 0) ReadCtrl();                 // 40초마다
                         if (Running)
                         {
-                            if (tick % 2 == 0) Receipts();              // 8초마다
+                            Receipts();                                 // 4초마다 (Blaze 요금제라 한도 걱정 없음)
                             if (tick % 2 == 1) Table();                 // 8초마다
                             if (tick % 8 == 3) Jobs();                  // 32초마다
                             if (tick % 3 == 2) Reopen();
