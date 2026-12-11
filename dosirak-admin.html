@@ -149,6 +149,9 @@
   .bill .ba { font-size: 12px; color: #666; line-height: 1.4; margin-top: 2px; word-break: keep-all; }
   .bill .paid td { color: #999; }
   .bill .pd1 { font-size: 12px; color: #1b64da; margin-top: 3px; }
+  .bill .adj { font-size: 12px; color: #2a7a2a; margin-top: 3px; }
+  .bill .bfin { font-size: 15px; font-weight: 800; color: #d9532b; margin-top: 2px; }
+  .bill button.adjb { border-color: #9bc29b; color: #2a6a3a; }
   .pwait { background: #eaf6ee; border: 1px solid #9bc29b; border-radius: 10px; padding: 10px 12px; margin: 4px 0 12px; }
   .pwait .pwt { font-weight: 700; color: #2a6a3a; margin-bottom: 6px; }
   .pwait .pwr { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px dashed #b8d8b8; font-size: 14px; }
@@ -1017,9 +1020,14 @@ function monthSummary() {
     const p = per[k] = per[k] || { k, name: s.name, phone: s.phone, addr: s.addr, days: new Set(), boxes: 0, money: 0 };
     p.days.add(o.date); o.items.forEach(i => p.boxes += i.qty); p.money += o.amount;
   }));
-  const list = Object.values(per).sort((a, b) => (paid[a.k] || recDone(ym, a.k) >= a.money ? 1 : 0) - (paid[b.k] || recDone(ym, b.k) >= b.money ? 1 : 0) || b.money - a.money);
-  const isPaid = p => paid[p.k] || (p.money > 0 && recDone(ym, p.k) >= p.money);
-  const paidMoney = list.reduce((a, p) => a + (paid[p.k] ? p.money : Math.min(p.money, recDone(ym, p.k))), 0);
+  // 사장님이 빼 준 금액 (신청서의 adj.{월} 에 저장)
+  Object.values(per).forEach(p => { p.adj = 0; p.adjMemo = ""; p.bill = p.money; });
+  ok.forEach(s => { const a = (s.adj || {})[ym], p = per[custKey(s)]; if (p && a && a.amount) { p.adj += a.amount; p.adjMemo = a.memo || p.adjMemo; } });
+  Object.values(per).forEach(p => { p.bill = Math.max(0, p.money - p.adj); });
+  const list = Object.values(per).sort((a, b) => (paid[a.k] || recDone(ym, a.k) >= a.bill ? 1 : 0) - (paid[b.k] || recDone(ym, b.k) >= b.bill ? 1 : 0) || b.bill - a.bill);
+  const isPaid = p => paid[p.k] || (p.money > 0 && recDone(ym, p.k) >= p.bill);
+  const paidMoney = list.reduce((a, p) => a + (paid[p.k] ? p.bill : Math.min(p.bill, recDone(ym, p.k))), 0);
+  const billTotal = list.reduce((a, p) => a + p.bill, 0), adjTotal = list.reduce((a, p) => a + p.adj, 0);
   const waits = payList.filter(r => r.status === "wait").sort((a, b) => (a.at?.seconds || 0) - (b.at?.seconds || 0));
   const waitBox = waits.length ? `<div class="pwait"><div class="pwt">🏦 입금 확인 기다리는 중 · ${waits.length}건</div>${waits.map(r => `
       <div class="pwr"><div><b>${esc(r.name || "-")}</b> ${won(r.amount)} <small>${Number(String(r.ym).slice(5))}월분 · ${esc(rcText(r))}</small></div>
@@ -1032,9 +1040,10 @@ function monthSummary() {
   const none = `<tr><td colspan="3">없음</td></tr>`;
   const custRows = list.map(p => `<tr class="${isPaid(p) ? "paid" : ""}">
       <td><div class="bn">${esc(p.name || "-")}</div><div class="bp">${esc(p.phone || "")}</div>${p.addr ? `<div class="ba">${esc(p.addr)}</div>` : ""}</td>
-      <td>${p.days.size}일 · ${p.boxes}개<br><b>${won(p.money)}</b>${doneLine(p)}</td>
+      <td>${p.days.size}일 · ${p.boxes}개<br><b>${won(p.money)}</b>${p.adj ? `<div class="adj">− ${won(p.adj)}${p.adjMemo ? ` (${esc(p.adjMemo)})` : ""}</div><div class="bfin">${won(p.bill)}</div>` : ""}${doneLine(p)}</td>
       <td style="text-align:right">
         ${!paid[p.k] && isPaid(p) ? `<button class="pd" disabled>✅ 결제 완료</button>` : `<button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button>`}<br>
+        <button class="adjb" data-adj="${esc(p.k)}">✂️ 금액 조절</button><br>
         ${p.phone ? `<button data-bill="${esc(p.k)}">💬 청구 문자</button>` : ""}
       </td></tr>`).join("");
   const lastDay = M[M.length - 1];
@@ -1044,8 +1053,9 @@ function monthSummary() {
     ${waitBox}
     <div class="stitle">손님별 청구 · ${list.length}명</div>
     <table class="bill"><tr><th>손님</th><th>이용</th><th></th></tr>${custRows || none}</table>
-    <div class="paysum"><span>입금 완료 ${won(paidMoney)}</span><span style="color:#d9532b">미입금 ${won(all.money - paidMoney)}</span></div>
-    <table><tr class="tot"><td>${mNum}월 합계</td><td>${all.boxes}개</td><td>${won(all.money)}</td></tr></table>
+    <div class="paysum"><span>입금 완료 ${won(paidMoney)}</span><span style="color:#d9532b">미입금 ${won(billTotal - paidMoney)}</span></div>
+    <table><tr class="tot"><td>${mNum}월 합계</td><td>${all.boxes}개</td><td>${won(all.money)}</td></tr>
+    ${adjTotal ? `<tr><td>빼 준 금액</td><td></td><td style="color:#2a7a2a">− ${won(adjTotal)}</td></tr><tr class="tot"><td>청구 합계</td><td></td><td>${won(billTotal)}</td></tr>` : ""}</table>
     <div class="gap"></div>
     <div class="stitle">주차별</div>
     <table><tr><th>기간</th><th>개수</th><th>금액</th></tr>${weekRows}</table>
@@ -1399,12 +1409,33 @@ document.addEventListener("click", async e => {
     catch (err) { alert("삭제 실패: " + err.message); }
     return;
   }
+  if (t.dataset.adj && billCache) {
+    const p = billCache.per[t.dataset.adj]; if (!p) return;
+    const ym = billCache.ym;
+    const v = prompt(`${p.name || ""}님 ${billCache.mNum}월 이용 금액 ${won(p.money)}${p.adj ? `\n지금 빼 준 금액 ${won(p.adj)} → 청구 ${won(p.bill)}` : ""}\n\n빼 줄 금액을 숫자로 넣어 주세요\n(0을 넣으면 원래 금액으로 돌아가요)`, p.adj ? String(p.adj) : "");
+    if (v === null) return;
+    const amount = Math.round(Number(String(v).replace(/[^0-9]/g, "")) || 0);
+    if (amount > p.money) { alert(`이용 금액(${won(p.money)})보다 많이 뺄 수 없어요.`); return; }
+    const memo = amount ? (prompt("메모 (손님 청구 문자에도 보여요. 비워 둬도 돼요)", p.adjMemo || "할인") || "").trim() : "";
+    // 이 손님의 이번 달 신청서 중 하나에만 저장하고 나머지는 비워요
+    const mine = subs.filter(s => s.status === "진행중" && custKey(s) === p.k && s.orders.some(o => o.date.startsWith(ym)));
+    const target = mine.find(s => (s.adj || {})[ym]) || mine[mine.length - 1];
+    if (!target) return;
+    try {
+      for (const s of mine) {
+        if (s === target) await updateDoc(doc(db, "subscriptions", s.id), { [`adj.${ym}`]: amount ? { amount, memo, at: Date.now() } : { amount: 0 } });
+        else if ((s.adj || {})[ym]) await updateDoc(doc(db, "subscriptions", s.id), { [`adj.${ym}`]: { amount: 0 } });
+      }
+    } catch (err) { alert("저장 실패: " + err.message); }
+    return;
+  }
   if (t.dataset.bill && billCache) {
     const p = billCache.per[t.dataset.bill];
     if (!p || !p.phone) return;
     const msg = PAY_MSG.replaceAll("{이름}", p.name || "고객").replaceAll("{월}", billCache.mNum)
-      .replace("{일수}", p.days.size).replace("{개수}", p.boxes).replace("{금액}", won(p.money))
-      .replace("{결제}", (d => d ? `\n결제하신 금액 ${won(d)} · 결제하실 금액 ${won(Math.max(0, p.money - d))}` : "")(recDone(billCache.ym, p.k)))
+      .replace("{일수}", p.days.size).replace("{개수}", p.boxes)
+      .replace("{금액}", p.adj ? `${won(p.money)}\n할인 −${won(p.adj)}${p.adjMemo ? ` (${p.adjMemo})` : ""}\n결제하실 금액 ${won(p.bill)}` : won(p.money))
+      .replace("{결제}", (d => d ? `\n결제하신 금액 ${won(d)} · 결제하실 금액 ${won(Math.max(0, p.bill - d))}` : "")(recDone(billCache.ym, p.k)))
       .replace("{링크}", PAY_LINK(billCache.ym));
     location.href = `sms:${p.phone.replace(/[^0-9]/g, "")}?body=${encodeURIComponent(msg)}`;
   }

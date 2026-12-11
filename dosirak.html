@@ -199,6 +199,7 @@
     <div class="pchead" id="payHead"><h2>💳 도시락값 결제</h2><span class="pcarr" id="payArr">▼</span></div>
     <div class="pcbody" id="payBody" style="display:none">
       <div class="prow"><span id="pUseL">이번 달 이용 금액</span><span id="pUse">0원</span></div>
+      <div class="prow" id="pAdjRow" style="display:none;color:#2a7a2a"><span id="pAdjL">할인</span><span id="pAdj"></span></div>
       <div class="prow"><span>결제한 금액</span><span id="pPaid">0원</span></div>
       <div id="pWaitBox"></div>
       <div class="prow amt"><b>결제할 금액</b><span><input id="pAmt" inputmode="numeric" autocomplete="off">원</span></div>
@@ -785,6 +786,11 @@ function payUse() {
   Object.values(live).forEach(d => { if (d.status !== "진행중") return; (d.orders || []).forEach(o => { if (String(o.date).startsWith(payYm)) n += o.amount || 0; }); });
   return n;
 }
+function payAdj() {   // 가게에서 빼 준 금액
+  let n = 0, memo = "";
+  Object.values(live).forEach(d => { if (d.status !== "진행중") return; const a = (d.adj || {})[payYm]; if (a && a.amount) { n += a.amount; memo = a.memo || memo; } });
+  return { n, memo };
+}
 function paySums() {
   let done = 0, wait = 0; const waits = [];
   Object.values(payRecs).forEach(r => { if (r.ym !== payYm) return; if (r.status === "done") done += r.amount; else if (r.status === "wait") { wait += r.amount; waits.push(r); } });
@@ -792,7 +798,7 @@ function paySums() {
 }
 function renderPay() {
   const card = $p("payCard"); if (!card) return;
-  const use = payUse(), sm = paySums();
+  const use = payUse(), sm = paySums(), adj = payAdj();
   card.style.display = (me.phone && (use > 0 || sm.done || sm.wait)) ? "block" : "none";
   $p("payBody").style.display = payOpen ? "block" : "none";
   $p("payArr").textContent = payOpen ? "▲" : "▼";
@@ -800,8 +806,11 @@ function renderPay() {
   $p("pUseL").textContent = payYm === ymd(new Date()).slice(0, 7) ? "이번 달 이용 금액" : `${mNum}월 이용 금액`;
   $p("pUse").textContent = won(use);
   $p("pPaid").textContent = won(sm.done);
+  $p("pAdjRow").style.display = adj.n ? "flex" : "none";
+  $p("pAdjL").textContent = adj.memo ? `할인 (${adj.memo})` : "할인";
+  $p("pAdj").textContent = "− " + won(adj.n);
   $p("pWaitBox").innerHTML = sm.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금 확인 중이에요</div>`).join("");
-  const rest = Math.max(0, use - sm.done - sm.wait);
+  const rest = Math.max(0, use - adj.n - sm.done - sm.wait);
   if (!amtTouched && document.activeElement !== $p("pAmt")) $p("pAmt").value = rest ? rest.toLocaleString("ko-KR") : "";
   $p("pmToss").className = payWay === "toss" ? "on t" : "";
   $p("pmBank").className = payWay === "bank" ? "on b" : "";
