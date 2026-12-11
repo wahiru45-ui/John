@@ -253,18 +253,21 @@ function drawMain() {
     return `<div class="big"><span>${esc(k)}${res(k) ? "" : ' <small>배달앱 이름 (설정 ③에서 맞추기)</small>'}${part ? `<small>${part}</small>` : ""}</span><b>${n}개</b></div>`; }).join("") : `<p class="muted">이 시간에 들어온 주문이 없어요.</p>`;
   // 시킬 식자재 = 메뉴 개수 × 메뉴 1개 식자재
   const need = {};
-  allRows.forEach(([k, n]) => (cfg.recipes?.[k] || []).forEach(r => { need[r.id] = (need[r.id] || 0) + (+r.qty || 0) * n; }));
-  const items = (cfg.items || []).filter(it => need[it.id]);
+  allRows.forEach(([k, n]) => recipeFor(k).forEach(r => { need[r.id] = (need[r.id] || 0) + (+r.qty || 0) * n; }));
+  const items = allItems().filter(it => need[it.id]);
   buyText = items.map(it => `${it.name} ${num(need[it.id])}${it.unit || ""}`).join("\n");
   $("buyList").innerHTML = items.length ? items.map(it => `<div class="big"><span>${esc(it.name)}</span><b>${num(need[it.id])} ${esc(it.unit || "")}</b></div>`).join("")
-    : `<p class="muted">${(cfg.items || []).length ? "메뉴별 식자재가 아직 안 정해졌어요." : "처음이시면 ⚙ 설정에서 식자재와 메뉴별 양을 한 번만 넣어 주세요."}</p>`;
+    : `<p class="muted">${allItems().length ? "메뉴별 식자재가 아직 안 정해졌어요." : "처음이시면 ⚙ 설정에서 식자재와 메뉴별 양을 한 번만 넣어 주세요."}</p>`;
   $("copyBtn").classList.toggle("hide", !items.length);
-  const noRec = allRows.filter(([k]) => res(k) && !(cfg.recipes?.[k] || []).length).map(([k]) => k);
+  const noRec = allRows.filter(([k]) => res(k) && !recipeFor(k).length).map(([k]) => k);
   $("alertBox").innerHTML = (unknown.size || noRec.length) ? `<div class="card alert muted">${unknown.size ? `⚠ 우리 메뉴와 이름이 다른 배달앱 메뉴 ${unknown.size}개 → ⚙ 설정 ③<br>` : ""}${noRec.length ? `⚠ 식자재가 안 정해진 메뉴: ${noRec.map(esc).join(", ")} → ⚙ 설정 ②` : ""}</div>` : "";
 }
 let buyText = "";
 // 전표 입고 기록 (저장소 stock-in.json) — 마감일 날짜의 전표를 보여줘요
-let slips = [];
+let slips = [], base = { "재료": [], "규칙": [] };
+fetch("stock-recipe.json?t=" + Date.now()).then(r => r.json()).then(j => { base = j; render(); }).catch(() => {});
+const allItems = () => [...(cfg.items || []), ...(base["재료"] || [])];
+const recipeFor = k => { const r = cfg.recipes?.[k]; if (r && r.length) return r; const n = norm(k); const b = (base["규칙"] || []).find(x => n.includes(norm(x["포함"]))); return b ? b["재료"] : []; };
 fetch("stock-in.json?t=" + Date.now()).then(r => r.json()).then(j => { slips = j["전표"] || []; if (view === "main") drawMain(); }).catch(() => {});
 function drawIn() {
   const d = new Date(cut), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
