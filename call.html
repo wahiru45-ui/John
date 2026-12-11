@@ -94,6 +94,7 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
       <div class="sum"><span>할인 (직접 입력)</span><input id="sDisc" type="number" inputmode="numeric" step="500" min="0" value="0"></div>
       <div class="sum" id="feeRow"><span>배달비 (직접 입력)</span><input id="sFee" type="number" inputmode="numeric" step="500" min="0" value="0"></div>
       <div class="sum t"><span>결제 금액</span><b id="sTotal">0원</b></div>
+      <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-weight:700;font-size:15px"><input type="checkbox" id="noPrint" style="width:22px;height:22px"> 이미 나간 주문 — 기록만 (주문서 출력 안 함)</label>
       <button class="go" id="submit" disabled>주문 넣기 · 주문서 출력</button>
       <p class="err" id="err"></p>
     </div>
@@ -1390,8 +1391,11 @@ $("submit").onclick = async () => {
       customer: { name: $("cName").value.trim().slice(0, 30), phone, address: type === "delivery" ? $("cAddr").value.trim().slice(0, 200) : "" },
       payment: { method: pay, receipt: false, paid: false }
     };
+    const late = $("noPrint").checked;
+    if (late) { order.status = "done"; order.lateEntry = true; order.memo = ("[나중에 기록] " + order.memo).trim(); }
     await addDoc(collection(db, "onlineOrders"), order);
-    const where = await printOrder({ ...order, createdAt: null });
+    const where = late ? "출력 안 함(기록만)" : await printOrder({ ...order, createdAt: null });
+    $("noPrint").checked = false;
     note(`✅ ${order.code} 주문 넣었어요 · 주문서: ${where}`);
     cart.clear(); ["cPhone", "cName", "cAddr", "memo"].forEach(id => $(id).value = ""); $("sDisc").value = 0; $("sFee").value = 0; lastPh = ""; $("phHint").textContent = "";
     drawTiles(); drawCart();
