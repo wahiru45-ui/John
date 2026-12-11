@@ -170,7 +170,8 @@
   .adjsh .afin span { color: #a0402a; font-weight: 700; }
   .adjsh .afin b { font-size: 24px; color: #d9532b; }
   .adjsh .amemo { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px 12px; border: 1.5px solid #ccc; border-radius: 10px; margin: 0; }
-  .adjsh .aerr { color: #c33; font-size: 14px; margin-top: 6px; min-height: 18px; }
+  .adjsh .aerr { color: #c33; font-size: 14px; margin-top: 6px; }
+  .adjsh .aerr:empty { display: none; }
   .adjsh .abtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }
   .adjsh .abtns button { padding: 14px; border-radius: 12px; font-size: 17px; font-weight: 800; border: 1px solid #ccc; background: #fff; }
   .adjsh .abtns .asave { background: #2a7a2a; border-color: #2a7a2a; color: #fff; }
@@ -1095,21 +1096,12 @@ function openAdj(p, ym, mNum) {
   const bg = document.createElement("div"); bg.className = "adjbg";
   bg.innerHTML = `<div class="adjsh" role="dialog" aria-label="금액 조절">
     <h3>✂️ 금액 조절</h3>
-    <div class="asub">${esc(p.name || "")}님 · ${mNum}월 정기도시락</div>
-    <div class="arow"><span>이용 금액</span><b>${won(p.money)}</b></div>
+    <div class="asub">${esc(p.name || "")}님 · ${mNum}월 이용 금액 ${won(p.money)}</div>
     <div class="aflab">빼 줄 금액</div>
-    <div class="ain"><span style="color:#2a7a2a">−</span><input id="aCut" inputmode="numeric" autocomplete="off"><span>원</span></div>
-    <div class="chips" id="aCutChips">
-      <button type="button" data-cut="1000">−1천</button><button type="button" data-cut="5000">−5천</button>
-      <button type="button" data-cut="10000">−1만</button><button type="button" data-cut="50000">−5만</button>
-      <button type="button" data-round="1000">천원 아래 버림</button><button type="button" data-round="10000">만원 아래 버림</button>
-    </div>
-    <div class="aflab">또는 받을 금액으로 맞추기</div>
-    <div class="ain"><input id="aFin" inputmode="numeric" autocomplete="off"><span>원</span></div>
+    <div class="ain"><input id="aCut" inputmode="numeric" autocomplete="off"><span>원</span></div>
     <div class="aerr" id="aErr"></div>
-    <div class="aflab">메모 <span style="font-weight:400;color:#999">(청구 문자에도 보여요)</span></div>
-    <input class="amemo" id="aMemo" maxlength="20" placeholder="단골 할인">
-    <div class="chips" id="aMemoChips"><button type="button">단골 할인</button><button type="button">끝자리 할인</button><button type="button">서비스</button><button type="button">지난달 차감</button></div>
+    <div class="aflab">메모</div>
+    <input class="amemo" id="aMemo" maxlength="20" placeholder="예: 단골 할인">
     <div class="afin"><span>청구 금액</span><b id="aBill"></b></div>
     <div class="abtns"><button type="button" id="aCancel">닫기</button><button type="button" class="asave" id="aSave">저장</button></div>
     ${p.adj ? `<button type="button" class="aclear" id="aClear">할인 없애고 원래 금액으로</button>` : ""}
@@ -1121,7 +1113,6 @@ function openAdj(p, ym, mNum) {
   let cut = p.adj || 0;
   const draw = (from) => {
     if (from !== "cut") $("aCut").value = fmt(cut);
-    if (from !== "fin") $("aFin").value = fmt(p.money - cut);
     $("aBill").textContent = won(Math.max(0, p.money - cut));
     $("aErr").textContent = cut > p.money ? `이용 금액(${won(p.money)})보다 많이 뺄 수 없어요` : "";
     $("aSave").disabled = cut > p.money;
@@ -1129,14 +1120,6 @@ function openAdj(p, ym, mNum) {
   $("aMemo").value = p.adjMemo || "";
   draw();
   $("aCut").addEventListener("input", () => { cut = num($("aCut").value); $("aCut").value = fmt(cut); draw("cut"); });
-  $("aFin").addEventListener("input", () => { const f = num($("aFin").value); $("aFin").value = fmt(f); cut = Math.max(0, p.money - f); draw("fin"); });
-  $("aCutChips").addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.cut) cut = Math.min(p.money, cut + Number(b.dataset.cut));
-    if (b.dataset.round) { const r = Number(b.dataset.round); cut = p.money - Math.floor(p.money / r) * r; if (!$("aMemo").value) $("aMemo").value = "끝자리 할인"; }
-    draw();
-  });
-  $("aMemoChips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) $("aMemo").value = b.textContent; });
   const close = () => bg.remove();
   bg.addEventListener("click", e => { if (e.target === bg) close(); });
   $("aCancel").onclick = close;
