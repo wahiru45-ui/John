@@ -20,7 +20,7 @@ namespace Matbap
                 {
                     try { Check(exeName, idle); }
                     catch (Exception e) { Program.Log("업데이트 확인 실패: " + e.Message); }
-                    Thread.Sleep(6 * 3600 * 1000);
+                    Thread.Sleep(30 * 60 * 1000);   // 30분마다 새 버전 확인
                 }
             }) { IsBackground = true };
             t.Start();
