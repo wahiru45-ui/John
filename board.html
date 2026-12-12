@@ -130,18 +130,18 @@ body.n .mt .mp{flex:none;margin-top:4px}
 .fbar .fx{padding:3px 4px;border-radius:8px;text-align:center}
 .fbar .fx .a{font-size:13px}.fbar .fx .a b{font-size:18px;margin-left:3px}
 .fbar .fx .t{font-size:11px}
-body.n #cust{padding-bottom:230px}
+body.n #cust{padding-bottom:215px}
 body.n #menu{grid-template-columns:repeat(2,1fr);gap:8px;grid-auto-rows:minmax(66px,auto)}
 body.n .mt{min-height:66px;padding:4px}
 body.n .mt .mn{font-size:17px;font-weight:900}
 body.n .mt .mq{top:3px;right:3px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;font-size:14px;line-height:24px}
 body.n .mt.on .mn{padding:0 22px}
-body.n .nl{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:3px solid var(--line);border-radius:16px 16px 0 0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:84px 1fr 64px;gap:8px;max-height:46vh}
+body.n .nl{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:3px solid var(--line);border-radius:16px 16px 0 0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:84px 1fr 64px;gap:8px;align-content:start;height:auto;max-height:46vh}
 body.n .nl h2{display:none}
-body.n #nlist{grid-column:1/-1;max-height:112px;overflow-y:auto}
+body.n #nlist{grid-column:1/-1;max-height:112px;min-height:0;overflow-y:auto;flex:none}
 body.n .nr{font-size:15px;padding:4px 0}
 body.n .nq button{width:34px;height:34px;font-size:18px}
-body.n .nempty{padding:2px 0;font-size:14px}
+body.n .nempty{display:none}
 body.n .nrs{height:56px;margin:0;font-size:16px;border-width:3px;border-radius:12px}
 body.n .nbig{height:56px;font-size:22px;border-radius:12px;margin:0}
 body.n .ncl{margin:0;font-size:12px;line-height:1.1;border-width:3px;padding:0}
@@ -290,7 +290,7 @@ body.o #history{flex:1;max-height:none}
     <button class="tab" role="tab" id="t-cust" aria-selected="true">손님 화면</button>
     <button class="tab" role="tab" id="t-kitchen" aria-selected="false">주방 화면<span class="badge zero" id="badge"></span></button>
   </div>
-  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 850</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
+  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 851</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
 </header>
 
 <main id="cust">
