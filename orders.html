@@ -2422,6 +2422,20 @@ $("eSave").onclick = async () => {
   catch (err) { console.error(err); $("eErr").textContent = "저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러주세요."; }
   finally { $("eSave").disabled = false; $("eSave").textContent = "수정 저장"; }
 };
+
+// ===== 새 버전 자동 적용 =====
+// 10분마다 깃허브에 새 화면이 올라왔는지 보고, 새 주문이 없고 창이 안 열려 있을 때 스스로 새로고침해요
+(() => {
+  const sig = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
+  let mine = null;
+  const get = () => fetch(location.pathname + "?u=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : null).catch(() => null);
+  get().then(t => { if (t) mine = sig(t); });
+  setInterval(async () => {
+    const t = await get(); if (!t || mine == null || sig(t) === mine) return;
+    const busy = orders.some(o => o.status === "new") || document.querySelector("dialog[open], .modal.on") || document.activeElement?.matches("input, textarea, select");
+    if (!busy) location.reload();
+  }, 10 * 60e3);
+})();
 </script>
 </body>
 </html>
