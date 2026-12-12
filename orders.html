@@ -1934,11 +1934,23 @@ document.addEventListener("click", async e => {
     }
   } catch (err) { alert("처리하지 못했어요: " + err.message); b.disabled = false; }
 });
+// 하루 기준: 영업이 새벽 5시에 끝나므로 새벽 5시부터 다음 날 새벽 5시까지를 '오늘'로 봐요
+function dayStart() {
+  const k = new Date(Date.now() + 9 * 3600e3 - 5 * 3600e3);
+  return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) - 9 * 3600e3 + 5 * 3600e3;
+}
+const isToday = o => (o.createdAt?.toMillis?.() ?? Date.now()) >= dayStart();
+let curDay = 0;
+// 화면을 며칠 켜 둬도 날이 바뀌면 자동으로 오늘 주문만 다시 불러와요
+setInterval(() => { if (unsub && dayStart() !== curDay) { unsub(); listenOrders(); } else if (unsub) render(); }, 60e3);
 function listen() {
   frListen();
-  const kst = new Date(Date.now() + 9 * 3600e3);
-  const start = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3600e3);
-  const q = query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromDate(start)), orderBy("createdAt", "desc"));
+  listenOrders();
+}
+function listenOrders() {
+  curDay = dayStart();
+  // 어제 것도 조금 받아 두지만(새벽에 아직 진행 중인 주문용), 화면 합계와 완료 목록은 오늘 것만 세요
+  const q = query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromMillis(curDay - 12 * 3600e3)), orderBy("createdAt", "desc"));
   unsub = onSnapshot(q, snap => {
     orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     render();
@@ -2238,14 +2250,14 @@ function syncDone() { if (WIDE.matches) $("doneBox").open = true; }
 WIDE.addEventListener?.("change", syncDone); syncDone();
 function render() {
   const list = orders.filter(o => filter === "all" || o.type === filter);
-  const g = { n: list.filter(o => o.status === "new").sort((a, b) => (isPayWait(b) ? 1 : 0) - (isPayWait(a) ? 1 : 0)), w: list.filter(o => ["accepted", "ready", "out"].includes(o.status)), d: list.filter(o => ["done", "canceled"].includes(o.status)) };
+  const g = { n: list.filter(o => o.status === "new").sort((a, b) => (isPayWait(b) ? 1 : 0) - (isPayWait(a) ? 1 : 0)), w: list.filter(o => ["accepted", "ready", "out"].includes(o.status)), d: list.filter(o => ["done", "canceled"].includes(o.status) && isToday(o)) };
   $("newTitle").textContent = `새 주문 (${g.n.length})`;
   $("workTitle").textContent = `진행 중 (${g.w.length})`;
   $("doneTitle").textContent = `완료·취소 (${g.d.length})`;
   $("newList").innerHTML = g.n.map(card).join("") || `<p class="empty">새 주문이 없어요.</p>`;
   $("workList").innerHTML = g.w.map(card).join("") || `<p class="empty">진행 중인 주문이 없어요.</p>`;
   $("doneList").innerHTML = g.d.map(o => openDone.has(o.id) ? card(o).replace('<div class="card', '<div data-fold="' + o.id + '" title="눌러서 접기" class="card unfold') : miniCard(o)).join("") || `<p class="empty">아직 없어요.</p>`;
-  const live = orders.filter(o => o.status !== "canceled" && o.type !== "table" && !isPayWait(o));
+  const live = orders.filter(o => isToday(o) && o.status !== "canceled" && o.type !== "table" && !isPayWait(o));
   const sumBy = f => live.filter(f).reduce((s, o) => s + (o.total || 0), 0);
   $("sum").innerHTML = `
     <div><small>오늘 배달·포장</small><b>${live.length}건</b></div>
