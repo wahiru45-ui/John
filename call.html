@@ -1427,6 +1427,20 @@ $("submit").onclick = async () => {
 };
 drawTiles(); drawCart();
 
+
+// 휴대폰 앱에서 글자칸을 처음 눌렀을 때 자판이 안 뜨면(화면 높이가 그대로면) 앱에 자판을 띄워 달라고 해요
+(() => {
+  const nat = window.MatbapNative;
+  if (!nat || !nat.showKeyboard) return;
+  let touched = 0;
+  document.addEventListener("touchend", e => { if (e.target.matches("input, textarea")) touched = Date.now(); }, true);
+  document.addEventListener("focusin", e => {
+    const el = e.target; if (!el.matches("input:not([type=radio]):not([type=checkbox]), textarea")) return;
+    if (Date.now() - touched > 800) return;
+    const h0 = (window.visualViewport || window).height || innerHeight;
+    setTimeout(() => { const h1 = (window.visualViewport || window).height || innerHeight; if (document.activeElement === el && h1 >= h0 - 50) { try { nat.showKeyboard(); } catch (err) {} } }, 350);
+  });
+})();
 // ===== 임시 점검: 검색칸 첫 터치에 무슨 일이 생기는지 화면 아래에 기록 (확인 끝나면 지워요) =====
 (() => {
   const box = document.createElement("div");

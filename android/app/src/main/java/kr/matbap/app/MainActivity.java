@@ -152,6 +152,17 @@ public class MainActivity extends Activity {
         public boolean isApp() {
             return true;
         }
+
+        // 글자칸을 처음 눌렀는데 자판이 안 뜰 때 화면에서 불러 자판을 직접 띄움
+        @android.webkit.JavascriptInterface
+        public void showKeyboard() {
+            runOnUiThread(() -> {
+                if (!web.hasFocus()) web.requestFocus();
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(web, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            });
+        }
     }
 
     // ---------- 주소 처리 ----------
