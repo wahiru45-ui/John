@@ -85,7 +85,7 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
   <div class="top"><h1>가게 주문 입력 (전화 주문)</h1><a href="orders.html">주문 접수 화면</a><button id="logout">로그아웃</button></div>
   <div class="wrap">
     <div class="menu">
-      <div class="qrow"><input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="메뉴 이름으로 찾기" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+      <div class="qrow"><input id="q" type="text" enterkeyhint="search" placeholder="메뉴 이름으로 찾기" autocomplete="off" autocorrect="off" spellcheck="false"></div>
       <nav class="cats" id="cats"></nav>
       <div id="tiles"></div>
     </div>
@@ -1220,7 +1220,6 @@ const qCheck = () => { const v = $("q").value; if (v !== qLast) { qLast = v; dra
 let qPoll = null;
 $("q").addEventListener("focus", () => { clearInterval(qPoll); qPoll = setInterval(qCheck, 300); });
 $("q").addEventListener("blur", () => { clearInterval(qPoll); qCheck(); });
-$("q").addEventListener("touchend", e => { if (document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); } }, { passive: false });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("q").blur(); } });
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-add]"), p = e.target.closest("[data-plus]"), m = e.target.closest("[data-minus]");

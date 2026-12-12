@@ -96,6 +96,10 @@ public class MainActivity extends Activity {
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, true);
 
+        // 화면이 처음부터 터치 입력을 받을 준비를 해 두어, 글자칸을 한 번만 눌러도 자판이 뜨게 함
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
+        web.requestFocus(android.view.View.FOCUS_DOWN);
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(), "MatbapNative");
@@ -234,6 +238,12 @@ public class MainActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            if (!view.hasFocus()) view.requestFocus(android.view.View.FOCUS_DOWN);
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             return handleUrl(request.getUrl().toString());
