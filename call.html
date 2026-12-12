@@ -28,7 +28,14 @@ button,.tile,.cats,.top,h1,h2,h3,label{-webkit-user-select:none;user-select:none
 .menu,.side{min-height:0;overflow-y:auto;background:var(--card);border-radius:14px;padding:10px}
 .qrow{display:flex;gap:6px;position:sticky;top:-10px;background:var(--card);padding:6px 0 8px;z-index:2}
 .qrow input{flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px}
-.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.cats::-webkit-scrollbar{display:none}
+#tiles{touch-action:pan-y}
+#tiles.slideL{animation:slideL .22s ease}#tiles.slideR{animation:slideR .22s ease}
+@keyframes slideL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes slideR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+.swipeHint{display:none;text-align:center;font-size:12px;color:var(--soft);margin:2px 0 6px}
+@media(max-width:760px){.swipeHint{display:block}}
 .cats button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
 .cats button.on{background:var(--red);border-color:var(--red);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
@@ -87,6 +94,7 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
     <div class="menu">
       <div class="qrow"><input id="q" type="text" enterkeyhint="search" placeholder="메뉴 이름으로 찾기" autocomplete="off" autocorrect="off" spellcheck="false"></div>
       <nav class="cats" id="cats"></nav>
+      <p class="swipeHint">← 메뉴 칸을 옆으로 밀면 다음 분류로 넘어가요 →</p>
       <div id="tiles"></div>
     </div>
     <div class="side">
@@ -1205,7 +1213,27 @@ const MENU = [
 const items = []; MENU.forEach((c, ci) => c.i.forEach(([name, price]) => items.push({ id: items.length, cat: ci, name, price })));
 let cat = 0;
 const cart = new Map();
-function drawCats() { $("cats").innerHTML = MENU.map((c, i) => `<button data-cat="${i}" class="${i === cat && !$("q").value ? "on" : ""}">${esc(c.c)}</button>`).join(""); }
+function drawCats() {
+  const el = $("cats"), keep = el.scrollLeft;
+  el.innerHTML = MENU.map((c, i) => `<button data-cat="${i}" class="${i === cat && !$("q").value ? "on" : ""}">${esc(c.c)}</button>`).join("");
+  el.style.scrollBehavior = "auto"; el.scrollLeft = keep; el.style.scrollBehavior = "";
+  // 고른 분류가 가운데 오도록 분류 줄을 옆으로 밀어 줘요
+  const on = el.querySelector(".on");
+  if (on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+}
+// 메뉴 칸을 손가락으로 옆으로 밀면 다음·이전 분류로 넘어가요
+(() => {
+  let x0 = null, y0 = 0;
+  $("tiles").addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  $("tiles").addEventListener("touchend", e => {
+    if (x0 == null || $("q").value) { x0 = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const n = cat + (dx < 0 ? 1 : -1); if (n < 0 || n >= MENU.length) return;
+    cat = n; drawTiles(); $("tiles").scrollTop = 0;
+    const tl = $("tiles"); tl.classList.remove("slideL", "slideR"); void tl.offsetWidth; tl.classList.add(dx < 0 ? "slideL" : "slideR");
+  }, { passive: true });
+})();
 function drawTiles() {
   const w = $("q").value.replace(/\s/g, "");
   const list = items.filter(it => w ? it.name.replace(/\s/g, "").includes(w) : it.cat === cat);
