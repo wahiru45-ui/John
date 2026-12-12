@@ -306,21 +306,22 @@ namespace Matbap
                 {
                     if (Fire.LoggedIn && Me != null)
                     {
-                        // 서버 읽기 횟수 줄이기 (무료 사용량 하루 5만 번 — 포스 3대가 4초마다 읽으면 넘쳐서 저녁에 멈췄음)
-                        if (tick % 10 == 0) ReadCtrl();                 // 40초마다
+                        // 2초마다 한 바퀴. 테이블 오더는 바로 나와야 해서 2초마다, 다른 포스 주문지는 4초마다
+                        // (테이블 오더 확인은 테이블 오더를 찍는 포스만 서버에 물어봄)
+                        if (tick % 20 == 0) ReadCtrl();                 // 40초마다
                         if (Running)
                         {
-                            Receipts();                                 // 4초마다 (Blaze 요금제라 한도 걱정 없음)
-                            if (tick % 2 == 1) Table();                 // 8초마다
-                            if (tick % 8 == 3) Jobs();                  // 32초마다
-                            if (tick % 3 == 2) Reopen();
+                            Table();                                    // 2초마다
+                            if (tick % 2 == 0) Receipts();              // 4초마다
+                            if (tick % 16 == 5) Jobs();                 // 32초마다
+                            if (tick % 6 == 3) Reopen();                // 12초마다
                         }
-                        if (tick % 15 == 0) Heartbeat();               // 1분마다
+                        if (tick % 30 == 0) Heartbeat();               // 1분마다
                     }
                 }
-                catch (Exception e) { if (tick % 15 == 0) Log("서버 확인 오류: " + Short(e.Message)); }
+                catch (Exception e) { if (tick % 30 == 0) Log("서버 확인 오류: " + Short(e.Message)); }
                 tick++;
-                Thread.Sleep(4000);
+                Thread.Sleep(2000);
             }
         }
         static string Short(string s) { return s.Length > 120 ? s.Substring(0, 120) : s; }
