@@ -12,9 +12,10 @@
 /* 가게용 전화 주문 입력: 할인·스탬프·배달비 없이 바로 '접수됨'으로 들어가고 주문서가 출력돼요 */
 :root{--red:#c3321c;--ink:#1f1a15;--soft:#6b625a;--line:#e6ddd2;--bg:#f6f1ea;--card:#fff;--ok:#1f6b3a}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.45 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none}
+body{margin:0;font:16px/1.45 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 input,textarea,button,select{font:inherit}
-input,textarea{-webkit-user-select:text;user-select:text}
+/* 글자 길게 눌러 선택되는 건 버튼·메뉴 칸에서만 막아요 (화면 전체를 막으면 휴대폰에서 검색칸을 두 번 눌러야 자판이 떠요) */
+button,.tile,.cats,.top,h1,h2,h3,label{-webkit-user-select:none;user-select:none}
 .hide{display:none!important}
 .top{background:var(--ink);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .top h1{font:400 22px "Do Hyeon",sans-serif;margin:0;flex:1}
@@ -1208,7 +1209,7 @@ const qCheck = () => { const v = $("q").value; if (v !== qLast) { qLast = v; dra
 let qPoll = null;
 $("q").addEventListener("focus", () => { clearInterval(qPoll); qPoll = setInterval(qCheck, 300); });
 $("q").addEventListener("blur", () => { clearInterval(qPoll); qCheck(); });
-$("q").addEventListener("click", () => $("q").focus());
+$("q").addEventListener("touchend", e => { if (document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); } }, { passive: false });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("q").blur(); } });
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-add]"), p = e.target.closest("[data-plus]"), m = e.target.closest("[data-minus]");
