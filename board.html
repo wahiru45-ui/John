@@ -130,7 +130,7 @@ body.n .mt .mp{flex:none;margin-top:4px}
 .fbar .fx{padding:3px 4px;border-radius:8px;text-align:center}
 .fbar .fx .a{font-size:13px}.fbar .fx .a b{font-size:18px;margin-left:3px}
 .fbar .fx .t{font-size:11px}
-body.n #cust{padding-bottom:205px}
+body.n #cust{padding-bottom:90px}
 body.n #menu{grid-template-columns:repeat(2,1fr);gap:8px;grid-auto-rows:minmax(66px,auto)}
 body.n .mt{min-height:66px;padding:4px}
 body.n .mt .mn{font-size:17px;font-weight:900}
@@ -290,7 +290,7 @@ body.o #history{flex:1;max-height:none}
     <button class="tab" role="tab" id="t-cust" aria-selected="true">손님 화면</button>
     <button class="tab" role="tab" id="t-kitchen" aria-selected="false">주방 화면<span class="badge zero" id="badge"></span></button>
   </div>
-  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 852</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
+  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 853</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
 </header>
 
 <main id="cust">
@@ -383,7 +383,14 @@ function renderMenu(){
   $("nlist").innerHTML=h||'<div class="nempty">오른쪽에서 메뉴를 눌러주세요</div>';
   $("nok").classList.toggle("off",!n);$("ncl").classList.toggle("off",!n);
   $("nrs").textContent=rtv?"🕒 "+rtv+" 예약":"🕒 예약";$("nrs").classList.toggle("on",!!rtv);
+  fitBar();
 }
+/* 폰 화면: 아래 고정 영역 높이만큼만 아래 여백을 줘서, 메뉴를 안 담았을 땐 더 아래로 스크롤되지 않게 */
+function fitBar(){
+  var c=$("cust"),nl=document.querySelector(".nl");if(!c||!nl)return;
+  c.style.paddingBottom=(window.matchMedia&&matchMedia("(max-width:599px)").matches&&document.body.classList.contains("n"))?(nl.offsetHeight+6)+"px":"";
+}
+window.addEventListener("resize",fitBar);
 function bump(e){
   var t=e.target.closest("[data-d]");if(!t)return;
   cart[t.dataset.id]=Math.max(0,(cart[t.dataset.id]||0)+(+t.dataset.d));
