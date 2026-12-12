@@ -32,7 +32,7 @@ h2{font-size:19px;margin:2px 0 10px}
 .buy .big b{color:var(--acc)}
 .total{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:700;color:#fff}
-.c홀{background:#6d4c41}.c자사앱{background:var(--acc)}.c배민{background:#2ac1bc}.c쿠팡{background:#00a5e5}.c요기요{background:#fa0050}
+.c홀{background:#6d4c41}.c자사앱{background:var(--acc)}.c배민{background:#2ac1bc}.c쿠팡{background:#00a5e5}.c요기요{background:#fa0050}.c정기도시락{background:#7b5ea7}.c단체도시락{background:#3a7d44}
 .frm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .frm .full{grid-column:1/-1}.frm .inp{margin:0}
 .lst .r{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line)}
@@ -44,8 +44,8 @@ h2{font-size:19px;margin:2px 0 10px}
 .rec .r{display:grid;grid-template-columns:minmax(0,1fr) 90px 50px 40px;gap:6px;align-items:center;margin-bottom:6px}
 .rec .r .inp{margin:0;padding:9px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-weight:700}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
-.seg button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 2px;font-weight:700;font-size:16px;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.seg button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 2px;font-weight:700;font-size:15px;color:var(--soft)}
 .seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .alert{background:#fff4e5;border-color:#f3cf9b}
 </style>
@@ -70,7 +70,7 @@ h2{font-size:19px;margin:2px 0 10px}
         <button id="copyBtn" class="btn w" style="width:100%;margin-top:10px">📋 시킬 목록 복사 (문자로 보내기)</button></div>
       <div class="card"><h2>🔎 역산 (전표 kg ÷ 주문 개수)</h2><div id="revBox"></div></div>
       <div class="card"><h2>🧾 이날 들어온 식자재 (전표)</h2><div id="inBox"></div></div>
-      <div class="card"><h2>🍚 메뉴별 주문 개수</h2><div class="seg" id="seg"><button data-f="all" class="on">전체</button><button data-f="hall">테이블오더</button><button data-f="dlv">배달앱</button><button data-f="app">우리 앱</button></div><div class="total" id="srcTotal"></div><div id="menuCnt"></div></div>
+      <div class="card"><h2>🍚 메뉴별 주문 개수</h2><div class="seg" id="seg"><button data-f="all" class="on">전체</button><button data-f="hall">테이블오더</button><button data-f="dlv">배달앱</button><button data-f="app">우리 앱</button><button data-f="box">도시락</button></div><div class="total" id="srcTotal"></div><div id="menuCnt"></div></div>
     </section>
 
     <!-- 설정 -->
@@ -132,7 +132,8 @@ const norm = s => String(s || "").replace(/\s+/g, "").replace(/[()（）\[\]]/g,
 const toast = (t, d = 2200) => { const e = document.createElement("div"); e.className = "toast"; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), d); };
 const DAY = 86400000, CUT = 21;           // 저녁 9시 마감
 const SKIP = "__skip";
-const SRC = ["홀", "자사앱", "배민", "쿠팡", "요기요"];
+const SRC = ["홀", "자사앱", "배민", "쿠팡", "요기요", "정기도시락", "단체도시락"];
+const OURS = ["홀", "자사앱", "정기도시락", "단체도시락"];
 // 마감일 d = 전날 저녁 9시 ~ 그날 저녁 9시
 const cutOf = t => { const d = new Date(t); const c = new Date(d.getFullYear(), d.getMonth(), d.getDate(), CUT).getTime(); return t < c ? c : c + DAY; };
 
@@ -154,13 +155,15 @@ $("setBtn").onclick = () => show("set"); $("backBtn").onclick = () => show("main
 
 // ---------- 데이터 ----------
 let cfg = { items: [], recipes: {}, alias: {}, menus: [] }, cfgLoaded = false;
-let hall = [], kitchen = [], online = [], rcpts = [];
+let hall = [], kitchen = [], online = [], rcpts = [], subsDos = [], groups = [];
 const FROM = Date.now() - 45 * DAY;
 function start() {
   subs.push(onSnapshot(doc(db, "stock", "config"), s => { cfg = Object.assign({ items: [], recipes: {}, alias: {}, menus: [] }, s.data() || {}); cfgLoaded = true; render(); }, err));
   subs.push(onSnapshot(query(collection(db, "sales"), where("time", ">=", FROM)), s => { hall = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
   subs.push(onSnapshot(collection(db, "orders"), s => { kitchen = s.docs.filter(d => d.id !== "seq").map(d => ({ id: d.id, ...d.data() })); render(); }, err));
   subs.push(onSnapshot(query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromMillis(FROM))), s => { online = s.docs.map(d => d.data()); render(); }, err));
+  subs.push(onSnapshot(collection(db, "subscriptions"), s => { subsDos = s.docs.map(d => d.data()); render(); }, err));
+  subs.push(onSnapshot(collection(db, "groupOrders"), s => { groups = s.docs.map(d => d.data()); render(); }, err));
   subs.push(onSnapshot(query(collection(db, "receipts"), where("at", ">=", FROM)), s => { rcpts = s.docs.map(d => d.data()); render(); }, err));
 }
 function err(e) { console.error(e); toast("불러오기 오류: " + e.message, 5000); }
@@ -196,13 +199,21 @@ const SRCMAP = { "배달의민족": "배민", "쿠팡이츠": "쿠팡", "요기�
 
 let linesCache = null, linesKey = "";
 function allLines() {
-  const key = hall.length + "|" + kitchen.length + "|" + online.length + "|" + rcpts.length;
+  const key = hall.length + "|" + kitchen.length + "|" + subsDos.length + "|" + groups.length + "|" + JSON.stringify([subsDos, groups].map(a => a.map(x => x.status + (x.orders || []).length).join())) + "|" + online.length + "|" + rcpts.length;
   if (linesCache && key === linesKey) return linesCache;
   const L = [];
   const hid = new Set(hall.map(o => o.id));
   [...hall, ...kitchen.filter(o => !hid.has(o.id) && o.time >= FROM)].forEach(o => (o.items || []).forEach(i => L.push({ src: "홀", at: o.time, name: i.name, qty: +i.qty || 1 })));
   online.forEach(o => { if (o.status === "canceled") return; const at = ms(o.createdAt);
     (o.items || []).forEach(i => L.push({ src: "자사앱", at, name: i.name, qty: +i.qty || 1 })); });
+  // 정기·단체 도시락: 가게가 확인한(진행중) 주문과 배달 완료된 주문을 그날 날짜로 셈 (확인 대기·취소는 뺌)
+  const MEALH = { 아침: 7, 점심: 12, 저녁: 18 };
+  [[subsDos, "정기도시락"], [groups, "단체도시락"]].forEach(([arr, src]) => arr.forEach(sb => (sb.orders || []).forEach(o => {
+    if (!(sb.status === "진행중" || o.delivered)) return;
+    const [y, m, d] = String(o.date || "").split("-").map(Number); if (!y) return;
+    const at = new Date(y, m - 1, d, MEALH[o.meal] || 12).getTime(); if (at < FROM) return;
+    (o.items || []).forEach(i => L.push({ src, at, name: i.name, qty: +i.qty || 1 }));
+  })));
   const seen = new Map();   // 고객용·주방용 두 장 찍혀도 한 번만
   rcpts.filter(r => SRCMAP[r.src]).sort((a, b) => a.at - b.at).forEach(r => {
     const items = parseReceipt(r.text); if (!items.length) return;
@@ -219,7 +230,7 @@ function allLines() {
 function menuList() {
   const s = new Map();
   [...(cfg.menus || []), ...Object.keys(cfg.recipes || {})].forEach(n => s.set(norm(n), n));
-  allLines().forEach(l => { if ((l.src === "홀" || l.src === "자사앱") && !s.has(norm(l.name))) s.set(norm(l.name), l.name); });
+  allLines().forEach(l => { if (OURS.includes(l.src) && !s.has(norm(l.name))) s.set(norm(l.name), l.name); });
   return [...s.values()].sort((a, b) => a.localeCompare(b, "ko"));
 }
 function resolver() {
@@ -229,7 +240,7 @@ function resolver() {
 
 // ---------- 집계 화면 ----------
 let cut = cutOf(Date.now()), filt = "all";
-const FSRC = { all: SRC, hall: ["홀"], dlv: ["배민", "쿠팡", "요기요"], app: ["자사앱"] };
+const FSRC = { all: SRC, hall: ["홀"], dlv: ["배민", "쿠팡", "요기요"], app: ["자사앱"], box: ["정기도시락", "단체도시락"] };
 $("seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; filt = b.dataset.f; [...$("seg").children].forEach(x => x.classList.toggle("on", x === b)); drawMain(); };
 function render() { if (!cfgLoaded) return; view === "main" ? drawMain() : drawSet(); }
 function drawMain() {
@@ -251,7 +262,7 @@ function drawMain() {
   const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
   const allRows = [...all.entries()];
   $("srcTotal").innerHTML = SRC.filter(s => srcT[s]).map(s => `<span class="chip c${s}">${s === "자사앱" ? "우리 앱" : s === "홀" ? "테이블오더" : s} ${srcT[s]}</span>`).join("");
-  $("menuCnt").innerHTML = rows.length ? rows.map(([k, n]) => { const b = by.get(k) || {}, part = fs.length > 1 ? fs.filter(x => b[x]).map(x => `${x === "자사앱" ? "우리 앱" : x === "홀" ? "테이블" : x} ${b[x]}`).join(" · ") : "";
+  $("menuCnt").innerHTML = rows.length ? rows.map(([k, n]) => { const b = by.get(k) || {}, part = fs.length > 1 ? fs.filter(x => b[x]).map(x => `${x === "자사앱" ? "우리 앱" : x === "홀" ? "테이블" : x === "정기도시락" ? "정기" : x === "단체도시락" ? "단체" : x} ${b[x]}`).join(" · ") : "";
     return `<div class="big"><span>${esc(k)}${res(k) ? "" : ' <small>배달앱 이름 (설정 ③에서 맞추기)</small>'}${part ? `<small>${part}</small>` : ""}</span><b>${n}개</b></div>`; }).join("") : `<p class="muted">이 시간에 들어온 주문이 없어요.</p>`;
   // 시킬 식자재 = 메뉴 개수 × 메뉴 1개 식자재
   const need = {};
@@ -277,7 +288,7 @@ function revCalc() {
   const rules = base["역산"] || []; if (!rules.length || !slips.length) return [];
   const dates = slips.map(x => x["날짜"]).sort(), [y, m, d] = dates[0].split("-").map(Number);
   const from = new Date(y, m - 1, d - 1, CUT).getTime(), now = Date.now(), res = resolver();
-  const lines = allLines().filter(l => l.at >= from && !l.opt);
+  const lines = allLines().filter(l => l.at >= from && l.at <= now && !l.opt);
   return rules.map(r => {
     const hit = name => { const n = norm(name); return r["포함"].some(p => n.includes(norm(p))) && !(r["제외"] || []).some(e => n.includes(norm(e))); };
     let kg = 0; slips.forEach(x => x["품목"].forEach(i => { if (r["전표"].some(k => i["이름"].includes(k)) && i["단위"] === (r.unit || "kg")) kg += +i["수량"] || 0; }));
@@ -317,7 +328,7 @@ function drawSet() {
     return `<div class="mrow" data-m="${esc(m)}"><span>${esc(m)}</span><span class="muted" style="text-align:right">${txt ? esc(txt) : "식자재 넣기 ›"}</span></div>`; }).join("") || `<p class="muted">아직 주문 기록이 없어요. 아래에서 메뉴를 직접 추가해도 돼요.</p>`;
   // 배달앱 이름
   const res = resolver(), un = new Map(), menus = menuList();
-  allLines().forEach(l => { if (l.src === "홀" || l.src === "자사앱" || res(l.name)) return; const k = norm(l.name);
+  allLines().forEach(l => { if (OURS.includes(l.src) || res(l.name)) return; const k = norm(l.name);
     const u = un.get(k) || { name: l.name, n: 0, srcs: new Set(), opt: l.opt }; u.n += l.qty; u.srcs.add(l.src); un.set(k, u); });
   const opts = `<option value="">— 골라 주세요 —</option><option value="${SKIP}">빼기 (세지 않음)</option><option value="__new">이 이름 그대로 새 메뉴로</option>` + menus.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
   $("mapList").innerHTML = un.size ? [...un.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, u]) =>
