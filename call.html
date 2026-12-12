@@ -1431,6 +1431,7 @@ drawTiles(); drawCart();
 // 휴대폰 앱에서 글자칸을 처음 눌렀을 때 자판이 안 뜨면(화면 높이가 그대로면) 앱에 자판을 띄워 달라고 해요
 (() => {
   const nat = window.MatbapNative;
+  setTimeout(() => window.dbgAdd && window.dbgAdd("앱 자판 기능 " + (nat && nat.showKeyboard ? "있음" : "없음(앱 새로 설치 필요)")), 50);
   if (!nat || !nat.showKeyboard) return;
   let touched = 0;
   document.addEventListener("touchend", e => { if (e.target.matches("input, textarea")) touched = Date.now(); }, true);
@@ -1438,7 +1439,7 @@ drawTiles(); drawCart();
     const el = e.target; if (!el.matches("input:not([type=radio]):not([type=checkbox]), textarea")) return;
     if (Date.now() - touched > 800) return;
     const h0 = (window.visualViewport || window).height || innerHeight;
-    setTimeout(() => { const h1 = (window.visualViewport || window).height || innerHeight; if (document.activeElement === el && h1 >= h0 - 50) { try { nat.showKeyboard(); } catch (err) {} } }, 350);
+    setTimeout(() => { const h1 = (window.visualViewport || window).height || innerHeight; if (document.activeElement === el && h1 >= h0 - 50) { try { nat.showKeyboard(); window.dbgAdd && window.dbgAdd("자판 안 떠서 앱에 요청함"); } catch (err) { window.dbgAdd && window.dbgAdd("요청 실패 " + err.message); } } }, 350);
   });
 })();
 // ===== 임시 점검: 검색칸 첫 터치에 무슨 일이 생기는지 화면 아래에 기록 (확인 끝나면 지워요) =====
@@ -1454,6 +1455,7 @@ drawTiles(); drawCart();
   window.addEventListener("focus", () => add("창 focus")); window.addEventListener("blur", () => add("창 blur"));
   let h = innerHeight; addEventListener("resize", () => { add("화면높이 " + h + "→" + innerHeight); h = innerHeight; });
   document.addEventListener("visibilitychange", () => add("보임 " + document.visibilityState));
+  window.dbgAdd = add;
   add("시작 hasFocus=" + document.hasFocus() + " 높이=" + innerHeight);
 })();
 </script>

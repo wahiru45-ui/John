@@ -160,7 +160,10 @@ public class MainActivity extends Activity {
                 if (!web.hasFocus()) web.requestFocus();
                 android.view.inputmethod.InputMethodManager imm =
                         (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-                if (imm != null) imm.showSoftInput(web, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                if (imm == null) return;
+                imm.showSoftInput(web, 0);
+                // 그래도 안 뜨면 0.15초 뒤 한 번 더 강하게 요청
+                web.postDelayed(() -> imm.showSoftInput(web, android.view.inputmethod.InputMethodManager.SHOW_FORCED), 150);
             });
         }
     }
