@@ -155,8 +155,9 @@ $("setBtn").onclick = () => show("set"); $("backBtn").onclick = () => show("main
 
 // ---------- 데이터 ----------
 let cfg = { items: [], recipes: {}, alias: {}, menus: [] }, cfgLoaded = false;
-let hall = [], kitchen = [], online = [], rcpts = [], subsDos = [], groups = [];
+let manual = [], hall = [], kitchen = [], online = [], rcpts = [], subsDos = [], groups = [];
 const FROM = Date.now() - 45 * DAY;
+fetch("stock-manual.json?t=" + Date.now()).then(r => r.json()).then(j => { manual = j["주문"] || []; linesCache = null; render(); }).catch(() => {});
 function start() {
   subs.push(onSnapshot(doc(db, "stock", "config"), s => { cfg = Object.assign({ items: [], recipes: {}, alias: {}, menus: [] }, s.data() || {}); cfgLoaded = true; render(); }, err));
   subs.push(onSnapshot(query(collection(db, "sales"), where("time", ">=", FROM)), s => { hall = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
@@ -207,6 +208,7 @@ function allLines() {
   online.forEach(o => { if (o.status === "canceled") return; const at = ms(o.createdAt);
     (o.items || []).forEach(i => L.push({ src: "자사앱", at, name: i.name, qty: +i.qty || 1 })); });
   // 정기·단체 도시락: 가게가 확인한(진행중) 주문과 배달 완료된 주문을 그날 날짜로 셈 (확인 대기·취소는 뺌)
+  manual.forEach(o => { const at = new Date(o["시각"]).getTime(); if (!(at >= FROM)) return; (o["품목"] || []).forEach(i => L.push({ src: o["출처"] || "홀", at, name: i["이름"], qty: +i["수량"] || 1 })); });
   const MEALH = { 아침: 7, 점심: 12, 저녁: 18 };
   [[subsDos, "정기도시락"], [groups, "단체도시락"]].forEach(([arr, src]) => arr.forEach(sb => (sb.orders || []).forEach(o => {
     if (!(sb.status === "진행중" || o.delivered)) return;
