@@ -37,6 +37,16 @@ button,.tile,.cats,.top,h1,h2,h3,label{-webkit-user-select:none;user-select:none
 .tile span{font-size:13px;color:var(--soft)}
 .tile i{position:absolute;right:6px;top:6px;font-style:normal;background:var(--red);color:#fff;border-radius:999px;min-width:24px;padding:0 6px;font-weight:700;font-size:14px;text-align:center}
 .tile.in{border-color:var(--red);background:#fdecea}
+.tile .tm{position:absolute;right:6px;bottom:6px;width:38px;height:32px;border-radius:9px;background:#fff;border:1.5px solid var(--red);color:var(--red);font:700 22px/28px sans-serif;text-align:center;font-style:normal}
+.tile.in span{padding-right:44px}
+.mbar{display:none}
+@media(max-width:760px){
+.mbar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:20;align-items:center;gap:10px;background:var(--ink);color:#fff;border:0;border-radius:14px;padding:12px 16px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:15px}
+.mbar.hide{display:none}
+.mbar b{flex:1;text-align:left}
+.mbar span{font-weight:700;color:#ffd9a0}
+body.hasCart{padding-bottom:80px}
+}
 h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
 .seg{display:flex;gap:6px}
 .seg label{flex:1}
@@ -71,6 +81,7 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
   <p class="err" id="loginErr"></p>
 </div>
 <div id="app" class="hide">
+  <button type="button" class="mbar hide" id="mbar"><b id="mbarTx"></b><span>담은 메뉴 보기 ▼</span></button>
   <div class="top"><h1>가게 주문 입력 (전화 주문)</h1><a href="orders.html">주문 접수 화면</a><button id="logout">로그아웃</button></div>
   <div class="wrap">
     <div class="menu">
@@ -88,7 +99,7 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
       <input class="f" id="memo" placeholder="요청사항 (선택)">
       <h3>결제 (받을 때)</h3>
       <div class="seg"><label><input type="radio" name="pay" value="card" checked><span>카드</span></label><label><input type="radio" name="pay" value="cash"><span>현금</span></label><label><input type="radio" name="pay" value="transfer"><span>계좌이체</span></label></div>
-      <h3>담은 메뉴</h3>
+      <h3 id="cartHead">담은 메뉴</h3>
       <ul class="cart" id="cart"></ul>
       <p id="cartEmpty" style="color:var(--soft);margin:6px 0">왼쪽에서 메뉴를 눌러 담아요.</p>
       <div class="sum"><span>상품 금액</span><b id="sSub">0원</b></div>
@@ -1198,7 +1209,7 @@ function drawCats() { $("cats").innerHTML = MENU.map((c, i) => `<button data-cat
 function drawTiles() {
   const w = $("q").value.replace(/\s/g, "");
   const list = items.filter(it => w ? it.name.replace(/\s/g, "").includes(w) : it.cat === cat);
-  $("tiles").innerHTML = `<div class="grid">${list.map(it => `<button class="tile ${cart.has(it.id) ? "in" : ""}" data-add="${it.id}"><b>${esc(it.name)}</b><span>${it.price ? won(it.price) : "서비스"}</span>${cart.has(it.id) ? `<i>${cart.get(it.id)}</i>` : ""}</button>`).join("") || `<p style="color:var(--soft)">찾는 메뉴가 없어요.</p>`}</div>`;
+  $("tiles").innerHTML = `<div class="grid">${list.map(it => `<button class="tile ${cart.has(it.id) ? "in" : ""}" data-add="${it.id}"><b>${esc(it.name)}</b><span>${it.price ? won(it.price) : "서비스"}</span>${cart.has(it.id) ? `<i>${cart.get(it.id)}</i><em class="tm" data-minus="${it.id}" role="button" aria-label="하나 빼기">−</em>` : ""}</button>`).join("") || `<p style="color:var(--soft)">찾는 메뉴가 없어요.</p>`}</div>`;
   drawCats();
 }
 $("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return; cat = +b.dataset.cat; $("q").value = ""; qLast = ""; drawTiles(); });
@@ -1213,7 +1224,7 @@ $("q").addEventListener("touchend", e => { if (document.activeElement !== $("q")
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("q").blur(); } });
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-add]"), p = e.target.closest("[data-plus]"), m = e.target.closest("[data-minus]");
-  const id = a ? +a.dataset.add : p ? +p.dataset.plus : m ? +m.dataset.minus : null;
+  const id = m ? +m.dataset.minus : a ? +a.dataset.add : p ? +p.dataset.plus : null;
   if (id == null) return;
   const n = (cart.get(id) || 0) + (m ? -1 : 1);
   if (n > 0) cart.set(id, n); else cart.delete(id);
@@ -1229,7 +1240,11 @@ function drawCart() {
   const sub = subTotal(), dc = Math.min(num("sDisc"), sub), fee = val("how") === "delivery" ? num("sFee") : 0;
   $("sSub").textContent = won(sub); $("sTotal").textContent = won(sub - dc + fee);
   $("submit").disabled = !cart.size;
+  const cnt = [...cart.values()].reduce((x, y) => x + y, 0);
+  $("mbar").classList.toggle("hide", !cart.size); document.body.classList.toggle("hasCart", !!cart.size);
+  $("mbarTx").textContent = `담은 메뉴 ${cnt}개 · ${won(sub - dc + fee)}`;
 }
+$("mbar").addEventListener("click", () => $("cartHead").scrollIntoView({ behavior: "smooth", block: "start" }));
 ["sDisc", "sFee"].forEach(id => $(id).addEventListener("input", drawCart));
 document.querySelectorAll("input[name=how]").forEach(r => r.addEventListener("change", () => {
   const d = val("how") === "delivery"; $("addrBox").classList.toggle("hide", !d); $("feeRow").classList.toggle("hide", !d); drawCart();
