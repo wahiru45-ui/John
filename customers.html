@@ -74,6 +74,14 @@ tr.c:hover{background:#fff8ef}
 .del button{display:block;width:100%;margin-top:6px;border:0;border-radius:10px;padding:12px;font-weight:700;font-size:15px;background:#f3ece4;color:var(--ink)}
 .del button.hard{background:#fdecea;color:var(--red)}
 .del button.sure{background:var(--red);color:#fff}
+.addBtn{display:block;width:100%;margin:0 0 10px;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:800;background:#2e8b57;color:#fff}
+.reg label{display:block;font-size:14px;font-weight:700;color:var(--soft);margin:12px 0 4px}
+.reg input,.reg textarea{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;background:#fff}
+.reg .row2{display:flex;gap:8px;margin-top:14px}
+.reg .row2 button{flex:1;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:800;background:#f3ece4;color:var(--ink)}
+.reg .row2 .save{background:#2e8b57;color:#fff}
+.reg .err{color:var(--red);font-size:14px;font-weight:700;min-height:18px;margin-top:8px}
+.editReg{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;margin-left:6px}
 .memo{background:#fff8e6;border-radius:8px;padding:6px 8px;margin-top:4px;font-size:14px}
 @media(max-width:700px){.hm{display:none}}
 </style>
@@ -91,6 +99,7 @@ tr.c:hover{background:#fff8ef}
   <div class="top"><h1>손님 관리</h1><span class="live" id="live">● 실시간</span><a href="orders.html">주문 접수 화면</a><button id="csv">엑셀(CSV) 받기</button><button id="logout">로그아웃</button></div>
   <main>
     <div class="stats" id="stats"></div>
+    <button type="button" class="addBtn" id="addCust">＋ 손님 직접 등록</button>
     <div class="bar">
       <input id="q" type="search" placeholder="이름 · 전화번호 · 주소로 찾기">
       <select id="sort" aria-label="정렬">
@@ -121,7 +130,7 @@ tr.c:hover{background:#fff8ef}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, setDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -154,12 +163,13 @@ onAuthStateChanged(auth, user => {
 });
 
 // ===== 실시간으로 주문·도장 불러오기 =====
-let orders = [], stamps = {}, credits = {};
+let orders = [], stamps = {}, credits = {}, regs = {};
 function listen() {
   subs.push(onSnapshot(query(collection(db, "onlineOrders"), orderBy("createdAt", "desc"), limit(5000)), s => {
     orders = s.docs.map(d => ({ id: d.id, ...d.data() })); $("live").textContent = "● 실시간 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }); build();
   }, e => { console.error(e); $("live").textContent = "⚠ 불러오지 못했어요"; }));
   subs.push(onSnapshot(collection(db, "stamps"), s => { stamps = {}; s.docs.forEach(d => stamps[d.id] = d.data().count || 0); build(); }, () => {}));
+  subs.push(onSnapshot(collection(db, "customers"), s => { regs = {}; s.docs.forEach(d => regs[d.id] = d.data()); build(); }, e => console.error("customers", e)));
   subs.push(onSnapshot(collection(db, "credits"), s => { credits = {}; s.docs.forEach(d => credits[d.id] = d.data()); build(); }, e => console.error("credits", e)));
 }
 
@@ -182,7 +192,13 @@ function build() {
     if (o.source === "phone") c.phone_++;
     (o.items || []).forEach(i => c.menu[i.name] = (c.menu[i.name] || 0) + (i.qty || 1));
   });
-  customers = [...map.values()].filter(c => c.cnt || c.cx).map(c => ({ ...c, fav: Object.entries(c.menu).sort((a, b) => b[1] - a[1]).slice(0, 3), stamp: stamps[c.phone] ?? null, credit: Math.floor(+credits[c.phone]?.balance || 0) }));
+  // 가게에서 직접 등록한 손님: 주문이 없어도 목록에 나오고, 등록한 이름·주소를 먼저 써요
+  Object.entries(regs).forEach(([ph, r]) => {
+    let c = map.get(ph);
+    if (!c) { c = { phone: ph, name: "", address: "", orders: [], cnt: 0, cx: 0, sum: 0, first: 0, last: 0, delivery: 0, pickup: 0, phone_: 0, menu: {} }; map.set(ph, c); }
+    c.reg = r; if (r.name) c.name = r.name; if (r.address) c.address = r.address;
+  });
+  customers = [...map.values()].filter(c => c.cnt || c.cx || c.reg).map(c => ({ ...c, fav: Object.entries(c.menu).sort((a, b) => b[1] - a[1]).slice(0, 3), stamp: stamps[c.phone] ?? null, credit: Math.floor(+credits[c.phone]?.balance || 0) }));
   drawStats(); draw();
   if (openPh) openPanel(openPh);
 }
@@ -194,7 +210,7 @@ function drawStats() {
   const todayC = customers.filter(c => c.last >= ts).length, newM = customers.filter(c => c.first >= msS).length;
   const re = customers.filter(c => c.cnt >= 2).length, vip = customers.filter(c => c.cnt >= 5).length;
   $("stats").innerHTML = [
-    ["전체 손님", customers.filter(c => c.cnt).length + "명"], ["오늘 주문한 손님", todayC + "명"], ["이번 달 새 손님", newM + "명"],
+    ["전체 손님", customers.filter(c => c.cnt || c.reg).length + "명"], ["오늘 주문한 손님", todayC + "명"], ["이번 달 새 손님", newM + "명"],
     ["다시 주문한 손님", re + "명"], ["단골 (5번 이상)", vip + "명"], ["재주문율", customers.length ? Math.round(re / Math.max(1, customers.filter(c => c.cnt).length) * 100) + "%" : "-"]
   ].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("");
 }
@@ -204,12 +220,12 @@ $("q").addEventListener("input", draw); $("sort").addEventListener("change", dra
 document.querySelector("thead").addEventListener("click", e => { const th = e.target.closest("[data-s]"); if (th) { $("sort").value = th.dataset.s; draw(); } });
 function visible() {
   const w = $("q").value.replace(/[\s-]/g, ""), ts = todayStart(), msS = monthStart();
-  let list = customers.filter(c => c.cnt);
+  let list = customers.filter(c => c.cnt || c.reg);
   if (w) list = list.filter(c => (c.name + c.phone + c.address.replace(/\s/g, "")).includes(w));
   if (filt === "vip") list = list.filter(c => c.cnt >= 5);
   if (filt === "new") list = list.filter(c => c.first >= msS);
   if (filt === "today") list = list.filter(c => c.last >= ts);
-  if (filt === "sleep") list = list.filter(c => now() - c.last > 30 * 86400e3);
+  if (filt === "sleep") list = list.filter(c => c.cnt && now() - c.last > 30 * 86400e3);
   if (filt === "delivery") list = list.filter(c => c.delivery);
   if (filt === "pickup") list = list.filter(c => c.pickup);
   const k = $("sort").value;
@@ -219,11 +235,11 @@ function draw() {
   const list = visible(), ts = todayStart(), msS = monthStart();
   $("shown").textContent = `${list.length}명 보는 중 · 줄을 누르면 주문 기록이 나와요`;
   $("rows").innerHTML = list.map(c => `<tr class="c" data-ph="${c.phone}">
-    <td><span class="cnt ${c.cnt >= 5 ? "v" : ""}">${c.cnt}번</span>${c.cx ? `<div class="sub">취소 ${c.cx}</div>` : ""}</td>
-    <td><b>${esc(c.name || "(이름 없음)")}</b> ${c.first >= msS ? `<span class="tag new">새 손님</span>` : ""}${now() - c.last > 30 * 86400e3 ? `<span class="tag sleep">오래 안 옴</span>` : ""}${c.credit ? `<span class="tag" style="background:#fff3c4;color:#6b4e00">💰 ${won(c.credit)}</span>` : ""}<div class="sub">${fmtPhone(c.phone)} · 배달 ${c.delivery} · 포장 ${c.pickup}${c.phone_ ? ` · 전화 ${c.phone_}` : ""}</div></td>
+    <td><span class="cnt ${c.cnt >= 5 ? "v" : ""}">${c.cnt}번</span>${c.reg ? `<div class="sub">직접 등록</div>` : ""}${c.cx ? `<div class="sub">취소 ${c.cx}</div>` : ""}</td>
+    <td><b>${esc(c.name || "(이름 없음)")}</b> ${c.cnt && c.first >= msS ? `<span class="tag new">새 손님</span>` : ""}${c.cnt && now() - c.last > 30 * 86400e3 ? `<span class="tag sleep">오래 안 옴</span>` : ""}${c.credit ? `<span class="tag" style="background:#fff3c4;color:#6b4e00">💰 ${won(c.credit)}</span>` : ""}<div class="sub">${fmtPhone(c.phone)} · 배달 ${c.delivery} · 포장 ${c.pickup}${c.phone_ ? ` · 전화 ${c.phone_}` : ""}</div></td>
     <td class="hm sub">${esc(c.address)}</td>
     <td class="n">${won(c.sum)}<div class="sub">평균 ${won(Math.round(c.sum / Math.max(1, c.cnt)))}</div></td>
-    <td>${c.last >= ts ? "<b>오늘</b> " : ""}${dstr(c.last)}<div class="sub">첫 주문 ${dstr(c.first).slice(0, 5)}</div></td>
+    <td>${c.cnt ? `${c.last >= ts ? "<b>오늘</b> " : ""}${dstr(c.last)}<div class="sub">첫 주문 ${dstr(c.first).slice(0, 5)}</div>` : `<span class="sub">아직 없음</span>`}</td>
     <td class="hm">${c.fav.map(([n, q]) => `<span class="tag">${esc(n)} ${q}</span>`).join("")}</td>
     <td class="hm">${c.stamp != null ? c.stamp + "개" : "-"}</td></tr>`).join("") || `<tr><td colspan="7" class="sub">아직 손님이 없어요.</td></tr>`;
 }
@@ -236,8 +252,9 @@ function openPanel(ph) {
   const c = customers.find(x => x.phone === ph); if (!c) return;
   const keep = openPh === ph && $("crAmt") ? { a: $("crAmt").value, w: $("crWhy").value, f: document.activeElement?.id } : null;
   openPh = ph; $("panel").classList.remove("hide");
-  $("pBody").innerHTML = `<button class="x">닫기</button><h2>${esc(c.name || "(이름 없음)")}</h2>
-    <div><a href="tel:${c.phone}">${fmtPhone(c.phone)}</a> · ${esc(c.address)}</div>
+  $("pBody").innerHTML = `<button class="x">닫기</button><h2>${esc(c.name || "(이름 없음)")}<button type="button" class="editReg" data-reg="${c.phone}">정보 고치기</button></h2>
+    <div><a href="tel:${c.phone}">${fmtPhone(c.phone)}</a>${c.address ? " · " + esc(c.address) : ""}</div>
+    ${c.reg?.memo ? `<div class="memo">메모: ${esc(c.reg.memo)}</div>` : ""}
     <div class="stats" style="margin-top:10px"><div><small>주문</small><b>${c.cnt}번</b></div><div><small>결제 합계</small><b>${won(c.sum)}</b></div><div><small>도장</small><b>${c.stamp ?? "-"}</b></div></div>
     <div>${c.fav.map(([n, q]) => `<span class="tag">${esc(n)} ${q}</span>`).join("")}</div>
     <div class="cr"><h4>💰 적립금</h4><div class="bal">${won(c.credit)}</div>
@@ -286,6 +303,45 @@ $("pBody").addEventListener("click", async e => {
 });
 $("pBody").addEventListener("input", e => { if (e.target.id === "crAmt") { const v = e.target.value.replace(/\D/g, ""); e.target.value = v ? (+v).toLocaleString("ko-KR") : ""; } });
 
+// ===== 손님 직접 등록 · 정보 고치기 =====
+function openReg(ph) {
+  const c = ph ? customers.find(x => x.phone === ph) : null;
+  openPh = null; $("panel").classList.remove("hide");
+  $("pBody").innerHTML = `<button class="x">닫기</button><h2>${c ? "손님 정보 고치기" : "손님 직접 등록"}</h2>
+    <div class="reg">
+      <label>전화번호 (필수)</label><input id="rPhone" inputmode="numeric" placeholder="01012345678" value="${c ? c.phone : ""}" ${c ? "readonly" : ""}>
+      <label>이름</label><input id="rName" maxlength="30" placeholder="예: 김민수 (회사 이름도 돼요)" value="${esc(c?.name || "")}">
+      <label>주소</label><input id="rAddr" maxlength="150" placeholder="배달 주소 (선택)" value="${esc(c?.reg?.address || c?.address || "")}">
+      <label>메모</label><input id="rMemo" maxlength="100" placeholder="예: 단골 · 매주 금요일 단체 주문 (선택)" value="${esc(c?.reg?.memo || "")}">
+      ${c ? "" : `<label>처음 줄 적립금</label><input id="rCredit" inputmode="numeric" placeholder="0원 (선택)">`}
+      <div class="err" id="rErr"></div>
+      <div class="row2"><button type="button" data-regcancel="${c ? c.phone : ""}">취소</button><button type="button" class="save" id="rSave" data-edit="${c ? c.phone : ""}">${c ? "저장" : "등록하기"}</button></div>
+    </div>`;
+  setTimeout(() => (c ? $("rName") : $("rPhone")).focus(), 50);
+}
+$("addCust").onclick = () => openReg();
+$("pBody").addEventListener("input", e => { if (e.target.id === "rCredit") { const v = e.target.value.replace(/\D/g, ""); e.target.value = v ? (+v).toLocaleString("ko-KR") : ""; } });
+$("pBody").addEventListener("click", async e => {
+  const ed = e.target.closest("[data-reg]"); if (ed) { openReg(ed.dataset.reg); return; }
+  const cc = e.target.closest("[data-regcancel]"); if (cc) { if (cc.dataset.regcancel) openPanel(cc.dataset.regcancel); else { $("panel").classList.add("hide"); } return; }
+  const sv = e.target.closest("#rSave"); if (!sv) return;
+  const ph = $("rPhone").value.replace(/\D/g, ""), name = $("rName").value.trim(), addr = $("rAddr").value.trim(), memo = $("rMemo").value.trim();
+  const credit = $("rCredit") ? parseInt($("rCredit").value.replace(/\D/g, ""), 10) || 0 : 0;
+  if (!/^01\d{8,9}$/.test(ph)) { $("rErr").textContent = "휴대폰 번호를 숫자로 정확히 넣어 주세요."; $("rPhone").focus(); return; }
+  if (!sv.dataset.edit && customers.some(x => x.phone === ph)) { $("rErr").textContent = "이미 있는 손님이에요. 목록에서 찾아서 고쳐 주세요."; return; }
+  if (credit > 1000000) { $("rErr").textContent = "적립금은 100만 원까지 줄 수 있어요."; return; }
+  sv.disabled = true; sv.textContent = "저장 중…";
+  try {
+    await setDoc(doc(db, "customers", ph), { name, address: addr, memo, updatedAt: serverTimestamp(), ...(sv.dataset.edit ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+    if (credit) await runTransaction(db, async tx => {
+      const ref = doc(db, "credits", ph), d = await tx.get(ref);
+      const bal = d.exists() ? Math.floor(+d.data().balance || 0) : 0, log = d.exists() && Array.isArray(d.data().log) ? d.data().log.slice(-49) : [];
+      tx.set(ref, { balance: bal + credit, log: [...log, { at: Date.now(), amt: credit, why: "손님 등록 때 줌" }], updatedAt: serverTimestamp() }, { merge: true });
+    });
+    regs[ph] = { ...(regs[ph] || {}), name, address: addr, memo }; build(); openPanel(ph);
+  } catch (err) { console.error(err); $("rErr").textContent = "저장하지 못했어요. 다시 눌러 주세요."; sv.disabled = false; sv.textContent = sv.dataset.edit ? "저장" : "등록하기"; }
+});
+
 // ===== 손님 삭제 (두 번 눌러야 실행) =====
 $("pBody").addEventListener("click", async e => {
   const b = e.target.closest("[data-del]"); if (!b) return;
@@ -297,6 +353,7 @@ $("pBody").addEventListener("click", async e => {
     else await Promise.all(c.orders.map(o => updateDoc(doc(db, "onlineOrders", o.id), { "customer.name": "", "customer.phone": "", "customer.address": o.type === "delivery" ? "(삭제됨)" : "", memo: "", "payment.receiptNo": "", "payment.depositor": "", privacyDeletedAt: Date.now() })));
     await deleteDoc(doc(db, "stamps", c.phone)).catch(() => {});
     if (b.dataset.del === "all") await deleteDoc(doc(db, "credits", c.phone)).catch(() => {});
+    await deleteDoc(doc(db, "customers", c.phone)).catch(() => {});
     $("panel").classList.add("hide"); openPh = null;
   } catch (err) { console.error(err); b.disabled = false; b.textContent = "지우지 못했어요. 다시 눌러 주세요"; }
 });
