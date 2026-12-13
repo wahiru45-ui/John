@@ -116,7 +116,10 @@
   .prrow .prbig { flex: 2; padding: 12px; border-radius: 10px; border: none; background: #333; color: #fff; font-size: 16px; font-weight: 700; }
   .prrow .prcom { flex: 1; padding: 12px 6px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 13px; }
   .prrow .prcom.on { background: #e8f5e9; border-color: #2e8b57; color: #1e6b3f; font-weight: 700; }
-  .prmemo { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; }
+  .prmemo { display: block; width: 100%; box-sizing: border-box; min-height: 86px; padding: 10px 12px; margin: 0 0 10px; border: 2px solid #f0d77a; background: #fffbe6; border-radius: 10px; font-size: 16px; line-height: 1.45; font-family: inherit; resize: vertical; }
+  .prmemo:focus { outline: none; border-color: #d9a400; background: #fff; }
+  .prmemoLbl { display: block; margin: 2px 0 6px; font-size: 15px; font-weight: 700; color: #6b4e00; }
+  .prmemoLbl span { font-weight: 400; font-size: 13px; color: #8a7a50; margin-left: 4px; }
   .prrow .prarr { padding: 10px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 15px; }
   .prrow .prsel { padding: 9px 4px; font-size: 16px; font-weight: 700; }
   .prrow .prbig { flex: 1; min-width: 120px; }
@@ -258,8 +261,10 @@
       <button id="pdPrev" class="prarr">◀</button>
       <select id="pdM" class="prsel"></select><select id="pdD" class="prsel"></select>
       <button id="pdNext" class="prarr">▶</button>
-      <button id="prNow" class="prbig">🖨️ 합계 출력</button>
     </div>
+    <label class="prmemoLbl" for="prMemo">📝 <b id="prMemoDay">이날</b> 출력 메모 <span>합계 아래 네모 칸에 인쇄돼요</span></label>
+    <textarea id="prMemo" class="prmemo" rows="3" placeholder="예: 김치 따로 포장 · 3층 회의실로 배달&#10;비워 두면 빈 칸으로 인쇄돼요"></textarea>
+    <div class="prrow"><button id="prNow" class="prbig">🖨️ 합계 출력</button></div>
     <div class="prrow">
       <span>⏰ 자동</span>
       <select id="paM" class="prsel"></select><select id="paD" class="prsel"></select><select id="prHour" class="prsel"></select>
@@ -273,7 +278,6 @@
         <span>용지</span><select id="prCols"><option value="42">80mm</option><option value="48">80mm(넓게)</option><option value="32">58mm</option></select>
       </div>
     </details>
-    <textarea id="prMemo" class="prmemo" rows="2" placeholder="✏️ 출력 메모 (합계 아래 네모 칸에 인쇄돼요 · 비워 두면 빈 칸으로 나와 손으로 쓸 수 있어요)"></textarea>
     <div class="prnote" id="prNote"></div>
   </div>
   <div class="box day">
@@ -1247,6 +1251,7 @@ function render() {
     document.getElementById("daySum").innerHTML = daySummary();
     const pm = document.getElementById("prMemo");
     if (pm && document.activeElement !== pm) { pm.value = memoOf(day); pm.dataset.day = day; }
+    const pmd = document.getElementById("prMemoDay"); if (pmd) { const dd = new Date(day + "T00:00:00"); pmd.textContent = isNaN(dd) ? "이날" : `${dd.getMonth() + 1}/${dd.getDate()}`; }
     syncPrintDate();
   }
   if (view === "week") document.getElementById("allSum").innerHTML = allSummary();
