@@ -494,6 +494,7 @@ onAuthStateChanged(auth, user => {
   if (user && !unsub) {
     watchAuto();
     watchClose();
+    watchMemos();
     watchHidden();
     watchPayRecs();
     watchRelay();
@@ -883,7 +884,22 @@ prMemo.oninput = () => {
   const d = prMemo.dataset.day || day;
   if (prMemo.value.trim()) prMemos[d] = prMemo.value; else delete prMemos[d];
   try { localStorage.setItem(MEMO_KEY, JSON.stringify(prMemos)); } catch {}
+  // 다른 기기(1번 포스 자동 출력 등)에서도 같은 메모가 찍히게 서버에도 저장
+  clearTimeout(prMemo.t);
+  const v = prMemo.value.trim() ? prMemo.value : "";
+  prMemo.t = setTimeout(() => setDoc(doc(db, "settings", "printMemo"), { [d]: v }, { merge: true }).catch(e => console.warn("메모 저장 실패", e)), 400);
 };
+let memoWatch = null;
+function watchMemos() {
+  if (memoWatch) return;
+  memoWatch = onSnapshot(doc(db, "settings", "printMemo"), snap => {
+    const m = snap.exists() ? snap.data() : {};
+    Object.entries(m).forEach(([d, v]) => { if (v) prMemos[d] = v; else delete prMemos[d]; });
+    try { localStorage.setItem(MEMO_KEY, JSON.stringify(prMemos)); } catch {}
+    const pm = document.getElementById("prMemo");
+    if (pm && document.activeElement !== pm) pm.value = memoOf(pm.dataset.day || day);
+  }, () => {});
+}
 prHour.innerHTML = [...Array(24)].map((_, h) => `<option value="${h}">${String(h).padStart(2, "0")}시</option>`).join("");
 prBaud.innerHTML = [9600, 19200, 38400, 57600, 115200].map(b => `<option>${b}</option>`).join("");
 if (prSet.hour == null && prSet.time) prSet.hour = Number(prSet.time.split(":")[0]);
