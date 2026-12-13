@@ -67,6 +67,10 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .perk .sd i.on{background:var(--red);border:1.5px solid var(--red)}
 .perk .r.ready>b,.perk .r.ready span{color:var(--red);font-weight:700}
 .deal .msg:empty{display:none}
+.crBox{display:flex;gap:10px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff8e1;border:1.5px solid #f0d77a;cursor:pointer}
+.crBox input{width:22px;height:22px;accent-color:#c4321f;flex:none}
+.crBox b{display:block;font-size:15px;color:#6b4e00}
+.crBox small{display:block;font-size:12.5px;color:#8a7a50;margin-top:2px}
 .deal{margin-top:10px;background:var(--pick);border:1px solid #f3d3c9;border-radius:16px;padding:12px 14px 10px}
 .deal .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .deal .hd b{color:var(--red);font-size:15px}
@@ -405,8 +409,10 @@ li.flash{animation:flash 1.2s ease}
         <div class="row hide" id="mBaseRow"><span>배달비<small class="sub" id="mBaseHint"></small></span><span id="mBase"></span></div>
         <div class="mGood hide" id="mGood"></div>
         <div class="mNudge hide" id="mNudge"></div>
+        <div class="row disc hide" id="mCrRow"><span>💰 적립금 사용</span><span id="mCr"></span></div>
         <div class="row final"><span>결제 금액</span><span id="mTotal"></span></div>
       </div>
+      <label class="crBox hide" id="crBox"><input type="checkbox" id="crUse" checked><span><b id="crTxt"></b><small id="crSub"></small></span></label>
       <div class="stamp hide" id="stampCk"></div>
     </div>
 
@@ -1720,11 +1726,24 @@ let stampN = null, stampPhone = "";
 const stampBusy = () => { try { return JSON.parse(localStorage.getItem("mbj-orders") || "[]").some(r => r.sd && Date.now() - r.t < 12 * 3600e3 && !["done", "canceled"].includes(r.st)); } catch { return false; } };
 const stampReady = () => { const t = STAMP(); return t.on && stampN != null && stampN >= t.need && !stampBusy(); };
 const stampOf = sub => stampReady() ? Math.max(0, Math.min(+STAMP().amount || 0, sub - discountOf(sub))) : 0;
+// ===== 적립금: 가게가 손님 관리 화면에서 준 금액 (전화번호 기준, 기한 없음, 다른 할인과 같이 써요) =====
+let crBal = null, crPhone = "";
+const crBefore = sub => Math.max(0, sub - discountOf(sub) - stampOf(sub) + baseNow(sub) + tipNow());
+const creditOf = sub => crBal > 0 && $("crUse")?.checked !== false ? Math.min(crBal, crBefore(sub)) : 0;
+const payOf = sub => crBefore(sub) - creditOf(sub);
+async function loadCredit(ph) {
+  if (ph === crPhone) return; crPhone = ph;
+  if (!ph) { crBal = null; return; }
+  try { const d = await getDoc(doc(db, "credits", ph)); if (crPhone !== ph) return; crBal = d.exists() ? Math.max(0, Math.floor(+d.data().balance || 0)) : 0; }
+  catch { crBal = null; }
+}
 async function loadStamp(force) {
   const ph = (document.getElementById("cPhone")?.value || "").replace(/\D/g, "");
-  if (ph.length < 10 || ph.length > 11) { stampN = null; stampPhone = ""; drawStamp(); return; }
+  if (ph.length < 10 || ph.length > 11) { stampN = null; stampPhone = ""; crBal = null; crPhone = ""; drawStamp(); if ($("checkout").classList.contains("on")) renderCart(); updateBar(); return; }
   if (ph === stampPhone && !force) return;
   stampPhone = ph;
+  if (force) crPhone = "";
+  loadCredit(ph).then(() => { if ($("checkout").classList.contains("on")) renderCart(); updateBar(); });
   try { const d = await getDoc(doc(db, "stamps", ph)); if (stampPhone !== ph) return; stampN = d.exists() ? Math.max(0, +d.data().count || 0) : 0; }
   catch { stampN = null; }
   drawStamp(); if (typeof renderCart === "function" && $("checkout").classList.contains("on")) renderCart(); updateBar();
@@ -1766,7 +1785,7 @@ function updateBar(bump) {
   const n = [...cart.values()].reduce((a, b) => a + b, 0), sub = subTotal(), dc = discountOf(sub);
   $("cartbar").classList.toggle("show", n > 0);
   $("cartN").textContent = n;
-  const pay = sub - dc - stampOf(sub) + baseNow(sub) + tipNow(), bf = baseNow(sub) + tipNow();
+  const pay = payOf(sub), bf = baseNow(sub) + tipNow();
   // 큰 글씨 = 결제 예정 금액(할인·배달비 반영), 작은 글씨 = 메뉴 합계와 받은 할인
   $("cartSum").textContent = n ? "결제 " + won(pay) : "";
   const nx = nextTier(S, sub), ts = tiersOf(S), sv = dc + stampOf(sub);
@@ -1999,7 +2018,14 @@ function renderCart() {
     : `✅ 할인 ${won(save)} 덕분에 배달비가 ${won(fee - save)}으로 줄었어요`;
   $("mStampRow").classList.toggle("hide", !sdc);
   $("mStamp").textContent = "−" + won(sdc);
-  $("mTotal").textContent = won(sub - dc - sdc + base + tip);
+  const cr = creditOf(sub), pay = payOf(sub);
+  $("mCrRow").classList.toggle("hide", !cr); $("mCr").textContent = "−" + won(cr);
+  $("crBox").classList.toggle("hide", !(crBal > 0));
+  if (crBal > 0) {
+    $("crTxt").textContent = `💰 적립금 ${won(crBal)} 있어요`;
+    $("crSub").textContent = $("crUse").checked ? (cr ? `이번 주문에 ${won(cr)} 써요${crBal - cr ? ` · 남는 ${won(crBal - cr)}은 다음에 써요` : ""}` : "쓸 금액이 없어요") : "체크하면 이번 주문에 써요";
+  }
+  $("mTotal").textContent = won(pay);
   const nx = nextTier(S, sub);
   const sh = short(sub);
   // 다음 단계 안내: 할인 단계와 기본 배달비 단계를 가까운 금액 하나로 묶어서 한 줄로
@@ -2012,7 +2038,7 @@ function renderCart() {
   $("mNudge").classList.toggle("hide", !sh && !goal);
   const far = val("how") === "delivery" && G.status === "far", ab = areaBlock();
   $("submit").disabled = !open || !!sh || far || !!ab;
-  $("submit").textContent = !open ? "지금은 주문 시간이 아니에요" : sh ? `${won(minOrder())} 이상 주문할 수 있어요` : far ? "배달 가능 거리를 넘었어요" : ab ? `${ab.to}부터 ${ab.area} 배달할 수 있어요` : `${won(sub - dc - sdc + base + tip)} 주문하기`;
+  $("submit").textContent = !open ? "지금은 주문 시간이 아니에요" : sh ? `${won(minOrder())} 이상 주문할 수 있어요` : far ? "배달 가능 거리를 넘었어요" : ab ? `${ab.to}부터 ${ab.area} 배달할 수 있어요` : `${won(pay)} 주문하기`;
 }
 // ===== 폰 뒤로가기: 열린 창(주문서·주소검색·완료·알림)을 하나씩 닫아요 =====
 // 창을 열 때 방문 기록에 한 칸을 남겨 두고, 뒤로가기를 누르면 그 창만 닫아요.
@@ -2126,7 +2152,7 @@ const TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";   // 결�
 const TOSS_ON = true;   // 카드사 심사를 위해 모든 손님에게 결제창을 보여줘요 (테스트 키일 동안은 "테스트" 표시)
 if (TOSS_ON) { $("tossPick").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
 let tossW = null, tossReady = null;
-const tossAmount = () => { const sub = subTotal(); return sub - discountOf(sub) - stampOf(sub) + baseNow(sub) + tipNow(); };
+const tossAmount = () => payOf(subTotal());
 function loadTossSdk() {
   if (window.TossPayments) return Promise.resolve();
   return new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://js.tosspayments.com/v2/standard"; sc.onload = ok; sc.onerror = () => no(new Error("토스 결제 모듈을 불러오지 못했어요")); document.head.appendChild(sc); });
@@ -2295,6 +2321,7 @@ $("svClear").onclick = () => {
 };
 loadInfo();
 $("cPhone").addEventListener("input", () => { clearTimeout(window.__stT); window.__stT = setTimeout(() => loadStamp(), 500); });
+$("crUse").addEventListener("change", () => { renderCart(); updateBar(); });
 loadStamp();
 
 $("submit").onclick = async () => {
@@ -2309,13 +2336,14 @@ $("submit").onclick = async () => {
   if (val("how") === "delivery" && S.kakaoKey) { checkGeo(true); if (G.status === "loading" && geoRun) { $("submit").textContent = "배달 거리 확인 중…"; await geoRun; } }
   { const ab = areaBlock(); if (ab) { $("err").textContent = areaMsg(ab).replace("⚠ ", ""); drawGeo(); return; } }
   if (val("how") === "delivery" && G.status === "far") { $("err").textContent = `배달 가능 거리(${S.maxKm}km)를 넘었어요. 포장으로 주문해 주세요.`; return; }
-  const sub = subTotal(), dc = discountOf(sub), tip = tipNow(), sdc = stampOf(sub), base = baseNow(sub);
+  const sub = subTotal(), dc = discountOf(sub), tip = tipNow(), sdc = stampOf(sub), base = baseNow(sub), cr = creditOf(sub);
   if (short(sub)) { $("err").textContent = `최소 주문금액은 ${won(minOrder())}이에요. ${won(short(sub))} 더 담아주세요.`; return; }
   const order = {
     type: val("how"),
     table: null,
     items: cartLines().map(l => ({ name: l.name, price: l.price, qty: l.qty })),
-    subtotal: sub, discount: dc, deliveryTip: tip, total: sub - dc - sdc + base + tip,
+    subtotal: sub, discount: dc, deliveryTip: tip, total: sub - dc - sdc + base + tip - cr,
+    ...(cr ? { creditUsed: cr } : {}),
     ...(val("how") === "delivery" ? { baseFee: base } : {}),
     ...(sdc ? { stampDiscount: sdc } : {}),
     ...(val("how") === "delivery" && G.status === "ok" ? { distKm: G.km, ...(G.lat ? { geo: { lat: G.lat, lng: G.lng } } : {}) } : {}),
@@ -2336,9 +2364,9 @@ $("submit").onclick = async () => {
   order.customer = { name: $("cName").value.trim().slice(0, 30), phone, address: order.type === "delivery" ? address.slice(0, 150) : "" };
   if (order.type === "delivery" && $("cDoor").value.trim()) order.customer.door = $("cDoor").value.trim().slice(0, 40);
   if (order.type === "delivery") { const ba = bothAddr(); if (ba.jibunAddr) order.customer.jibunAddr = ba.jibunAddr; if (ba.roadAddr) order.customer.roadAddr = ba.roadAddr; }
-  const pay = { method: val("pay"), receipt: false };
+  const pay = { method: order.total > 0 ? val("pay") : "cash", receipt: false };
   if (pay.method === "transfer") pay.depositor = ($("depositor").value.trim() || order.customer.name || "").slice(0, 30);
-  if (pay.method !== "card" && val("rc") === "yes") {
+  if (pay.method !== "card" && val("rc") === "yes" && order.total > 0) {
     const no = digits($("rcNo").value), biz = val("rcType") === "business";
     if (biz ? no.length !== 10 : (no.length < 10 || no.length > 11)) { $("err").textContent = biz ? "사업자등록번호 10자리를 입력해 주세요." : "현금영수증 받을 휴대폰 번호를 입력해 주세요."; $("rcNo").focus(); return; }
     Object.assign(pay, { receipt: true, receiptType: biz ? "business" : "personal", receiptNo: no });
@@ -2545,7 +2573,7 @@ function showDone(id, order) {
   swapLayer("checkout", "done"); cart.clear(); ids.forEach(updateRow); updateBar();
   $("doneCode").textContent = order.code;
   $("doneStatus").textContent = TRACK.new; $("doneStatus").classList.remove("ok");
-  $("doneInfo").textContent = `${order.type === "delivery" ? "배달" : "포장"} · 결제 금액 ${won(order.total)}${order.discount || order.stampDiscount ? ` (${won((order.discount || 0) + (order.stampDiscount || 0))} 할인${order.stampDiscount ? " · 스탬프 포함" : ""})` : ""}${order.baseFee ? ` · 기본 배달비 ${won(order.baseFee)}` : ""}${order.deliveryTip ? ` · 배달팁 ${won(order.deliveryTip)}` : ""}${order.tipCheck ? " · 배달팁은 가게에서 안내" : ""} · ${PAYNAME[order.payment.method]}${order.payment.receipt ? " · 현금영수증 신청" : ""}`;
+  $("doneInfo").textContent = `${order.type === "delivery" ? "배달" : "포장"} · 결제 금액 ${won(order.total)}${order.discount || order.stampDiscount ? ` (${won((order.discount || 0) + (order.stampDiscount || 0))} 할인${order.stampDiscount ? " · 스탬프 포함" : ""})` : ""}${order.baseFee ? ` · 기본 배달비 ${won(order.baseFee)}` : ""}${order.deliveryTip ? ` · 배달팁 ${won(order.deliveryTip)}` : ""}${order.tipCheck ? " · 배달팁은 가게에서 안내" : ""}${order.creditUsed ? ` · 적립금 ${won(order.creditUsed)} 사용` : ""} · ${order.total ? PAYNAME[order.payment.method] : "낼 돈 없음"}${order.payment.receipt ? " · 현금영수증 신청" : ""}`;
   const db_ = $("doneBank");
   if (order.payment.method === "transfer") {
     db_.classList.remove("hide");

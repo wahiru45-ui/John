@@ -30,7 +30,12 @@ service cloud.firestore {
                     && request.resource.data.items is list
                     && request.resource.data.items.size() > 0
                     && request.resource.data.items.size() <= 60
-                    && request.resource.data.total is number;
+                    && request.resource.data.total is number
+                    // 적립금을 썼다면 그 전화번호에 실제로 그만큼 남아 있어야 해요
+                    && (!('creditUsed' in request.resource.data)
+                        || (request.resource.data.creditUsed is int && request.resource.data.creditUsed > 0
+                            && exists(/databases/$(database)/documents/credits/$(request.resource.data.customer.phone))
+                            && get(/databases/$(database)/documents/credits/$(request.resource.data.customer.phone)).data.balance >= request.resource.data.creditUsed));
       allow get: if true;
       allow list, delete: if request.auth != null;
       // 가게는 모두 수정, 손님은 계좌이체 '입금했어요'(paySent)만 누를 수 있어요
@@ -99,6 +104,11 @@ service cloud.firestore {
     match /stamps/{phone} {
       allow get: if true;
       allow list, write: if request.auth != null;
+    }
+    // 적립금: 손님은 자기 전화번호 것만 볼 수 있고(목록은 못 봄), 주고 빼는 건 가게만 해요
+    match /credits/{phone} {
+      allow get: if true;
+      allow list, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
     // 가게 설정 (영업시간 등)
     match /settings/{id} {

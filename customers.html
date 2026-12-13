@@ -52,6 +52,22 @@ tr.c:hover{background:#fff8ef}
 .ol{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
 .ol .h{display:flex;justify-content:space-between;font-weight:700}
 .ol.cx{opacity:.55}
+.cr{margin-top:12px;background:#fff8e1;border:1.5px solid #f0d77a;border-radius:12px;padding:12px}
+.cr h4{margin:0 0 4px;color:#6b4e00;font-size:16px}
+.cr .bal{font-size:26px;font-weight:800;color:#6b4e00}
+.cr .in{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.cr input{flex:1;min-width:0;padding:11px 12px;border:1.5px solid #e6d9a8;border-radius:10px;font-size:16px;background:#fff}
+.cr input.amt{flex:0 0 130px;text-align:right;font-weight:700}
+.cr .quick{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.cr .quick button{border:1px solid #e6d9a8;background:#fff;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700;color:#6b4e00}
+.cr .go{display:flex;gap:6px;margin-top:8px}
+.cr .go button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:800}
+.cr .go .give{background:#2e8b57;color:#fff}.cr .go .take{background:#f3ece4;color:var(--ink)}
+.cr .msg{min-height:18px;font-size:13px;font-weight:700;margin-top:6px;color:#2e8b57}
+.cr .msg.err{color:var(--red)}
+.cr .lg{margin-top:8px;font-size:13px;color:var(--soft)}
+.cr .lg div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed #eadfb8}
+.cr .lg b.p{color:#2e8b57}.cr .lg b.m{color:var(--red)}
 .del{margin-top:16px;background:#fff;border:1.5px solid #f3c2b8;border-radius:12px;padding:12px}
 .del h4{margin:0 0 6px;color:var(--red)}
 .del p{margin:0 0 8px;font-size:13px;color:var(--soft)}
@@ -105,7 +121,7 @@ tr.c:hover{background:#fff8ef}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -138,12 +154,13 @@ onAuthStateChanged(auth, user => {
 });
 
 // ===== 실시간으로 주문·도장 불러오기 =====
-let orders = [], stamps = {};
+let orders = [], stamps = {}, credits = {};
 function listen() {
   subs.push(onSnapshot(query(collection(db, "onlineOrders"), orderBy("createdAt", "desc"), limit(5000)), s => {
     orders = s.docs.map(d => ({ id: d.id, ...d.data() })); $("live").textContent = "● 실시간 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }); build();
   }, e => { console.error(e); $("live").textContent = "⚠ 불러오지 못했어요"; }));
   subs.push(onSnapshot(collection(db, "stamps"), s => { stamps = {}; s.docs.forEach(d => stamps[d.id] = d.data().count || 0); build(); }, () => {}));
+  subs.push(onSnapshot(collection(db, "credits"), s => { credits = {}; s.docs.forEach(d => credits[d.id] = d.data()); build(); }, e => console.error("credits", e)));
 }
 
 // ===== 전화번호로 손님 모으기 =====
@@ -165,7 +182,7 @@ function build() {
     if (o.source === "phone") c.phone_++;
     (o.items || []).forEach(i => c.menu[i.name] = (c.menu[i.name] || 0) + (i.qty || 1));
   });
-  customers = [...map.values()].filter(c => c.cnt || c.cx).map(c => ({ ...c, fav: Object.entries(c.menu).sort((a, b) => b[1] - a[1]).slice(0, 3), stamp: stamps[c.phone] ?? null }));
+  customers = [...map.values()].filter(c => c.cnt || c.cx).map(c => ({ ...c, fav: Object.entries(c.menu).sort((a, b) => b[1] - a[1]).slice(0, 3), stamp: stamps[c.phone] ?? null, credit: Math.floor(+credits[c.phone]?.balance || 0) }));
   drawStats(); draw();
   if (openPh) openPanel(openPh);
 }
@@ -203,7 +220,7 @@ function draw() {
   $("shown").textContent = `${list.length}명 보는 중 · 줄을 누르면 주문 기록이 나와요`;
   $("rows").innerHTML = list.map(c => `<tr class="c" data-ph="${c.phone}">
     <td><span class="cnt ${c.cnt >= 5 ? "v" : ""}">${c.cnt}번</span>${c.cx ? `<div class="sub">취소 ${c.cx}</div>` : ""}</td>
-    <td><b>${esc(c.name || "(이름 없음)")}</b> ${c.first >= msS ? `<span class="tag new">새 손님</span>` : ""}${now() - c.last > 30 * 86400e3 ? `<span class="tag sleep">오래 안 옴</span>` : ""}<div class="sub">${fmtPhone(c.phone)} · 배달 ${c.delivery} · 포장 ${c.pickup}${c.phone_ ? ` · 전화 ${c.phone_}` : ""}</div></td>
+    <td><b>${esc(c.name || "(이름 없음)")}</b> ${c.first >= msS ? `<span class="tag new">새 손님</span>` : ""}${now() - c.last > 30 * 86400e3 ? `<span class="tag sleep">오래 안 옴</span>` : ""}${c.credit ? `<span class="tag" style="background:#fff3c4;color:#6b4e00">💰 ${won(c.credit)}</span>` : ""}<div class="sub">${fmtPhone(c.phone)} · 배달 ${c.delivery} · 포장 ${c.pickup}${c.phone_ ? ` · 전화 ${c.phone_}` : ""}</div></td>
     <td class="hm sub">${esc(c.address)}</td>
     <td class="n">${won(c.sum)}<div class="sub">평균 ${won(Math.round(c.sum / Math.max(1, c.cnt)))}</div></td>
     <td>${c.last >= ts ? "<b>오늘</b> " : ""}${dstr(c.last)}<div class="sub">첫 주문 ${dstr(c.first).slice(0, 5)}</div></td>
@@ -217,11 +234,20 @@ $("rows").addEventListener("click", e => { const tr = e.target.closest("[data-ph
 $("panel").addEventListener("click", e => { if (e.target === $("panel") || e.target.closest(".x")) { $("panel").classList.add("hide"); openPh = null; } });
 function openPanel(ph) {
   const c = customers.find(x => x.phone === ph); if (!c) return;
+  const keep = openPh === ph && $("crAmt") ? { a: $("crAmt").value, w: $("crWhy").value, f: document.activeElement?.id } : null;
   openPh = ph; $("panel").classList.remove("hide");
   $("pBody").innerHTML = `<button class="x">닫기</button><h2>${esc(c.name || "(이름 없음)")}</h2>
     <div><a href="tel:${c.phone}">${fmtPhone(c.phone)}</a> · ${esc(c.address)}</div>
     <div class="stats" style="margin-top:10px"><div><small>주문</small><b>${c.cnt}번</b></div><div><small>결제 합계</small><b>${won(c.sum)}</b></div><div><small>도장</small><b>${c.stamp ?? "-"}</b></div></div>
     <div>${c.fav.map(([n, q]) => `<span class="tag">${esc(n)} ${q}</span>`).join("")}</div>
+    <div class="cr"><h4>💰 적립금</h4><div class="bal">${won(c.credit)}</div>
+      <div class="sub">손님이 다음 주문 때 결제 금액에서 빼서 쓸 수 있어요 · 기한 없음 · 다른 할인과 같이 써요</div>
+      <div class="in"><input class="amt" id="crAmt" inputmode="numeric" placeholder="금액"><input id="crWhy" maxlength="40" placeholder="이유 (선택)"></div>
+      <div class="quick">${[1000, 2000, 3000, 5000, 10000].map(v => `<button type="button" data-cq="${v}">+${won(v)}</button>`).join("")}</div>
+      <div class="go"><button type="button" class="give" data-cr="give" data-ph="${c.phone}">적립금 주기</button><button type="button" class="take" data-cr="take" data-ph="${c.phone}">빼기</button></div>
+      <div class="msg ${crMsg.err ? "err" : ""}" id="crMsg">${crMsg.ph === c.phone ? esc(crMsg.t) : ""}</div>
+      ${(credits[c.phone]?.log || []).length ? `<div class="lg">${credits[c.phone].log.slice(-8).reverse().map(l => `<div><span>${dstr(l.at)} · ${esc(l.why || "")}</span><b class="${l.amt > 0 ? "p" : "m"}">${l.amt > 0 ? "+" : "−"}${won(Math.abs(l.amt))}</b></div>`).join("")}</div>` : ""}
+    </div>
     ${c.orders.map(o => `<div class="ol ${o.status === "canceled" ? "cx" : ""}"><div class="h"><span>${esc(o.code || "")} · ${o.type === "delivery" ? "배달" : "포장"}${o.source === "phone" ? " · 전화" : ""}${o.status === "canceled" ? " · 취소" : ""}</span><span>${won(o.total)}</span></div>
       <div class="sub">${dstr(ms(o.createdAt))} · ${PAY[o.payment?.method] || ""}</div>
       <div>${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(", ")}</div>${o.memo ? `<div class="memo">요청: ${esc(o.memo)}</div>` : ""}</div>`).join("")}
@@ -230,7 +256,35 @@ function openPanel(ph) {
       <button data-del="info" data-ph="${c.phone}">개인정보만 지우기 (이름·전화·주소·요청사항 · 매출 기록은 남아요)</button>
       <button class="hard" data-del="all" data-ph="${c.phone}">주문까지 모두 삭제 (주문 ${c.orders.length}건 · 매출에서도 빠져요)</button>
     </div>`;
+  if (keep) { $("crAmt").value = keep.a; $("crWhy").value = keep.w; if (keep.f && $(keep.f)) $(keep.f).focus(); }
 }
+
+// ===== 적립금 주기·빼기 =====
+let crMsg = { ph: "", t: "", err: false };
+$("pBody").addEventListener("click", async e => {
+  const q = e.target.closest("[data-cq]");
+  if (q) { const el = $("crAmt"); el.value = ((parseInt(el.value.replace(/\D/g, ""), 10) || 0) + +q.dataset.cq).toLocaleString("ko-KR"); return; }
+  const b = e.target.closest("[data-cr]"); if (!b) return;
+  const amt = parseInt($("crAmt").value.replace(/\D/g, ""), 10) || 0, why = $("crWhy").value.trim().slice(0, 40), ph = b.dataset.ph, give = b.dataset.cr === "give";
+  const msg = (t, err) => { crMsg = { ph, t, err: !!err }; const m = $("crMsg"); if (m) { m.textContent = t; m.classList.toggle("err", !!err); } };
+  if (amt <= 0) { msg("금액을 넣어 주세요.", true); $("crAmt").focus(); return; }
+  if (amt > 1000000) { msg("한 번에 100만 원까지만 줄 수 있어요.", true); return; }
+  b.disabled = true;
+  try {
+    let after = 0;
+    await runTransaction(db, async tx => {
+      const ref = doc(db, "credits", ph), d = await tx.get(ref);
+      const bal = d.exists() ? Math.floor(+d.data().balance || 0) : 0;
+      if (!give && amt > bal) throw new Error("short");
+      after = give ? bal + amt : bal - amt;
+      const log = d.exists() && Array.isArray(d.data().log) ? d.data().log.slice(-49) : [];
+      tx.set(ref, { balance: after, log: [...log, { at: Date.now(), amt: give ? amt : -amt, why: why || (give ? "가게에서 줌" : "가게에서 뺌") }], updatedAt: serverTimestamp() }, { merge: true });
+    });
+    $("crAmt").value = ""; $("crWhy").value = "";
+    msg(`${give ? "줬어요" : "뺐어요"} · 남은 적립금 ${won(after)}`);
+  } catch (err) { console.error(err); msg(err.message === "short" ? "남은 적립금보다 많이 뺄 수 없어요." : "저장하지 못했어요. 다시 눌러 주세요.", true); b.disabled = false; }
+});
+$("pBody").addEventListener("input", e => { if (e.target.id === "crAmt") { const v = e.target.value.replace(/\D/g, ""); e.target.value = v ? (+v).toLocaleString("ko-KR") : ""; } });
 
 // ===== 손님 삭제 (두 번 눌러야 실행) =====
 $("pBody").addEventListener("click", async e => {
@@ -242,13 +296,14 @@ $("pBody").addEventListener("click", async e => {
     if (b.dataset.del === "all") await Promise.all(c.orders.map(o => deleteDoc(doc(db, "onlineOrders", o.id))));
     else await Promise.all(c.orders.map(o => updateDoc(doc(db, "onlineOrders", o.id), { "customer.name": "", "customer.phone": "", "customer.address": o.type === "delivery" ? "(삭제됨)" : "", memo: "", "payment.receiptNo": "", "payment.depositor": "", privacyDeletedAt: Date.now() })));
     await deleteDoc(doc(db, "stamps", c.phone)).catch(() => {});
+    if (b.dataset.del === "all") await deleteDoc(doc(db, "credits", c.phone)).catch(() => {});
     $("panel").classList.add("hide"); openPh = null;
   } catch (err) { console.error(err); b.disabled = false; b.textContent = "지우지 못했어요. 다시 눌러 주세요"; }
 });
 // ===== 엑셀(CSV) 받기 =====
 $("csv").onclick = () => {
-  const rows = [["이름", "전화", "주소", "주문 수", "취소", "결제 합계", "배달", "포장", "전화 주문", "첫 주문", "마지막 주문", "도장", "자주 시킨 메뉴"]]
-    .concat(visible().map(c => [c.name, fmtPhone(c.phone), c.address, c.cnt, c.cx, c.sum, c.delivery, c.pickup, c.phone_, kd(c.first).slice(0, 16).replace("T", " "), kd(c.last).slice(0, 16).replace("T", " "), c.stamp ?? "", c.fav.map(([n, q]) => `${n}(${q})`).join(" ")]));
+  const rows = [["이름", "전화", "주소", "주문 수", "취소", "결제 합계", "배달", "포장", "전화 주문", "첫 주문", "마지막 주문", "도장", "적립금", "자주 시킨 메뉴"]]
+    .concat(visible().map(c => [c.name, fmtPhone(c.phone), c.address, c.cnt, c.cx, c.sum, c.delivery, c.pickup, c.phone_, kd(c.first).slice(0, 16).replace("T", " "), kd(c.last).slice(0, 16).replace("T", " "), c.stamp ?? "", c.credit || "", c.fav.map(([n, q]) => `${n}(${q})`).join(" ")]));
   const csv = "﻿" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = `손님목록_${kd(now()).slice(0, 10)}.csv`; a.click();
