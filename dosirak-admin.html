@@ -118,6 +118,11 @@
   .prrow .prcom.on { background: #e8f5e9; border-color: #2e8b57; color: #1e6b3f; font-weight: 700; }
   .prmemo { display: block; width: 100%; box-sizing: border-box; min-height: 86px; padding: 10px 12px; margin: 0 0 10px; border: 2px solid #f0d77a; background: #fffbe6; border-radius: 10px; font-size: 16px; line-height: 1.45; font-family: inherit; resize: vertical; }
   .prmemo:focus { outline: none; border-color: #d9a400; background: #fff; }
+  .prmemo { margin-bottom: 6px; }
+  .prmemoBtns { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .prmemoBtns button { padding: 10px 14px; border-radius: 10px; font-size: 15px; font-weight: 700; border: 1.5px solid #ccc; background: #fff; color: #555; }
+  .prmemoBtns #prMemoDone { margin-left: auto; border-color: #2e8b57; background: #2e8b57; color: #fff; }
+  .prmemoBtns span { font-size: 14px; color: #2e8b57; font-weight: 700; }
   .prmemoLbl { display: block; margin: 2px 0 6px; font-size: 15px; font-weight: 700; color: #6b4e00; }
   .prmemoLbl span { font-weight: 400; font-size: 13px; color: #8a7a50; margin-left: 4px; }
   .prrow .prarr { padding: 10px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 15px; }
@@ -264,6 +269,7 @@
     </div>
     <label class="prmemoLbl" for="prMemo">📝 <b id="prMemoDay">이날</b> 출력 메모 <span>합계 아래 네모 칸에 인쇄돼요</span></label>
     <textarea id="prMemo" class="prmemo" rows="3" placeholder="예: 김치 따로 포장 · 3층 회의실로 배달&#10;비워 두면 빈 칸으로 인쇄돼요"></textarea>
+    <div class="prmemoBtns"><button type="button" id="prMemoClr">🗑️ 내용 지우기</button><span id="prMemoOk"></span><button type="button" id="prMemoDone">✔ 입력 완료</button></div>
     <div class="prrow"><button id="prNow" class="prbig">🖨️ 합계 출력</button></div>
     <div class="prrow">
       <span>⏰ 자동</span>
@@ -863,6 +869,12 @@ const prHour = document.getElementById("prHour"), prOn = document.getElementById
 const paM = document.getElementById("paM"), paD = document.getElementById("paD");
 const prBaud = document.getElementById("prBaud"), prCols = document.getElementById("prCols");
 const prMemo = document.getElementById("prMemo");
+const memoOk = t => { const el = document.getElementById("prMemoOk"); el.textContent = t; clearTimeout(memoOk.t); memoOk.t = setTimeout(() => el.textContent = "", 2500); };
+document.getElementById("prMemoClr").onclick = () => {
+  if (!prMemo.value) return;
+  prMemo.value = ""; prMemo.oninput(); memoOk("지웠어요");
+};
+document.getElementById("prMemoDone").onclick = () => { prMemo.oninput(); prMemo.blur(); memoOk(prMemo.value.trim() ? "✔ 저장됐어요" : "빈 칸으로 인쇄돼요"); };
 prMemo.oninput = () => {
   const d = prMemo.dataset.day || day;
   if (prMemo.value.trim()) prMemos[d] = prMemo.value; else delete prMemos[d];
