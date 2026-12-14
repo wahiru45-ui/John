@@ -256,7 +256,7 @@ namespace Matbap
             foreach (object io in Fs.List(o, "items"))
             {
                 Dictionary<string, object> it = io as Dictionary<string, object>; if (it == null) continue;
-                B.AddRange(new byte[] { 0x1D, 0x21, 0x22 }); text(Fs.Str(it, "name") + " x" + Fs.Str(it, "qty") + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
+                B.AddRange(new byte[] { 0x1D, 0x21, 0x22 }); text(it.ContainsKey("line") ? Fs.Str(it, "name") + " " + Fs.Str(it, "qty") + " " + Fs.Str(it, "price") + "\n" : Fs.Str(it, "name") + " x" + Fs.Str(it, "qty") + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
             }
             string memo = Fs.Str(o, "memo");
             if (!string.IsNullOrEmpty(memo)) { text(line); B.AddRange(new byte[] { 0x1D, 0x21, 0x22 }); text("요청: " + memo + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 }); }
