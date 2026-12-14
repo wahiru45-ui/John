@@ -876,7 +876,8 @@ function tableBytes(o) {
   raw(0x1D, 0x21, 0x11); text((o.table ? o.table + "번 테이블" : "주문") + "\n"); raw(0x1D, 0x21, 0x00);
   if (o.resv) { raw(0x1D, 0x21, 0x22); text("예약 " + o.resv + "\n"); raw(0x1D, 0x21, 0x00); }
   text(line);
-  (o.items || []).forEach(i => { raw(0x1D, 0x21, 0x22); text(i.line ? i.name + " " + i.qty + " " + i.price + "\n" : i.name + " x" + i.qty + "\n"); raw(0x1D, 0x21, 0x00); });
+  (o.items || []).forEach(i => { raw(0x1D, 0x21, 0x22); text(i.line ? i.name + " x" + i.qty + " " + i.price + "원\n" : i.name + " x" + i.qty + "\n"); raw(0x1D, 0x21, 0x00); });
+  if ((o.items || []).some(i => i.line)) { text(line); raw(0x1D, 0x21, 0x22); text("총 금액 " + (o.items || []).reduce((a, i) => a + (i.line ? i.price * i.qty : 0), 0) + "원\n"); raw(0x1D, 0x21, 0x00); }
   if (o.memo) { text(line); raw(0x1D, 0x21, 0x22); text("요청: " + o.memo + "\n"); raw(0x1D, 0x21, 0x00); }
   text(line); text("\n\n\n\n");
   raw(0x1D, 0x56, 0x42, 0x00);
