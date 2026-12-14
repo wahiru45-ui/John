@@ -1740,7 +1740,30 @@ function rvListen() {
     RVS = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.toMillis ? b.at.toMillis() : 0) - (a.at && a.at.toMillis ? a.at.toMillis() : 0)));
     if (!rvFirst) RVS.filter(r => !before.has(r.id)).forEach(r => printNote(`⭐ 새 리뷰 ${r.stars}점 (주문 ${r.code || ""}) ${r.text ? "— " + r.text.slice(0, 30) : ""}`, r.stars <= 2));
     rvFirst = false; rvDrawM();
+    rvCredit();
   }, e => console.error(e));
+}
+// ===== 리뷰 적립금: 리뷰가 올라오면 그 주문 손님 전화번호로 500원을 넣어요 (한 리뷰에 한 번만) =====
+const RV_CREDIT = 500, RV_CREDIT_FROM = Date.UTC(2026, 11, 14, 3, 0); // 이 기능을 켠 뒤에 쓴 리뷰만
+const rvBusy = new Set();
+function rvCredit() {
+  RVS.forEach(r => {
+    const at = r.at && r.at.toMillis ? r.at.toMillis() : 0;
+    if (r.credited || !at || at < RV_CREDIT_FROM || rvBusy.has(r.id)) return;
+    rvBusy.add(r.id);
+    runTransaction(db, async tx => {
+      const rRef = doc(db, "reviews", r.id), oRef = doc(db, "onlineOrders", r.id);
+      const [rd, od] = await Promise.all([tx.get(rRef), tx.get(oRef)]);
+      if (!rd.exists() || rd.data().credited) return;
+      const ph = String(od.exists() ? od.data().customer?.phone || "" : "").replace(/\D/g, "");
+      if (ph.length < 10) { tx.update(rRef, { credited: "no-phone" }); return; }
+      const cRef = doc(db, "credits", ph), cd = await tx.get(cRef);
+      const bal = cd.exists() ? Math.floor(+cd.data().balance || 0) : 0;
+      const log = cd.exists() && Array.isArray(cd.data().log) ? cd.data().log.slice(-49) : [];
+      tx.set(cRef, { balance: bal + RV_CREDIT, log: [...log, { at: Date.now(), amt: RV_CREDIT, why: `리뷰 작성 (주문 ${r.code || ""})` }], updatedAt: serverTimestamp() }, { merge: true });
+      tx.update(rRef, { credited: true });
+    }).catch(e => console.error("review credit", e)).finally(() => setTimeout(() => rvBusy.delete(r.id), 5000));
+  });
 }
 function rvDrawM() {
   const wait = RVS.filter(r => !r.reply && !r.hidden).length, shown = RVS.filter(r => !r.hidden && r.stars);

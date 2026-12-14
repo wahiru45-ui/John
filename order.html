@@ -62,6 +62,7 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .perk .r~.r{border-top:1px dashed #eee3d2}
 .perk .r>b{font-weight:600;color:var(--soft)}
 .perk .nw{white-space:nowrap}
+.perk .rvPt{font-style:normal;font-weight:800;color:var(--red)}
 .perk .sd{display:inline-flex;gap:3px;vertical-align:-2px;margin-right:6px}
 .perk .sd i{width:13px;height:13px;border-radius:50%;border:1.5px dashed #d6b45a;display:inline-block}
 .perk .sd i.on{background:var(--red);border:1.5px solid var(--red)}
@@ -341,6 +342,7 @@ li.flash{animation:flash 1.2s ease}
       <div class="ticks" id="dealTicks"></div>
     </div>
     <div class="r hide" id="stampTop"></div>
+    <div class="r"><b>⭐ 리뷰</b><span>리뷰 쓰면 적립금 <em class="rvPt">500원</em> 드려요</span></div>
     <div class="r"><b>🛵 배달비</b><span id="baseInfo"></span></div>
     <div class="r hide" id="tipRow"><b>📍 배달팁</b><span id="tipInfo"></span></div>
   </div>
@@ -365,7 +367,7 @@ li.flash{animation:flash 1.2s ease}
 <div class="alcM" id="rvWrite" role="dialog" aria-modal="true"><div class="abox">
   <h3>음식은 어떠셨어요?</h3>
   <p id="rvWho">주문한 메뉴</p>
-  <p style="margin:-6px 0 4px;font-size:12.5px">리뷰는 꼭 안 써도 돼요.</p>
+  <p style="margin:-6px 0 4px;font-size:13px">리뷰를 남기면 <b style="color:var(--red)">적립금 500원</b>을 드려요. 다음 주문 때 바로 써요.</p>
   <div class="rvStars" id="rvStars"><button type="button" data-s="1" aria-label="1점">★</button><button type="button" data-s="2" aria-label="2점">★</button><button type="button" data-s="3" aria-label="3점">★</button><button type="button" data-s="4" aria-label="4점">★</button><button type="button" data-s="5" aria-label="5점">★</button></div>
   <textarea id="rvText" rows="3" maxlength="300" placeholder="맛, 양, 배달은 어땠나요? (안 써도 돼요)"></textarea>
   <div class="abtn"><button type="button" class="no" id="rvCancel">건너뛰기</button><button type="button" class="ok" id="rvSend" disabled>리뷰 남기기</button></div>
@@ -2488,7 +2490,7 @@ const rvReady = r => r.st === "w" && Date.now() >= r.dm + RV_WAIT && Date.now() 
 function rvBar() {
   const r = rvMine.find(rvReady);
   $("rvBar").classList.toggle("hide", !r);
-  $("rvBar").innerHTML = r ? `<div class="rvb"><span>🍽 맛있게 드셨나요?<br><b>주문 ${esc(r.code)}</b> 리뷰를 남겨 주세요</span><button type="button" class="go" data-rvw="${r.id}">⭐ 리뷰 쓰기</button><button type="button" class="x" data-rvx="${r.id}">건너뛰기</button></div>` : "";
+  $("rvBar").innerHTML = r ? `<div class="rvb"><span>🍽 맛있게 드셨나요?<br><b>주문 ${esc(r.code)}</b> 리뷰 남기면 적립금 500원</span><button type="button" class="go" data-rvw="${r.id}">⭐ 리뷰 쓰기</button><button type="button" class="x" data-rvx="${r.id}">건너뛰기</button></div>` : "";
 }
 setInterval(rvBar, 60000); rvBar();
 let rvCur = null, rvStar = 0;
@@ -2511,7 +2513,7 @@ $("rvSend").onclick = async () => {
   $("rvSend").disabled = true; $("rvSend").textContent = "보내는 중…";
   try {
     await setDoc(doc(db, "reviews", rvCur.id), { stars: rvStar, text: $("rvText").value.trim().slice(0, 300), items: its, name, shop: hasA && hasB ? "ab" : hasB ? "b" : "a", code: rvCur.code, at: serverTimestamp() });
-    rvCur.st = "d"; rvSave(); rvBar(); popLayer("rvw"); toast("리뷰 고마워요! 다음에도 맛있게 만들게요");
+    rvCur.st = "d"; rvSave(); rvBar(); popLayer("rvw"); toast("리뷰 고마워요! 적립금 500원이 곧 들어가요");
   } catch (err) {
     console.error(err); rvCur.st = "x"; rvSave(); rvBar(); popLayer("rvw");
     toast("이 주문은 리뷰를 남길 수 없어요 (이미 썼거나 기간이 지났어요)");
