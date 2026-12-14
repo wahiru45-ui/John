@@ -123,7 +123,7 @@ body.n .mt .mp{flex:none;margin-top:4px}
 .fbar .fx .a{font-size:18px;font-weight:800;white-space:nowrap}
 .fbar .fx .a b{font-size:26px;margin-left:6px}
 .fbar .fx .t{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mt.at{display:none}
+.mt.at{border-style:dashed;color:var(--accent)}
 /* 스마트폰(폭 600px 미만) 손님 화면: 메뉴 먼저, 주문 버튼은 아래 고정, 생선 현황은 한 줄 */
 @media (max-width:599px){
 .fbar{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;margin-bottom:6px;border-radius:10px}
@@ -292,7 +292,7 @@ body.o #history{flex:1;max-height:none}
     <button class="tab" role="tab" id="t-cust" aria-selected="true">손님 화면</button>
     <button class="tab" role="tab" id="t-kitchen" aria-selected="false">주방 화면<span class="badge zero" id="badge"></span></button>
   </div>
-  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 857</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
+  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 858</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
 </header>
 
 <main id="cust">
