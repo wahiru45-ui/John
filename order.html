@@ -72,6 +72,7 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .deal .msg:empty{display:none}
 .whenBox{margin-top:12px}
 .whenT{font-size:14px;font-weight:700;color:var(--soft);margin-bottom:6px}
+.whenT small{font-weight:400;font-size:12.5px;margin-left:4px}
 .wh{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px;background:#fff;cursor:pointer}
 .wh input{width:20px;height:20px;accent-color:#c4321f;flex:none}
 .wh span{flex:1;min-width:0}.wh b{display:block;font-size:15px;white-space:nowrap}.wh small{display:block;font-size:12.5px;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -353,7 +354,7 @@ li.flash{animation:flash 1.2s ease}
     </div>
     <div class="r hide" id="stampTop"></div>
     <div class="r"><b>⭐ 리뷰</b><span>리뷰 쓰면 적립금 <em class="rvPt">500원</em> 드려요</span></div>
-    <div class="r"><b>📅 예약배달</b><span><em class="rvPt">배달비·배달팁 0원</em><span class="rsvL">점심 1~3시 <small>· 오전 11시까지 주문</small></span><span class="rsvL">저녁 7~9시 <small>· 오후 5시까지 주문</small></span></span></div>
+    <div class="r"><b>📅 예약배달</b><span><em class="rvPt">반찬 메뉴 · 배달비·배달팁 0원</em><span class="rsvL">점심 1~3시 <small>· 오전 11시까지 주문</small></span><span class="rsvL">저녁 7~9시 <small>· 오후 5시까지 주문</small></span></span></div>
     <div class="r"><b>🛵 배달비</b><span id="baseInfo"></span></div>
     <div class="r hide" id="tipRow"><b>📍 배달팁</b><span id="tipInfo"></span></div>
   </div>
@@ -435,7 +436,7 @@ li.flash{animation:flash 1.2s ease}
         <label><input type="radio" name="how" value="pickup"><span>포장</span></label>
       </div>
       <div class="whenBox" id="whenBox">
-        <div class="whenT">배달 시간</div>
+        <div class="whenT">배달 시간 <small id="whNote"></small></div>
         <label class="wh"><input type="radio" name="when" value="now" checked><span><b>지금 바로</b><small>주문하면 바로 만들어 배달해요</small></span></label>
         <label class="wh" id="whLunch"><input type="radio" name="when" value="lunch"><span><b>📅 점심 예약 1~3시</b><small id="whLunchS"></small></span><em>배달비 0원</em></label>
         <label class="wh" id="whDinner"><input type="radio" name="when" value="dinner"><span><b>📅 저녁 예약 7~9시</b><small id="whDinnerS"></small></span><em>배달비 0원</em></label>
@@ -2017,15 +2018,18 @@ const RESV = {
 };
 const kstMin = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+// 예약 배달은 반찬 메뉴만 돼요 (무료 서비스는 같이 담아도 괜찮아요)
+const resvItemsOK = () => [...cart.keys()].every(id => items[id].svc || items[id].shop === "b");
 const resvOpen = k => { const r = RESV[k], m = kstMin(); return m >= r.open && m < r.close; };
-const resvNow = () => { if (val("how") !== "delivery") return null; const k = val("when"); return RESV[k] ? k : null; };
+const resvNow = () => { if (val("how") !== "delivery" || !resvItemsOK()) return null; const k = val("when"); return RESV[k] ? k : null; };
 function drawWhen() {
   const dlv = val("how") === "delivery";
+  $("whNote").textContent = resvItemsOK() ? "" : "· 예약 배달은 반찬 메뉴만 담았을 때 돼요";
   $("whenBox").classList.toggle("hide", !dlv);
   ["lunch", "dinner"].forEach(k => {
-    const ok = resvOpen(k), el = $(k === "lunch" ? "whLunch" : "whDinner"), inp = el.querySelector("input");
+    const tOK = resvOpen(k), iOK = resvItemsOK(), ok = tOK && iOK, el = $(k === "lunch" ? "whLunch" : "whDinner"), inp = el.querySelector("input");
     inp.disabled = !ok; el.classList.toggle("off", !ok);
-    $(k === "lunch" ? "whLunchS" : "whDinnerS").textContent = ok ? RESV[k].why + " · 할인 그대로" : "오늘 마감 · " + RESV[k].why;
+    $(k === "lunch" ? "whLunchS" : "whDinnerS").textContent = !iOK ? "반찬 메뉴만 예약돼요" : tOK ? RESV[k].why + " · 할인 그대로" : "오늘 마감 · " + RESV[k].why;
     if (!ok && inp.checked) document.querySelector('input[name=when][value=now]').checked = true;
   });
 }
@@ -2045,6 +2049,7 @@ function renderCart() {
   // 배달비 한 줄: 기본 배달비 + 거리 배달팁을 합쳐서 보여 줘요
   $("mBaseRow").classList.toggle("hide", !dlv);
   $("mBase").textContent = fee ? "+" + won(fee) : "무료";
+  drawWhen();
   if (resvNow() && G.status === "fail") $("geoInfo").classList.add("hide");
   $("mBaseHint").textContent = !dlv ? "" : resvNow() ? `예약 배달 ${RESV[resvNow()].label} · 배달비·배달팁 0원`
     : G.status === "ok"
@@ -2378,7 +2383,7 @@ $("submit").onclick = async () => {
   if (!open) { $("err").textContent = S.paused ? "지금은 주문을 잠시 받지 않아요." : "지금은 주문 시간이 아니에요. " + nextOpenText(); return; }
   if (val("how") === "delivery" && S.kakaoKey) { checkGeo(true); if (G.status === "loading" && geoRun) { $("submit").textContent = "배달 거리 확인 중…"; await geoRun; } }
   { const ab = areaBlock(); if (ab) { $("err").textContent = areaMsg(ab).replace("⚠ ", ""); drawGeo(); return; } }
-  if (val("when") !== "now" && val("how") === "delivery" && !resvOpen(val("when"))) { drawWhen(); renderCart(); updateBar(); $("err").textContent = "예약 시간이 지났어요. 배달 시간을 다시 골라 주세요."; $("whenBox").scrollIntoView({ block: "center" }); return; }
+  if (val("when") !== "now" && val("how") === "delivery" && (!resvOpen(val("when")) || !resvItemsOK())) { drawWhen(); renderCart(); updateBar(); $("err").textContent = "예약 배달을 할 수 없어요 (시간이 지났거나 반찬 외 메뉴가 있어요). 배달 시간을 다시 골라 주세요."; $("whenBox").scrollIntoView({ block: "center" }); return; }
   if (val("how") === "delivery" && G.status === "far") { $("err").textContent = `배달 가능 거리(${S.maxKm}km)를 넘었어요. 포장으로 주문해 주세요.`; return; }
   const sub = subTotal(), dc = discountOf(sub), tip = tipNow(), sdc = stampOf(sub), base = baseNow(sub), cr = creditOf(sub);
   if (short(sub)) { $("err").textContent = `최소 주문금액은 ${won(minOrder())}이에요. ${won(short(sub))} 더 담아주세요.`; return; }
