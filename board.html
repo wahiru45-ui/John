@@ -292,7 +292,7 @@ body.o #history{flex:1;max-height:none}
     <button class="tab" role="tab" id="t-cust" aria-selected="true">손님 화면</button>
     <button class="tab" role="tab" id="t-kitchen" aria-selected="false">주방 화면<span class="badge zero" id="badge"></span></button>
   </div>
-  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 855</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
+  <div class="top"><div class="net off" id="net">연결 중…</div><span style="font-size:12px;color:var(--muted);margin-right:8px">버전 856</span><button id="prt2" type="button" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:2px 8px;margin-right:8px;cursor:pointer">🖨 출력 꺼짐</button><button class="lo" id="lo">로그아웃</button></div>
 </header>
 
 <main id="cust">
@@ -310,7 +310,7 @@ body.o #history{flex:1;max-height:none}
 </main>
 
 <div id="am" class="rp hide"><div class="rpb">
-  <h2 id="amt">금액 입력</h2>
+  <h2 id="amt">총 금액 입력</h2>
   <select id="ams" style="width:100%;height:56px;font-size:20px;font-weight:800;margin-bottom:10px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:0 10px"></select>
   <input id="ami" type="tel" inputmode="numeric" placeholder="금액 (원)" autocomplete="off" style="width:100%;height:64px;font-size:30px;font-weight:800;text-align:center;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--text)">
   <div class="rpf" style="margin-top:10px"><button id="amn" type="button">취소</button><button id="amo" class="ok" type="button">확인</button></div>
@@ -367,7 +367,7 @@ var MENU=[
 ];
 var LABEL={new:"접수",cook:"조리중",done:"완료"};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});
-var xi=[],cart={},orders=[],audio=null,fs=null,auth=null,unsub=null,first=true,pruned=false,cur=null,armed=false,rtv="";
+var tot=0,cart={},orders=[],audio=null,fs=null,auth=null,unsub=null,first=true,pruned=false,cur=null,armed=false,rtv="";
 var $=function(id){return document.getElementById(id)};
 function won(n){return n.toLocaleString("ko-KR")+"원"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -382,14 +382,14 @@ function total(t){var s=0;tableOrders(t).forEach(function(o){o.items.forEach(fun
 
 function renderMenu(){
   var n=0;
-  MENU.forEach(function(m){n+=cart[m.id]||0});xi.forEach(function(x){n+=x.qty});
+  MENU.forEach(function(m){n+=cart[m.id]||0});if(tot)n++;
   $("menu").innerHTML=MENU.map(function(m){
     var q=cart[m.id]||0;
     return '<div class="mt'+(q?' on':'')+'" role="button" tabindex="0" data-d="1" data-id="'+m.id+'" aria-label="'+m.name+' 담기"><div class="mn"><span>'+m.name.replace("(","<wbr>(")+'</span></div>'+(q?'<div class="mq">'+q+'</div>':'')+'</div>';
-  }).join("")+'<div class="mt at" role="button" tabindex="0" data-amt="1" aria-label="금액 입력"><div class="mn"><span>금액 입력</span></div></div>';
+  }).join("")+'<div class="mt at" role="button" tabindex="0" data-amt="1" aria-label="총 금액 입력"><div class="mn"><span>총 금액 입력</span></div></div>';
   var h="";
   MENU.forEach(function(m){var q=cart[m.id]||0;if(q)h+='<div class="nr"><span>'+m.name.replace("(","<wbr>(")+'</span><span class="nq"><button type="button" data-d="-1" data-id="'+m.id+'" aria-label="'+m.name+' 빼기">−</button><b>'+q+'</b><button type="button" data-d="1" data-id="'+m.id+'" aria-label="'+m.name+' 더하기">＋</button></span></div>'});
-  xi.forEach(function(x,i){h+='<div class="nr"><span>'+x.name.replace("(","<wbr>(")+' '+x.amt.toLocaleString("ko-KR")+'원</span><span class="nq"><button type="button" data-x="'+i+'" data-s="-1" aria-label="빼기">−</button><b>'+x.qty+'</b><button type="button" data-x="'+i+'" data-s="1" aria-label="더하기">＋</button></span></div>'});
+  if(tot)h+='<div class="nr"><span><b>총 금액 '+tot.toLocaleString("ko-KR")+'원</b></span><span class="nq"><button type="button" data-x="0" data-s="-1" aria-label="총 금액 지우기">✕</button></span></div>';
   $("nlist").innerHTML=h||'<div class="nempty">오른쪽에서 메뉴를 눌러주세요</div>';
   $("nok").classList.toggle("off",!n);$("ncl").classList.toggle("off",!n);
   $("nrs").textContent=rtv?"🕒 "+rtv+" 예약":"🕒 예약";$("nrs").classList.toggle("on",!!rtv);
@@ -404,31 +404,28 @@ window.addEventListener("resize",fitBar);
 function bump(e){
   if(e.target.closest("[data-amt]")){openAmt();return}
   var x=e.target.closest("[data-x]");
-  if(x){var k=+x.dataset.x;if(xi[k]){xi[k].qty+=+x.dataset.s;if(xi[k].qty<=0)xi.splice(k,1)}renderMenu();return}
+  if(x){tot=0;renderMenu();return}
   var t=e.target.closest("[data-d]");if(!t)return;
   cart[t.dataset.id]=Math.max(0,(cart[t.dataset.id]||0)+(+t.dataset.d));
   renderMenu();
 }
 /* 금액 입력: 메뉴를 고르고 금액만 입력해서 담기 (스마트폰) */
 function openAmt(){
-  var sel=$("ams"),def=0;
-  sel.innerHTML=MENU.map(function(m,i){if(m.name.indexOf("고등어김치조림")===0)def=i;return '<option value="'+i+'">'+m.name+'</option>'}).join("");
-  sel.value=String(def);$("ami").value="";$("am").classList.remove("hide");setTimeout(function(){$("ami").focus()},50);
+  var sm=0;MENU.forEach(function(m){sm+=(cart[m.id]||0)*m.price});
+  $("ams").style.display="none";$("ami").value=tot||(sm||"");$("am").classList.remove("hide");setTimeout(function(){$("ami").focus();$("ami").select()},50);
 }
 function closeAmt(){$("am").classList.add("hide")}
 $("amn").onclick=closeAmt;
 $("amo").onclick=function(){
-  var v=parseInt(String($("ami").value).replace(/[^0-9]/g,""),10),m=MENU[+$("ams").value];
-  if(!v||v<=0||!m){$("ami").focus();return}
-  var f=null;xi.forEach(function(x){if(x.name===m.name&&x.amt===v)f=x});
-  if(f)f.qty++;else xi.push({name:m.name,amt:v,qty:1});
-  closeAmt();renderMenu();
+  var v=parseInt(String($("ami").value).replace(/[^0-9]/g,""),10);
+  if(!v||v<=0){$("ami").focus();return}
+  tot=v;closeAmt();renderMenu();
 };
 $("ami").addEventListener("keydown",function(e){if(e.key==="Enter")$("amo").click()});
 $("menu").addEventListener("click",bump);
 $("nlist").addEventListener("click",bump);
 $("nrs").onclick=function(){openResv()};
-$("ncl").onclick=function(){if($("ncl").classList.contains("off"))return;cart={};xi=[];rtv="";renderMenu()};
+$("ncl").onclick=function(){if($("ncl").classList.contains("off"))return;cart={};tot=0;rtv="";renderMenu()};
 $("nok").onclick=function(){if($("nok").classList.contains("off"))return;doOrder()};
 
 var soundOn=true,kfs=0,wl=null;
@@ -584,10 +581,11 @@ function nextNo(cb){
   }catch(e){fin(local())}
 }
 function doOrder(){
-  var items=MENU.filter(function(m){return cart[m.id]}).map(function(m){return{name:m.name,qty:cart[m.id],price:m.price}}).concat(xi.map(function(x){return{name:x.name+" "+x.amt.toLocaleString("ko-KR")+"원",qty:x.qty,price:x.amt}}));
+  var items=MENU.filter(function(m){return cart[m.id]}).map(function(m){return{name:m.name,qty:cart[m.id],price:m.price}});
+  if(tot){var sm=0;items.forEach(function(t){sm+=t.price*t.qty});items.push({name:"총 금액 "+tot.toLocaleString("ko-KR")+"원",qty:1,price:tot-sm})}
   if(!items.length)return;
   var no={id:newId(),table:"",items:items,time:Date.now(),status:"new",memo:"",resv:rtv,closed:false};
-  cart={};xi=[];rtv="";renderMenu();
+  cart={};tot=0;rtv="";renderMenu();
   var b=$("nok");b.textContent="주문 완료!";clearTimeout(window.__nok);window.__nok=setTimeout(function(){b.textContent="주문하기"},1400);
   nextNo(function(n){
     no.no=n;orders.push(no);save(no);logSale(no);
