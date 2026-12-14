@@ -13,10 +13,34 @@ namespace Matbap
         public static byte[] Enc(string s) { return KR.GetBytes(s); }
 
         // 용지 자르기 명령 끝 위치 (없으면 -1)
+        // 그림·QR 같은 '데이터가 딸린 명령'의 전체 길이 (그 안의 숫자를 명령으로 잘못 읽지 않게 건너뛰기용)
+        // 0 = 데이터 딸린 명령 아님, -1 = 아직 덜 들어옴
+        public static long PayloadLen(IList<byte> a, int i)
+        {
+            int n = a.Count;
+            Func<int, int> B = k => i + k < n ? a[i + k] : -1;
+            if (a[i] == 0x1D)
+            {
+                int c = B(1);
+                if (c == 0x76 && B(2) == 0x30) { if (i + 8 > n) return -1; return 8L + (long)(B(4) + B(5) * 256) * (B(6) + B(7) * 256); }   // GS v 0 그림
+                if (c == 0x28 && (B(2) == 0x4C || B(2) == 0x6B)) { if (i + 5 > n) return -1; return 5L + B(3) + B(4) * 256; }             // GS ( L 그림, GS ( k QR
+                if (c == 0x38 && B(2) == 0x4C) { if (i + 7 > n) return -1; return 7L + B(3) + ((long)B(4) << 8) + ((long)B(5) << 16) + ((long)B(6) << 24); } // GS 8 L
+                if (c == 0x2A) { if (i + 4 > n) return -1; return 4L + (long)B(2) * B(3) * 8; }                                         // GS * 그림 등록
+                if (c == 0x6B) { int m = B(2); if (m < 0) return -1; if (m <= 6) { for (int k = i + 3; k < n; k++) if (a[k] == 0) return k - i + 1; return -1; } if (i + 4 > n) return -1; return 4L + B(3); } // 바코드
+            }
+            else if (a[i] == 0x1B && B(1) == 0x2A) { if (i + 5 > n) return -1; int m = B(2); return 5L + (long)(B(3) + B(4) * 256) * (m >= 32 ? 3 : 1); } // ESC * 그림
+            return 0;
+        }
         public static int CutEnd(IList<byte> a, int from)
         {
             for (int i = from; i + 1 < a.Count; i++)
             {
+                if (a[i] == 0x1D || a[i] == 0x1B)
+                {
+                    long pl = PayloadLen(a, i);
+                    if (pl < 0) return -1;
+                    if (pl > 0) { if (i + pl > a.Count) return -1; i += (int)pl - 1; continue; }
+                }
                 if (a[i] == 0x1D && a[i + 1] == 0x56)
                 {
                     if (i + 2 >= a.Count) return -1;
