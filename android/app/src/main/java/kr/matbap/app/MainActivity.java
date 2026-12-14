@@ -100,6 +100,11 @@ public class MainActivity extends Activity {
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.requestFocus(android.view.View.FOCUS_DOWN);
+        // 손가락이 닿는 순간 화면이 입력을 받을 준비를 먼저 해요 (첫 터치에 글자칸이 제대로 연결되게)
+        web.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && !v.hasFocus()) v.requestFocus();
+            return false;
+        });
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(), "MatbapNative");
@@ -157,13 +162,17 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface
         public void showKeyboard() {
             runOnUiThread(() -> {
-                if (!web.hasFocus()) web.requestFocus();
                 android.view.inputmethod.InputMethodManager imm =
                         (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
                 if (imm == null) return;
-                imm.showSoftInput(web, 0);
-                // 그래도 안 뜨면 0.15초 뒤 한 번 더 강하게 요청
-                web.postDelayed(() -> imm.showSoftInput(web, android.view.inputmethod.InputMethodManager.SHOW_FORCED), 150);
+                if (!web.hasFocus()) web.requestFocus();
+                // 글자칸을 한 번 놓았다가 다시 잡아서 자판과 글자칸을 새로 연결한 뒤 자판을 띄워요
+                // (억지로 띄우기만 하면 자판은 보이는데 글자가 안 써지는 문제가 생겨서)
+                web.evaluateJavascript("(function(){var e=document.activeElement;if(e&&e.blur){e.blur();setTimeout(function(){e.focus();},0);}})()", null);
+                web.postDelayed(() -> {
+                    imm.restartInput(web);
+                    imm.showSoftInput(web, 0);
+                }, 120);
             });
         }
     }
