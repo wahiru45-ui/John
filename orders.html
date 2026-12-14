@@ -97,6 +97,7 @@ h2{font:400 22px "Do Hyeon",sans-serif;margin:18px 16px 8px}
 .line span:first-child{color:var(--soft);flex:none}
 .line a{color:var(--blue);font-weight:700}
 .pay{font-weight:700}
+.resvBig{margin:8px 0 4px;padding:10px 12px;border-radius:10px;font-weight:800;font-size:17px;background:#e8f1ff;color:#1f4f9a;border:2px solid #7aa7e6}
 .payBig{margin:8px 0 4px;padding:9px 12px;border-radius:10px;font-weight:800;font-size:16px;line-height:1.35}
 .pb-card{background:#e3eefc;color:#174a8b;border:1.5px solid #9cc0ef}
 .pb-cash{background:#e6f4e3;color:#25602a;border:1.5px solid #9fd09a}
@@ -1529,7 +1530,7 @@ function receiptHTML(o) {
   </style></head><body>
     <div class="c">맛있는밥집 쌍촌본점</div>
     <h1>[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${esc(o.code)}</h1>
-    <div class="c">${when}</div><hr>
+    <div class="c">${when}</div>${o.reserve ? `<div class="c big" style="border:2px solid #000;padding:1.5mm;margin-top:1.5mm">예약 배달<br>${esc(o.reserve.label || "")}</div>` : ""}<hr>
     ${c.name ? `<div>이름: ${esc(c.name)}</div>` : ""}
     ${c.phone ? `<div class="big">${esc(fmtPhone(c.phone))}</div>` : ""}
     ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}${o.type === "delivery" && c.door ? `<div class="big">🔑 공동현관 ${esc(c.door)}</div>` : ""}
@@ -1618,7 +1619,9 @@ function orderBytes(o) {
   raw(0x1B, 0x40); raw(0x1C, 0x26);
   align(1); text("맛있는밥집 쌍촌본점");
   size(0x11); bold(1); text(`[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${o.code || ""}`); bold(0); size(0);
-  text(when); align(0); line("-");
+  text(when);
+  if (o.reserve) { line("*"); size(0x11); bold(1); text("예약 배달"); text(o.reserve.label || ""); bold(0); size(0); text("(배달비 0원)"); line("*"); }
+  align(0); line("-");
   // 순서: 손님(이름·전화·주소) → 요청사항 → 메뉴 → 금액
   if (c.name) text("이름: " + c.name);
   if (c.phone) { size(0x11); bold(1); text(fmtPhone(c.phone)); bold(0); size(0); }
@@ -2068,11 +2071,16 @@ function sgdBytes(o) {
 async function sendSgd(o) {
   await addDoc(collection(db, "printJobs"), { targets: [SGD_POS + ":@own"], data: toB64(sgdBytes(o)), what: `생각대로 접수 ${o.code || ""}`, at: Date.now(), doneBy: {} });
 }
+setInterval(() => { if (unsub) sgdAuto(); }, 60000); // 예약 배달은 시간이 되면 보내야 해서 1분마다 확인
 async function sgdAuto() {
   if (!SGD) return;
   for (const o of orders) {
     if (o.type !== "delivery" || o.status !== "accepted" || o.sgdSent || isPayWait(o) || autoTried.has(o.id + "#sgd")) continue;
-    if (Date.now() - msOf(o.paidAt || o.createdAt) > 60 * 60000) continue;
+    if (o.reserve) {
+      // 예약 배달은 배달 시작 30분 전에 생각대로로 보내요 (오늘 예약만)
+      const st = Date.parse(o.reserve.day + "T00:00:00+09:00") + (o.reserve.start || 0) * 60000;
+      if (!(Date.now() >= st - 30 * 60000 && Date.now() < st + 120 * 60000)) continue;
+    } else if (Date.now() - msOf(o.paidAt || o.createdAt) > 60 * 60000) continue;
     autoTried.add(o.id + "#sgd");
     try {
       const ok = await runTransaction(db, async t => { const r = doc(db, "onlineOrders", o.id), d = await t.get(r); if (!d.exists() || d.data().sgdSent || d.data().status !== "accepted") return false; t.update(r, { sgdSent: Date.now() }); return true; });
@@ -2274,7 +2282,7 @@ function card(o) {
   return `<div class="card ${o.status === "new" ? "new" : ""}">
     <div class="head"><span class="code">${esc(o.code)}</span><span class="tag t-${o.type}">${TYPE[o.type] || ""}${o.type === "table" ? " " + esc(o.table) + "번" : ""}</span><span class="st">${o.source === "phone" ? "전화주문 · " : ""}${ST[o.status] || ""}</span>${o.editedAt ? `<span class="edited">수정됨</span>` : ""}<span class="time">${time}</span></div>
     <div class="body"><div class="cl">
-    <ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>${(() => { const ps = payShort(o); return ps ? `<div class="payBig pb-${ps.k}">${ps.t}</div>` : ""; })()}
+    ${o.reserve ? `<div class="resvBig">📅 예약 배달 · ${esc(o.reserve.label || "")} 도착 (배달비 0원)</div>` : ""}<ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>${(() => { const ps = payShort(o); return ps ? `<div class="payBig pb-${ps.k}">${ps.t}</div>` : ""; })()}
     ${o.discount || o.stampDiscount || o.creditUsed || o.baseFee || o.deliveryTip || o.tipCheck ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.creditUsed ? `<div class="line dc"><span>💰 적립금 사용</span><b>−${won(o.creditUsed)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
     <div class="total">${o.discount || o.stampDiscount || o.creditUsed ? "결제 " : ""}${won(o.total)}</div>
     </div><div class="cr">
