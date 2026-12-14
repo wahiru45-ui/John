@@ -857,7 +857,7 @@ function tableBytes(o) {
   raw(0x1D, 0x21, 0x11); text((o.table ? o.table + "번 테이블" : "주문") + "\n"); raw(0x1D, 0x21, 0x00);
   if (o.resv) { raw(0x1D, 0x21, 0x22); text("예약 " + o.resv + "\n"); raw(0x1D, 0x21, 0x00); }
   text(line);
-  (o.items || []).forEach(i => { if (i.only1 && Number(cfg.pos) !== 1) return; raw(0x1D, 0x21, 0x22); text(i.name + " x" + i.qty + "\n"); raw(0x1D, 0x21, 0x00); });
+  (o.items || []).forEach(i => { raw(0x1D, 0x21, 0x22); text(i.name + " x" + i.qty + "\n"); raw(0x1D, 0x21, 0x00); });
   if (o.memo) { text(line); raw(0x1D, 0x21, 0x22); text("요청: " + o.memo + "\n"); raw(0x1D, 0x21, 0x00); }
   text(line); text("\n\n\n\n");
   raw(0x1D, 0x56, 0x42, 0x00);
@@ -874,6 +874,7 @@ function processTable() {
     const mine = TP.includes(me) ? kOuts() : kOuts().filter(x => TP.includes(me + ":" + x.name));
     if (!mine.length) return;
     tpSeen[d.id] = Date.now(); tpSave();
+    if ((o.items || []).some(i => i.only1) && Number(me.replace("pos", "")) !== 1) return;   // 총 금액 입력 주문은 1번 포스만 출력
     if (TPpause) { log("테이블 오더 일시중지 중이라 건너뜀"); return; }   // 다시 켜도 이 주문은 안 찍힘
     while (owner || Date.now() - lastIn < 1500) await sleep(500);   // 배달앱 주문지 찍는 중이면 기다림
     const bytes = tableBytes(o);
