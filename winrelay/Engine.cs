@@ -483,6 +483,8 @@ namespace Matbap
                 if (Fs.Bool(o, "closed") || Fs.List(o, "items").Count == 0) continue;
                 if (Fs.NowMs() - Fs.Long(o, "time") > 10 * 60000) continue;
                 tpSeen[d.Id] = Fs.NowMs(); saved = true;
+                bool only1 = false; foreach (object io0 in Fs.List(o, "items")) { Dictionary<string, object> i0 = io0 as Dictionary<string, object>; if (i0 != null && i0.ContainsKey("only1")) only1 = true; }
+                if (only1 && Cfg.Pos != 1) continue;   // 총 금액 입력 주문은 1번 포스만 출력
                 for (int w = 0; w < 60 && (owner != null || Environment.TickCount - Interlocked.Read(ref lastIn) < 1500); w++) Thread.Sleep(500);
                 byte[] bytes = Esc.TableBytes(o);
                 foreach (OutPort x in mine) WriteOut(x, bytes, false);

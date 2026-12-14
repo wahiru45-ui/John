@@ -894,6 +894,7 @@ function processTable() {
     const mine = TP.includes(me) ? kOuts() : kOuts().filter(x => TP.includes(me + ":" + x.name));
     if (!mine.length) return;
     tpSeen[d.id] = Date.now(); tpSave();
+    if ((o.items || []).some(i => i.only1) && Number(me.replace("pos", "")) !== 1) return;   // 총 금액 입력 주문은 1번 포스만 출력
     if (TPpause) { log("테이블 오더 일시중지 중이라 건너뜀"); return; }   // 다시 켜도 이 주문은 안 찍힘
     while (owner || Date.now() - lastIn < 1500) await sleep(500);   // 배달앱 주문지 찍는 중이면 기다림
     const bytes = tableBytes(o);
