@@ -74,8 +74,8 @@ header{background:var(--red);color:#fff;padding:14px 0 42px;text-align:center}
 .whenT{font-size:14px;font-weight:700;color:var(--soft);margin-bottom:6px}
 .wh{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px;background:#fff;cursor:pointer}
 .wh input{width:20px;height:20px;accent-color:#c4321f;flex:none}
-.wh span{flex:1;min-width:0}.wh b{display:block;font-size:15px}.wh small{display:block;font-size:12.5px;color:var(--soft);margin-top:2px}
-.wh em{font-style:normal;font-weight:800;font-size:13px;color:#fff;background:#2e8b57;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.wh span{flex:1;min-width:0}.wh b{display:block;font-size:15px;white-space:nowrap}.wh small{display:block;font-size:12.5px;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wh em{flex:none;font-style:normal;font-weight:800;font-size:12.5px;color:#fff;background:#2e8b57;border-radius:999px;padding:4px 8px;white-space:nowrap}
 .wh:has(input:checked){border-color:var(--red);background:#fff6f3}
 .wh.off{opacity:.45;cursor:default}
 .crBox{display:flex;gap:10px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff8e1;border:1.5px solid #f0d77a;cursor:pointer}
@@ -353,7 +353,7 @@ li.flash{animation:flash 1.2s ease}
     </div>
     <div class="r hide" id="stampTop"></div>
     <div class="r"><b>⭐ 리뷰</b><span>리뷰 쓰면 적립금 <em class="rvPt">500원</em> 드려요</span></div>
-    <div class="r"><b>📅 예약배달</b><span><em class="rvPt">배달비·배달팁 0원</em><span class="rsvL">점심 1~3시 <small>· 오전 11시 전까지 주문</small></span><span class="rsvL">저녁 7~9시 <small>· 오후 3시~5시 반 주문</small></span></span></div>
+    <div class="r"><b>📅 예약배달</b><span><em class="rvPt">배달비·배달팁 0원</em><span class="rsvL">점심 1~3시 <small>· 오전 11시까지 주문</small></span><span class="rsvL">저녁 7~9시 <small>· 오후 5시까지 주문</small></span></span></div>
     <div class="r"><b>🛵 배달비</b><span id="baseInfo"></span></div>
     <div class="r hide" id="tipRow"><b>📍 배달팁</b><span id="tipInfo"></span></div>
   </div>
@@ -2012,8 +2012,8 @@ const baseList = () => (Array.isArray(S.baseFee) ? S.baseFee : DEFAULTS.baseFee)
 const baseFeeOf = sub => { let f = 0; baseList().forEach(t => { if (sub >= t.min) f = +t.fee || 0; }); return f; };
 // ===== 예약 배달: 오늘 점심(1~3시, 오전 11시 전까지) · 저녁(7~9시, 오후 3시~5시 반에 주문) — 배달비·배달팁 0원 =====
 const RESV = {
-  lunch: { label: "오후 1시~3시", start: 13 * 60, end: 15 * 60, open: 0, close: 11 * 60, why: "오전 11시 전까지 예약돼요" },
-  dinner: { label: "저녁 7시~9시", start: 19 * 60, end: 21 * 60, open: 15 * 60, close: 17 * 60 + 30, why: "오후 3시~5시 반에 예약돼요" }
+  lunch: { label: "오후 1시~3시", start: 13 * 60, end: 15 * 60, open: 0, close: 11 * 60, why: "오전 11시까지 주문" },
+  dinner: { label: "저녁 7시~9시", start: 19 * 60, end: 21 * 60, open: 0, close: 17 * 60, why: "오후 5시까지 주문" }
 };
 const kstMin = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -2025,7 +2025,7 @@ function drawWhen() {
   ["lunch", "dinner"].forEach(k => {
     const ok = resvOpen(k), el = $(k === "lunch" ? "whLunch" : "whDinner"), inp = el.querySelector("input");
     inp.disabled = !ok; el.classList.toggle("off", !ok);
-    $(k === "lunch" ? "whLunchS" : "whDinnerS").textContent = ok ? "할인 그대로 · 배달비·배달팁 0원" : RESV[k].why;
+    $(k === "lunch" ? "whLunchS" : "whDinnerS").textContent = ok ? RESV[k].why + " · 할인 그대로" : "오늘 마감 · " + RESV[k].why;
     if (!ok && inp.checked) document.querySelector('input[name=when][value=now]').checked = true;
   });
 }
