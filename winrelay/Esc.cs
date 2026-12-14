@@ -237,7 +237,7 @@ namespace Matbap
         }
 
         // 테이블 오더 주문지
-        public static byte[] TableBytes(Dictionary<string, object> o)
+        public static byte[] TableBytes(Dictionary<string, object> o, int pos)
         {
             List<byte> B = new List<byte>();
             Action<string> text = t => B.AddRange(Enc(t));
@@ -256,6 +256,7 @@ namespace Matbap
             foreach (object io in Fs.List(o, "items"))
             {
                 Dictionary<string, object> it = io as Dictionary<string, object>; if (it == null) continue;
+                if (it.ContainsKey("only1") && pos != 1) continue;
                 B.AddRange(new byte[] { 0x1D, 0x21, 0x22 }); text(Fs.Str(it, "name") + " x" + Fs.Str(it, "qty") + "\n"); B.AddRange(new byte[] { 0x1D, 0x21, 0x00 });
             }
             string memo = Fs.Str(o, "memo");

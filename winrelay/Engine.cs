@@ -484,7 +484,7 @@ namespace Matbap
                 if (Fs.NowMs() - Fs.Long(o, "time") > 10 * 60000) continue;
                 tpSeen[d.Id] = Fs.NowMs(); saved = true;
                 for (int w = 0; w < 60 && (owner != null || Environment.TickCount - Interlocked.Read(ref lastIn) < 1500); w++) Thread.Sleep(500);
-                byte[] bytes = Esc.TableBytes(o);
+                byte[] bytes = Esc.TableBytes(o, Cfg.Pos);
                 foreach (OutPort x in mine) WriteOut(x, bytes, false);
                 Log("테이블 오더 출력함");
             }
