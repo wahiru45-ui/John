@@ -73,7 +73,8 @@ h2{font-size:19px;margin:2px 0 10px}
       <div id="alertBox"></div>
       <div class="card"><h2>🍚 실제 주문 개수</h2>
         <div class="dnav"><button class="btn w s" id="dPrev">◀</button><div><b id="dLabel"></b><span class="muted" id="dRange"></span></div><button class="btn w s" id="dNext">▶</button></div>
-        <div class="seg" id="seg"><button data-f="all" class="on">전체</button><button data-f="hall">테이블오더</button><button data-f="dlv">배달앱</button><button data-f="app">우리 앱</button><button data-f="box">도시락</button></div><div class="total" id="srcTotal"></div><div id="menuCnt"></div></div>
+        <div class="seg" id="seg"><button data-f="all" class="on">전체</button><button data-f="hall">테이블오더</button><button data-f="dlv">배달앱</button><button data-f="app">우리 앱</button><button data-f="box">도시락</button></div><p class="muted" id="cmpLine"></p><div class="total" id="srcTotal"></div><div id="menuCnt"></div></div>
+      <div class="card"><h2>📊 예측이 얼마나 맞았나 (지난 7일)</h2><div id="chkBox"></div></div>
     </section>
 
     <!-- 설정 -->
@@ -264,10 +265,17 @@ function drawMain() {
     cnt.set(k, (cnt.get(k) || 0) + l.qty);
     const b = by.get(k) || {}; b[l.src] = (b[l.src] || 0) + l.qty; by.set(k, b);
     if (!l.opt) srcT[l.src] = (srcT[l.src] || 0) + l.qty; });
-  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
+  // 그날 예측 (그 전날 저녁 9시까지 주문만 보고 냈을 예측)
+  const FG = { all: null, hall: ["테이블"], dlv: ["배달앱"], app: ["우리 앱"], box: ["도시락(확정)"] }[filt];
+  const fc = forecast(t1, t0).out, pv = k => { const o = fc.get(k); if (!o) return 0; return FG ? FG.reduce((a, g) => a + (o.by[g] || 0), 0) : o.sum; };
+  fc.forEach((o, k) => { if (pv(k) >= 0.5 && !cnt.has(k)) cnt.set(k, 0); });
+  const pSum = [...cnt.keys()].reduce((a, k) => a + pv(k), 0), aSum = [...cnt.values()].reduce((a, b) => a + b, 0);
+  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || pv(b[0]) - pv(a[0]));
+  $("cmpLine").innerHTML = pSum ? `예측 <b>약 ${Math.round(pSum)}개</b> · 실제 <b>${aSum}개</b>${now < t1 ? " (아직 진행 중)" : ` · 차이 ${aSum ? Math.round((pSum - aSum) / aSum * 100) : 0}%`}` : "이날은 예측할 지난 기록이 없었어요";
   $("srcTotal").innerHTML = SRC.filter(s => srcT[s]).map(s => `<span class="chip c${s}">${s === "홀" ? "테이블오더" : SNAME(s)} ${srcT[s]}</span>`).join("");
   $("menuCnt").innerHTML = rows.length ? rows.map(([k, n]) => { const b = by.get(k) || {}, part = fs.length > 1 ? fs.filter(x => b[x]).map(x => `${SNAME(x)} ${b[x]}`).join(" · ") : "";
-    return `<div class="big"><span>${esc(k)}${res(k) ? "" : ' <small>배달앱 이름 (설정 ③에서 맞추기)</small>'}${part ? `<small>${part}</small>` : ""}</span><b>${n}개</b></div>`; }).join("") : `<p class="muted">이 시간에 들어온 주문이 없어요.</p>`;
+    const p = pv(k), diff = n - Math.round(p);
+    return `<div class="big"><span>${esc(k)}${res(k) ? "" : ' <small>배달앱 이름 (설정 ③에서 맞추기)</small>'}${part ? `<small>${part}</small>` : ""}<small>예측 ≈${Math.round(p * 10) / 10}${now >= t1 && p ? ` · ${diff === 0 ? "딱 맞음" : diff > 0 ? `${diff}개 더 나감` : `${-diff}개 덜 나감`}` : ""}</small></span><b>${n}개</b></div>`; }).join("") : `<p class="muted">이 시간에 들어온 주문이 없어요.</p>`;
   $("alertBox").innerHTML = unknown.size ? `<div class="card alert muted">⚠ 우리 메뉴와 이름이 다른 배달앱 메뉴 ${unknown.size}개 → ⚙ 설정 ③에서 맞추면 예측이 더 정확해져요</div>` : "";
 }
 
@@ -281,8 +289,9 @@ let base = { "재료": [], "규칙": [] }, buyText = "";
 fetch("stock-recipe.json?t=" + Date.now()).then(r => r.json()).then(j => { base = j; render(); }).catch(() => {});
 const allItems = () => [...(cfg.items || []), ...(base["재료"] || [])];
 const recipeFor = k => { const r = cfg.recipes?.[k]; if (r && r.length) return r; const n = norm(k); const b = (base["규칙"] || []).find(x => n.includes(norm(x["포함"])) && !(x["제외"] || []).some(e => n.includes(norm(e)))); return b ? b["재료"] : []; };
-function forecast() {
-  const now = Date.now(), t = new Date(now), target = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, CUT).getTime();
+const tomorrowCut = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, CUT).getTime(); };
+// target: 예측할 날의 마감 시각, now: 이 시각까지의 주문만 보고 예측 (지난 날 확인할 땐 그 전날 마감 시각)
+function forecast(target = tomorrowCut(), now = Date.now()) {
   const res = resolver(), lines = allLines(), first = {}, cnt = new Map(), fixed = new Map();
   lines.forEach(l => { const g = GROUP[l.src]; if (g && !l.opt && (first[g] === undefined || l.at < first[g])) first[g] = l.at; });
   lines.forEach(l => { if (l.opt) return; const m = res(l.name); if (m === SKIP) return; const k = m || l.name;
@@ -304,6 +313,7 @@ function forecast() {
 }
 function drawForecast() {
   const { target, out, info } = forecast(), d = new Date(target);
+  try { drawCheck(); } catch (e) { console.error(e); }
   $("fcDay").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
   const gs = Object.entries(info).map(([g, x]) => `${g} ${x.same ? `같은 요일 ${x.same}주` : ""}${x.same && x.recent ? "·" : ""}${x.recent ? `최근 ${x.recent}일` : ""}`);
   $("fcNote").textContent = `지난 주문으로 계산 — ${gs.join(" / ") || "아직 기록이 부족해요"}. 같은 요일 기록이 4주 쌓이면 가장 정확해요.`;
@@ -319,6 +329,20 @@ function drawForecast() {
   $("buyList").innerHTML = items.length ? items.map(it => `<div class="big"><span>${esc(it.name)}</span><b>${Math.ceil(need[it.id])} ${esc(it.unit || "")}</b></div>`).join("")
     : `<p class="muted">재료 양이 정해진 메뉴가 예측에 아직 없어요. (지금은 육개장·부대찌개 팩만 정해져 있어요)</p>`;
   $("copyBtn").classList.toggle("hide", !items.length);
+}
+function drawCheck() {
+  const res = resolver(), now = Date.now(), last = cutOf(now) - DAY, rows = [];
+  for (let i = 0; i < 7; i++) {
+    const t1 = last - i * DAY, t0 = t1 - DAY, act = new Map();
+    allLines().forEach(l => { if (l.opt || l.at < t0 || l.at >= t1) return; const m = res(l.name); if (m === SKIP) return; const k = m || l.name; act.set(k, (act.get(k) || 0) + l.qty); });
+    const fc = forecast(t1, t0).out; if (!fc.size) continue;
+    const keys = new Set([...act.keys(), ...fc.keys()]); let p = 0, a = 0, err = 0;
+    keys.forEach(k => { const pv = fc.get(k)?.sum || 0, av = act.get(k) || 0; p += pv; a += av; err += Math.abs(pv - av); });
+    rows.push({ t1, p, a, hit: a ? Math.max(0, Math.round((1 - err / a) * 100)) : 0 });
+  }
+  $("chkBox").innerHTML = rows.length ? `<p class="muted">맞춘 정도 = 메뉴마다 예측과 실제 차이를 모두 더해서 계산 (100%면 전부 딱 맞음)</p>` + rows.map(r => { const d = new Date(r.t1);
+    return `<div class="big"><span>${d.getMonth() + 1}/${d.getDate()} (${"일월화수목금토"[d.getDay()]})<small>예측 약 ${Math.round(r.p)}개 · 실제 ${r.a}개 · 합계 차이 ${r.a ? Math.round((r.p - r.a) / r.a * 100) : 0}%</small></span><b>${r.hit}%</b></div>`; }).join("")
+    : `<p class="muted">비교할 지난 기록이 아직 없어요. 며칠 지나면 나와요.</p>`;
 }
 $("copyBtn").onclick = async () => { const d = new Date(forecast().target); const t = `[맛있는밥집 ${d.getMonth() + 1}/${d.getDate()} 준비]\n` + buyText;
   try { await navigator.clipboard.writeText(t); toast("복사했어요. 문자에 붙여 넣으세요"); } catch { prompt("아래 글을 길게 눌러 복사하세요", t); } };
