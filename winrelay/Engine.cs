@@ -35,6 +35,7 @@ namespace Matbap
         public PortCfg C; public SerialPort P; public bool Down;
         public BlockingCollection<byte[]> Q = new BlockingCollection<byte[]>();
         public Thread T;
+        public bool SawDsr, SawCts;   // 프린터가 신호줄로 '준비됨'을 보낸 적이 있는지
     }
 
     class Engine
@@ -187,9 +188,14 @@ namespace Matbap
                     {
                         if (o.P == null || !o.P.IsOpen) continue;
                         double perByte = 10.0 * 1000 / o.C.Baud * 1.05;
-                        for (int i = 0; i < bytes.Length; i += 512)
+                        bool real = !o.C.Own;   // 진짜 프린터 (생각대로 같은 가상 포트 말고)
+                        int chunk = real ? 64 : 512;
+                        for (int i = 0; i < bytes.Length; i += chunk)
                         {
-                            int n = Math.Min(512, bytes.Length - i);
+                            // 프린터가 '잠깐 멈춰'(바쁨) 신호를 보내면 기다리기 — 무시하고 보내면 데이터가 넘쳐 꼬이고 빨간불
+                            // (선에 신호줄이 없는 프린터는 한 번도 켜진 적이 없으니 건너뜀)
+                            if (real) WaitReady(o);
+                            int n = Math.Min(chunk, bytes.Length - i);
                             DateTime t0 = DateTime.Now;
                             o.P.Write(bytes, i, n);
                             double rest = n * perByte - (DateTime.Now - t0).TotalMilliseconds;
@@ -496,6 +502,24 @@ namespace Matbap
                 foreach (string k in tpSeen.Where(kv => kv.Value < cut).Select(kv => kv.Key).ToList()) tpSeen.Remove(k);
                 try { File.WriteAllText(TpFile, Fs.J.Serialize(tpSeen)); } catch { }
             }
+        }
+
+        // 프린터 '바쁨' 신호 기다리기 (DSR·CTS 줄). 신호줄이 연결 안 된 프린터면 바로 통과
+        void WaitReady(OutPort o)
+        {
+            try
+            {
+                if (o.P.DsrHolding) o.SawDsr = true;
+                if (o.P.CtsHolding) o.SawCts = true;
+                int t0 = Environment.TickCount; bool logged = false;
+                while ((o.SawDsr && !o.P.DsrHolding) || (o.SawCts && !o.P.CtsHolding))
+                {
+                    if (!logged && Environment.TickCount - t0 > 3000) { Log(o.C.Name + " 프린터가 바쁨/오류 신호 — 기다리는 중 (용지·덮개 확인)"); logged = true; }
+                    if (Environment.TickCount - t0 > 60000) { Log(o.C.Name + " 1분 넘게 바쁨 — 계속 보냄"); break; }
+                    Thread.Sleep(20);
+                }
+            }
+            catch { }
         }
 
         // 시험 출력
