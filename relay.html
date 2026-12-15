@@ -616,10 +616,21 @@ function safeBytes(a) {
 function textCopy(text) {
   if (!text) return null;
   const b = [0x1B, 0x40];
-  let blank = 0;
+  let blank = 0, inMenu = false;
+  const HEAD = /(메뉴|품목|상품명|주문\s*내역|주문\s*메뉴)/, STOP = /(합\s*계|총\s*(금액|결제|주문)|결제\s*(금액|수단|방법|정보)|상품\s*금액|주문\s*금액|메뉴\s*금액|배달\s*(팁|비|료)|할인|쿠폰|부가세|과세|면세|받을\s*금액|카드|현금)/, SEP = /^[\s\-=_*~.·]{4,}$/;
   for (const raw of String(text).replace(/\r/g, "").split("\n")) {
     const x = raw.replace(/\s+$/, "");
     if (!x.trim()) { if (++blank > 1) continue; } else blank = 0;
+    // 메뉴 줄(주문내역 머리줄 ~ 주문금액·합계 전)은 세로로 두 배 + 굵게 — 칸 폭은 그대로
+    const t = x.trim();
+    if (HEAD.test(t) && !t.includes("요청")) { inMenu = true; for (const v of encKR(x)) b.push(v); b.push(0x0A); continue; }
+    if (inMenu && STOP.test(t)) inMenu = false;
+    if (inMenu && t && !SEP.test(t)) {
+      b.push(0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08);
+      for (const v of encKR(x)) b.push(v);
+      b.push(0x0A, 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00);
+      continue;
+    }
     const big = /주문\s*번호/.test(x);
     if (big) b.push(0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08);
     for (const v of encKR(x)) b.push(v);
