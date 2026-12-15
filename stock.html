@@ -66,9 +66,10 @@ h2{font-size:19px;margin:2px 0 10px}
   <main>
     <!-- 오늘 집계 -->
     <section id="v-main">
-      <div class="card fc"><h2>📈 내일 수요 예측 <small class="muted" id="fcDay"></small></h2>
+      <div class="card fc"><h2>📈 수요 예측</h2>
+        <div class="dnav"><button class="btn w s" id="fPrev">◀</button><div><b id="fcDay"></b><span class="muted" id="fcSub"></span></div><button class="btn w s" id="fNext">▶</button></div>
         <p class="muted" id="fcNote"></p><div class="total" id="fcTotal"></div><div id="fcList"></div></div>
-      <div class="card buy"><h2>🥣 내일 준비할 것 <small class="muted">(예측 기준)</small></h2><div id="buyList"></div>
+      <div class="card buy"><h2>🥣 준비할 것 <small class="muted">(위 날짜 예측 기준)</small></h2><div id="buyList"></div>
         <button id="copyBtn" class="btn w" style="width:100%;margin-top:10px">📋 목록 복사 (문자로 보내기)</button></div>
       <div id="alertBox"></div>
       <div class="card"><h2>🍚 실제 주문 개수</h2>
@@ -194,6 +195,7 @@ function parseReceipt(text) {
     else if ((m = x.match(/^(.*?\S)\s+(\d{1,2})\s*개?$/))) { name = m[1]; q = +m[2]; }
     else if ((m = x.match(/^(\d{1,2})\s*[xX×]?\s+(.+)$/))) { name = m[2]; q = +m[1]; }
     name = name.replace(/[:：]\s*$/, "").trim();
+    if (/[-=_*~.]{4,}/.test(name) || !/[가-힣]/.test(name)) continue;
     if (!name || /^[\d\s.,]+$/.test(name) || !norm(name)) continue;
     if (opt) out.push({ name, qty: (q || 1) * pq, opt: true });
     else { pq = q || 1; out.push({ name, qty: pq }); }
@@ -311,16 +313,26 @@ function forecast(target = tomorrowCut(), now = Date.now()) {
   fixed.forEach((n, k) => { const o = out.get(k) || { sum: 0, by: {} }; o.sum += n; o.by["도시락(확정)"] = n; out.set(k, o); });
   return { target, out, info };
 }
+let fcT = tomorrowCut();
+$("fPrev").onclick = () => { if (fcT - DAY >= tomorrowCut() - 30 * DAY) { fcT -= DAY; drawForecast(); } };
+$("fNext").onclick = () => { if (fcT + DAY <= tomorrowCut() + 6 * DAY) { fcT += DAY; drawForecast(); } };
 function drawForecast() {
-  const { target, out, info } = forecast(), d = new Date(target);
+  const asOf = Math.min(Date.now(), fcT - DAY), past = fcT - DAY < Date.now();
+  const { target, out, info } = forecast(fcT, asOf), d = new Date(target);
+  const gap = Math.round((fcT - tomorrowCut()) / DAY);
+  $("fcSub").textContent = gap === 0 ? "내일" : gap === 1 ? "모레" : gap === -1 ? "오늘" : gap < 0 ? `${-gap - 1}일 전 · 그 전날 저녁 9시 기준 예측` : `${gap + 1}일 뒤`;
+  $("fPrev").disabled = fcT - DAY < tomorrowCut() - 30 * DAY; $("fNext").disabled = fcT + DAY > tomorrowCut() + 6 * DAY;
   try { drawCheck(); } catch (e) { console.error(e); }
   $("fcDay").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
+  const act = new Map();
+  if (past) { const res = resolver(); allLines().forEach(l => { if (l.opt || l.at < fcT - DAY || l.at >= fcT) return; const m = res(l.name); if (m === SKIP) return; const k = m || l.name; act.set(k, (act.get(k) || 0) + l.qty); });
+    act.forEach((n, k) => { if (!out.has(k)) out.set(k, { sum: 0, by: {} }); }); }
   const gs = Object.entries(info).map(([g, x]) => `${g} ${x.same ? `같은 요일 ${x.same}주` : ""}${x.same && x.recent ? "·" : ""}${x.recent ? `최근 ${x.recent}일` : ""}`);
   $("fcNote").textContent = `지난 주문으로 계산 — ${gs.join(" / ") || "아직 기록이 부족해요"}. 같은 요일 기록이 4주 쌓이면 가장 정확해요.`;
-  const rows = [...out.entries()].map(([k, o]) => [k, o]).filter(([, o]) => o.sum >= 0.5).sort((a, b) => b[1].sum - a[1].sum);
+  const rows = [...out.entries()].filter(([k, o]) => o.sum >= 0.5 || act.get(k)).sort((a, b) => b[1].sum - a[1].sum || (act.get(b[0]) || 0) - (act.get(a[0]) || 0));
   const gt = {}; out.forEach(o => Object.entries(o.by).forEach(([g, v]) => gt[g] = (gt[g] || 0) + v));
-  $("fcTotal").innerHTML = Object.entries(gt).map(([g, v]) => `<span class="chip" style="background:#6b6259">${g} 약 ${Math.round(v)}</span>`).join("") + (rows.length ? `<span class="chip" style="background:var(--acc)">합계 약 ${Math.round(Object.values(gt).reduce((a, b) => a + b, 0))}</span>` : "");
-  $("fcList").innerHTML = rows.length ? rows.map(([k, o]) => `<div class="big"><span>${esc(k)}<small>${Object.entries(o.by).map(([g, v]) => `${g} ${g.includes("확정") ? v : "≈" + (Math.round(v * 10) / 10)}`).join(" · ")}</small></span><b>${Math.round(o.sum)}개</b></div>`).join("")
+  $("fcTotal").innerHTML = Object.entries(gt).map(([g, v]) => `<span class="chip" style="background:#6b6259">${g} 약 ${Math.round(v)}</span>`).join("") + (rows.length ? `<span class="chip" style="background:var(--acc)">합계 약 ${Math.round(Object.values(gt).reduce((a, b) => a + b, 0))}</span>` : "") + (past ? `<span class="chip" style="background:var(--ink)">실제 ${[...act.values()].reduce((a, b) => a + b, 0)}</span>` : "");
+  $("fcList").innerHTML = rows.length ? rows.map(([k, o]) => `<div class="big"><span>${esc(k)}<small>${Object.entries(o.by).map(([g, v]) => `${g} ${g.includes("확정") ? v : "≈" + (Math.round(v * 10) / 10)}`).join(" · ")}${past ? `<br><b style="font-size:15px;color:var(--ink)">실제 ${act.get(k) || 0}개</b>` : ""}</small></span><b>${Math.round(o.sum)}개</b></div>`).join("")
     : `<p class="muted">아직 예측할 기록이 없어요. 주문이 하루 이틀 쌓이면 나와요.</p>`;
   const need = {};
   out.forEach((o, k) => recipeFor(k).forEach(r => { need[r.id] = (need[r.id] || 0) + (+r.qty || 0) * o.sum; }));
@@ -344,7 +356,7 @@ function drawCheck() {
     return `<div class="big"><span>${d.getMonth() + 1}/${d.getDate()} (${"일월화수목금토"[d.getDay()]})<small>예측 약 ${Math.round(r.p)}개 · 실제 ${r.a}개 · 합계 차이 ${r.a ? Math.round((r.p - r.a) / r.a * 100) : 0}%</small></span><b>${r.hit}%</b></div>`; }).join("")
     : `<p class="muted">비교할 지난 기록이 아직 없어요. 며칠 지나면 나와요.</p>`;
 }
-$("copyBtn").onclick = async () => { const d = new Date(forecast().target); const t = `[맛있는밥집 ${d.getMonth() + 1}/${d.getDate()} 준비]\n` + buyText;
+$("copyBtn").onclick = async () => { const d = new Date(fcT); const t = `[맛있는밥집 ${d.getMonth() + 1}/${d.getDate()} 준비]\n` + buyText;
   try { await navigator.clipboard.writeText(t); toast("복사했어요. 문자에 붙여 넣으세요"); } catch { prompt("아래 글을 길게 눌러 복사하세요", t); } };
 $("dPrev").onclick = () => { cut -= DAY; drawMain(); };
 $("dNext").onclick = () => { if (cut <= Date.now()) { cut += DAY; drawMain(); } };
