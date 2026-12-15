@@ -62,6 +62,27 @@ namespace Matbap
             }
             return o.ToArray();
         }
+        // 다른 포스 프린터용 복사본: 원래 데이터(원래 프린터 기종 전용 명령 섞임) 대신 글자만 깨끗하게 다시 만듦
+        // → 기종이 달라도(2번 엡손 등) 중간에 멈추지 않음. 그림·QR은 빠짐
+        public static byte[] TextCopy(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            string[] lines = text.Replace("\r", "").Split('\n');
+            List<byte> b = new List<byte> { 0x1B, 0x40 };
+            int blank = 0;
+            foreach (string raw in lines)
+            {
+                string x = raw.TrimEnd();
+                if (x.Trim().Length == 0) { if (++blank > 1) continue; } else blank = 0;
+                bool big = Regex.IsMatch(x, @"주문\s*번호");
+                if (big) b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08 });
+                b.AddRange(Enc(x)); b.Add(0x0A);
+                if (big) b.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00 });
+            }
+            b.AddRange(new byte[] { 0x0A, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00 });
+            return b.ToArray();
+        }
+
         public static int CutEnd(IList<byte> a, int from)
         {
             for (int i = from; i + 1 < a.Count; i++)

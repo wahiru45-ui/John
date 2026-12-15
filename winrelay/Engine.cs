@@ -190,12 +190,12 @@ namespace Matbap
                         if (o.P == null || !o.P.IsOpen) continue;
                         double perByte = 10.0 * 1000 / o.C.Baud * 1.05;
                         bool real = !o.C.Own;   // 진짜 프린터 (생각대로 같은 가상 포트 말고)
-                        int chunk = real ? 64 : 512;
+                        int chunk = 512;
                         for (int i = 0; i < bytes.Length; i += chunk)
                         {
                             // 프린터가 '잠깐 멈춰'(바쁨) 신호를 보내면 기다리기 — 무시하고 보내면 데이터가 넘쳐 꼬이고 빨간불
                             // (선에 신호줄이 없는 프린터는 한 번도 켜진 적이 없으니 건너뜀)
-                            if (real) WaitReady(o);
+                            // if (real) WaitReady(o);   // 바쁨 신호 기다리기 — 오히려 멈춤이 늘어서 꺼 둠
                             int n = Math.Min(chunk, bytes.Length - i);
                             DateTime t0 = DateTime.Now;
                             o.P.Write(bytes, i, n);
@@ -401,7 +401,8 @@ namespace Matbap
             {
                 for (int w = 0; w < 60 && Environment.TickCount - Interlocked.Read(ref lastIn) < 2000; w++) Thread.Sleep(500);   // 내 배달앱 주문지 나오는 중이면 기다림
                 byte[] raw = Convert.FromBase64String(Fs.Str(r.F, "raw") ?? "");
-                byte[] bytes = Esc.WithHdr(Esc.Safe(raw), Esc.HdrFor(from), new Esc.HdrState());   // 다른 포스 프린터 전용 명령 빼고
+                byte[] copy = Esc.TextCopy(Fs.Str(r.F, "text")) ?? Esc.Safe(raw);   // 글자만 다시 만든 복사본 (기종 달라도 안 멈추게)
+                byte[] bytes = Esc.WithHdr(copy, Esc.HdrFor(from), new Esc.HdrState());
                 byte[] shortB = null; bool triedShort = false;
                 foreach (OutPort o in k)
                 {

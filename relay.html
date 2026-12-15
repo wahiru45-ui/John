@@ -612,6 +612,23 @@ function safeBytes(a) {
   }
   return new Uint8Array(o);
 }
+// 다른 포스 프린터용 복사본: 글자만 깨끗하게 다시 만듦 (원래 프린터 기종 전용 명령 때문에 다른 기종에서 멈추지 않게)
+function textCopy(text) {
+  if (!text) return null;
+  const b = [0x1B, 0x40];
+  let blank = 0;
+  for (const raw of String(text).replace(/\r/g, "").split("\n")) {
+    const x = raw.replace(/\s+$/, "");
+    if (!x.trim()) { if (++blank > 1) continue; } else blank = 0;
+    const big = /주문\s*번호/.test(x);
+    if (big) b.push(0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08);
+    for (const v of encKR(x)) b.push(v);
+    b.push(0x0A);
+    if (big) b.push(0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00);
+  }
+  b.push(0x0A, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);
+  return new Uint8Array(b);
+}
 function cutEnd(a, from) {
   for (let i = from; i + 1 < a.length; i++) {
     if (a[i] === 0x1D || a[i] === 0x1B) {
@@ -808,7 +825,7 @@ async function printShared(id, r) {
   }
   try {
     while (Date.now() - lastIn < 2000) await sleep(500);   // 내 배달앱 주문지 나오는 중이면 기다림
-    const bytes = withHdr(safeBytes(unb64(r.raw)), hdrFor(r.from), { need: true });
+    const bytes = withHdr(textCopy(r.text) || safeBytes(unb64(r.raw)), hdrFor(r.from), { need: true });
     let shortB;
     for (const o of kOuts()) {
       if (ctrl["short:" + prtKey(cfg.pos, o.name)]) {
