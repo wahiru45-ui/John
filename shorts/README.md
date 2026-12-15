@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-12-15 타이어 수리 현장 중계 (고기 vs 국물 투표) | tire-repair-1215/ | https://youtube.com/shorts/kMnWwvkTB_k |
 | 2026-12-15 타이어에 못, 수리비 3만원 (고기 vs 국물 투표) | tire-1215/ | https://youtube.com/shorts/EmUBwyR8Cl4 |
 | 2026-12-12 맑은 토요일 하늘·비행기 (백반 vs 국밥 투표) | sky-1212/ | https://youtube.com/shorts/0tc3i1sR6Js |
 | 2026-12-11 상무지구 가지치기 (국밥 vs 김치찌개 투표) | leaves-1211/ | https://youtube.com/shorts/jRkDUdGUEEM |
