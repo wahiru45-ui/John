@@ -36,6 +36,7 @@ namespace Matbap
         public BlockingCollection<byte[]> Q = new BlockingCollection<byte[]>();
         public Thread T;
         public bool SawDsr, SawCts;   // 프린터가 신호줄로 '준비됨'을 보낸 적이 있는지
+        public bool NoSig;            // 신호줄을 믿을 수 없는 프린터 (계속 바쁨) → 안 봄
     }
 
     class Engine
@@ -509,13 +510,15 @@ namespace Matbap
         {
             try
             {
+                if (o.NoSig) return;
                 if (o.P.DsrHolding) o.SawDsr = true;
                 if (o.P.CtsHolding) o.SawCts = true;
                 int t0 = Environment.TickCount; bool logged = false;
                 while ((o.SawDsr && !o.P.DsrHolding) || (o.SawCts && !o.P.CtsHolding))
                 {
-                    if (!logged && Environment.TickCount - t0 > 3000) { Log(o.C.Name + " 프린터가 바쁨/오류 신호 — 기다리는 중 (용지·덮개 확인)"); logged = true; }
-                    if (Environment.TickCount - t0 > 60000) { Log(o.C.Name + " 1분 넘게 바쁨 — 계속 보냄"); break; }
+                    if (!logged && Environment.TickCount - t0 > 2000) { Log(o.C.Name + " 프린터가 바쁨/오류 신호 — 기다리는 중 (용지·덮개 확인)"); logged = true; }
+                    // 5초 넘게 계속 '바쁨'이면 이 프린터는 신호줄을 믿을 수 없는 것 → 앞으로 신호 안 보고 그냥 보냄
+                    if (Environment.TickCount - t0 > 5000) { Log(o.C.Name + " 바쁨 신호가 안 풀려서 신호 무시하고 보냄"); o.SawDsr = o.SawCts = false; o.NoSig = true; break; }
                     Thread.Sleep(20);
                 }
             }
