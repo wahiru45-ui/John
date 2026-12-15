@@ -400,7 +400,7 @@ namespace Matbap
             {
                 for (int w = 0; w < 60 && Environment.TickCount - Interlocked.Read(ref lastIn) < 2000; w++) Thread.Sleep(500);   // 내 배달앱 주문지 나오는 중이면 기다림
                 byte[] raw = Convert.FromBase64String(Fs.Str(r.F, "raw") ?? "");
-                byte[] bytes = Esc.WithHdr(raw, Esc.HdrFor(from), new Esc.HdrState());
+                byte[] bytes = Esc.WithHdr(Esc.Safe(raw), Esc.HdrFor(from), new Esc.HdrState());   // 다른 포스 프린터 전용 명령 빼고
                 byte[] shortB = null; bool triedShort = false;
                 foreach (OutPort o in k)
                 {

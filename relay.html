@@ -589,6 +589,29 @@ function payloadLen(a, i) {
   } else if (a[i] === 0x1B && B(1) === 0x2A) { if (i + 5 > n) return -1; const m = B(2); return 5 + (B(3) + B(4) * 256) * (m >= 32 ? 3 : 1); }
   return 0;
 }
+// 다른 포스 프린터로 보낼 때 위험한 명령 빼기 (원래 포스 프린터 전용 알림음·돈통·설정 명령 → 다른 기종에선 빨간불)
+function safeBytes(a) {
+  const o = [], n = a.length;
+  let i = 0;
+  while (i < n) {
+    const b = a[i];
+    if (b === 0x1D || b === 0x1B) { const pl = payloadLen(a, i); if (pl > 0) { const e = Math.min(n, i + pl); for (let k = i; k < e; k++) o.push(a[k]); i = e; continue; } }
+    const c1 = i + 1 < n ? a[i + 1] : -1;
+    let skip = 0;
+    if (b === 0x10 && c1 === 0x14) skip = 5;
+    else if (b === 0x10 && (c1 === 0x04 || c1 === 0x05)) skip = 3;
+    else if (b === 0x1B && c1 === 0x70) skip = 5;
+    else if (b === 0x1B && c1 === 0x42) skip = 4;
+    else if (b === 0x1B && c1 === 0x1E) skip = 2;
+    else if (b === 0x1B && c1 === 0x3D) skip = 3;
+    else if (b === 0x1B && c1 === 0x28 && i + 4 < n && a[i + 2] === 0x41) skip = 5 + a[i + 3] + a[i + 4] * 256;
+    else if (b === 0x1D && c1 === 0x28 && i + 4 < n && [0x41, 0x44, 0x45, 0x48, 0x4D].includes(a[i + 2])) skip = 5 + a[i + 3] + a[i + 4] * 256;
+    else if (b === 0x07) skip = 1;
+    if (skip) { i += skip; continue; }
+    o.push(b); i++;
+  }
+  return new Uint8Array(o);
+}
 function cutEnd(a, from) {
   for (let i = from; i + 1 < a.length; i++) {
     if (a[i] === 0x1D || a[i] === 0x1B) {
@@ -785,7 +808,7 @@ async function printShared(id, r) {
   }
   try {
     while (Date.now() - lastIn < 2000) await sleep(500);   // 내 배달앱 주문지 나오는 중이면 기다림
-    const bytes = withHdr(unb64(r.raw), hdrFor(r.from), { need: true });
+    const bytes = withHdr(safeBytes(unb64(r.raw)), hdrFor(r.from), { need: true });
     let shortB;
     for (const o of kOuts()) {
       if (ctrl["short:" + prtKey(cfg.pos, o.name)]) {

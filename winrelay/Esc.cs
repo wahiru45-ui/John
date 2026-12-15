@@ -31,6 +31,37 @@ namespace Matbap
             else if (a[i] == 0x1B && B(1) == 0x2A) { if (i + 5 > n) return -1; int m = B(2); return 5L + (long)(B(3) + B(4) * 256) * (m >= 32 ? 3 : 1); } // ESC * 그림
             return 0;
         }
+        // 다른 포스 프린터로 보낼 때 위험한 명령 빼기 — 원래 포스 프린터 전용 알림음·돈통·설정 명령이
+        // 다른 기종(2번 엡손 등)에선 오류(빨간불)로 멈추게 함. 그림·QR 데이터는 그대로 둠.
+        public static byte[] Safe(byte[] a)
+        {
+            List<byte> o = new List<byte>(a.Length);
+            int n = a.Length, i = 0;
+            while (i < n)
+            {
+                byte b = a[i];
+                int skip = 0;
+                if (b == 0x1D || b == 0x1B)
+                {
+                    long pl = PayloadLen(a, i);
+                    if (pl > 0) { int e = (int)Math.Min(n, i + pl); for (int k = i; k < e; k++) o.Add(a[k]); i = e; continue; }
+                }
+                int c1 = i + 1 < n ? a[i + 1] : -1;
+                if (b == 0x10 && c1 == 0x14) skip = 5;                                  // DLE DC4 (돈통·전원끄기 같은 즉시 명령)
+                else if (b == 0x10 && (c1 == 0x04 || c1 == 0x05)) skip = 3;            // DLE EOT/ENQ (상태 묻기·오류 복구)
+                else if (b == 0x1B && c1 == 0x70) skip = 5;                            // ESC p 돈통
+                else if (b == 0x1B && c1 == 0x42) skip = 4;                            // ESC B 알림음
+                else if (b == 0x1B && c1 == 0x1E) skip = 2;                            // ESC RS 알림음(스타 계열)
+                else if (b == 0x1B && c1 == 0x3D) skip = 3;                            // ESC = 프린터 끄기/켜기 선택
+                else if (b == 0x1B && c1 == 0x28 && i + 4 < n && a[i + 2] == 0x41) skip = 5 + a[i + 3] + a[i + 4] * 256;   // ESC ( A 알림음
+                else if (b == 0x1D && c1 == 0x28 && i + 4 < n && (a[i + 2] == 0x41 || a[i + 2] == 0x44 || a[i + 2] == 0x45 || a[i + 2] == 0x48 || a[i + 2] == 0x4D))
+                    skip = 5 + a[i + 3] + a[i + 4] * 256;                              // GS ( A 시험인쇄, D/E/H/M 설정 바꾸기
+                else if (b == 0x07) skip = 1;                                          // BEL 알림음
+                if (skip > 0) { i += skip; continue; }
+                o.Add(b); i++;
+            }
+            return o.ToArray();
+        }
         public static int CutEnd(IList<byte> a, int from)
         {
             for (int i = from; i + 1 < a.Count; i++)
