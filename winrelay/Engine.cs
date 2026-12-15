@@ -361,7 +361,7 @@ namespace Matbap
             {
                 Dictionary<string, object> d = new Dictionary<string, object>();
                 d["at"] = Fs.NowMs(); d["running"] = Running; d["printers"] = (long)KOuts.Count();
-                d["names"] = KOuts.Select(o => (object)o.C.Name).ToList(); d["hasIn"] = ins.Count > 0; d["exe"] = true;
+                d["names"] = KOuts.Select(o => (object)o.C.Name).ToList(); d["hasIn"] = ins.Count > 0; d["exe"] = true; d["ver"] = (long)Ver.BUILD;   // 몇 번째 버전인지 (휴대폰 화면에 표시)
                 Fire.Patch("settings/relay-" + Me, d);
             }
             catch (Exception e) { Program.Log("상태 보고 실패: " + Short(e.Message)); }

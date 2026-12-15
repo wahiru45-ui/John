@@ -1047,7 +1047,7 @@ function renderPeers() {
       ? ((p && p.names && p.names.length) ? p.names : ["주방1", "주방2"]).map(nm => pill(on, ps || !!ctrl[prtKey(n, nm)], esc(nm), `data-pprt="${n}" data-pname="${esc(nm)}"`)
           + `<button class="shortbtn ${ctrl["short:" + prtKey(n, nm)] ? "on" : ""}" data-short="${esc(prtKey(n, nm))}" data-sname="${esc(nm)}">✂ 1·2번 주문지 짧게: ${ctrl["short:" + prtKey(n, nm)] ? "켜짐 (메뉴·요청사항만)" : "꺼짐 (전체 출력)"}</button>`).join("")
       : pill(on, ps, `${n}번 포스`, `data-ppause="${n}"`);
-    return `<div><div class="ph">${n}번 포스${n === cfg.pos ? " (여기)" : ""} <span class="pst">${on ? "켜짐" : "꺼짐"}</span></div>${body}</div>`;
+    return `<div><div class="ph">${n}번 포스${n === cfg.pos ? " (여기)" : ""} <span class="pst">${on ? "켜짐" : "꺼짐"}${p && p.ver ? " · 프로그램 " + p.ver + "번째 버전" : ""}</span></div>${body}</div>`;
   }).join("");
 }
 
