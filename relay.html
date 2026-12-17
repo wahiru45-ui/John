@@ -846,7 +846,7 @@ async function printShared(id, r) {
       await writeOut(o, bytes);
     }
     if (shortB === null) log("짧게 출력할 메뉴를 못 찾아서 전체로 출력했어요");
-    await updateDoc(doc(db, "receipts", id), { ["printed." + myPos()]: true });
+    updateDoc(doc(db, "receipts", id), { ["printed." + myPos()]: true }).catch(e => log("출력은 됐는데 서버 기록 실패 (다시 출력 안 함): " + e.message));   // 기록 실패로 두 번 찍지 않게
     log(`${String(r.from || "").replace("pos", "")}번 포스 주문지 출력함 (${r.src})`);
   } catch (e) { done.delete(id); log("출력 실패: " + e.message); }
 }

@@ -56,6 +56,19 @@ namespace Matbap
         readonly HashSet<string> doneRc = new HashSet<string>(), doneJobs = new HashSet<string>();
         long rcSince = 0, jobSince = 0, tableSince = 0;
         readonly List<Doc> rcRetry = new List<Doc>(), jobRetry = new List<Doc>();
+        // 출력은 됐는데 서버에 '출력함' 기록이 실패한 것 (무선이 잠깐 끊길 때) — 다시 출력하지 말고 기록만 나중에 다시
+        readonly List<KeyValuePair<string, Dictionary<string, object>>> markQ = new List<KeyValuePair<string, Dictionary<string, object>>>();
+        void Mark(string path, Dictionary<string, object> f)
+        {
+            try { Fire.Patch(path, f); }
+            catch { lock (markQ) markQ.Add(new KeyValuePair<string, Dictionary<string, object>>(path, f)); Log("출력은 됐는데 서버 기록이 실패 — 나중에 다시 기록해요 (두 번 출력 안 함)"); }
+        }
+        void FlushMarks()
+        {
+            List<KeyValuePair<string, Dictionary<string, object>>> q;
+            lock (markQ) { q = markQ.ToList(); markQ.Clear(); }
+            foreach (var m in q) { try { Fire.Patch(m.Key, m.Value); } catch { lock (markQ) markQ.Add(m); } }
+        }
         Dictionary<string, long> tpSeen = new Dictionary<string, long>();
         Thread loop;
         public string Me { get { return Cfg.Pos > 0 ? "pos" + Cfg.Pos : null; } }
@@ -319,7 +332,7 @@ namespace Matbap
                         if (Running)
                         {
                             Table();                                    // 2초마다
-                            if (tick % 2 == 0) Receipts();              // 4초마다
+                            if (tick % 2 == 0) { FlushMarks(); Receipts(); }   // 4초마다
                             if (tick % 16 == 5) Jobs();                 // 32초마다
                             if (tick % 6 == 3) Reopen();                // 12초마다
                         }
@@ -414,8 +427,8 @@ namespace Matbap
                     WriteOut(o, bytes, false);
                 }
                 foreach (OutPort o in k) WaitOut(o);
-                Fire.Patch("receipts/" + r.Id, new Dictionary<string, object> { { "printed." + me, true } });
                 Log(from.Replace("pos", "") + "번 포스 주문지 출력함 (" + Fs.Str(r.F, "src") + ")");
+                Mark("receipts/" + r.Id, new Dictionary<string, object> { { "printed." + me, true } });   // 기록 실패해도 다시 출력 안 함
             }
             catch (Exception e) { doneRc.Remove(r.Id); rcRetry.Add(r); Log("출력 실패: " + e.Message); }
         }
@@ -465,9 +478,9 @@ namespace Matbap
                     byte[] bytes = Convert.FromBase64String(data);
                     foreach (OutPort o in mine) WriteOut(o, bytes, false);
                     foreach (OutPort o in mine) WaitOut(o);
-                    if (targets != null) Fire.Patch("printJobs/" + d.Id, new Dictionary<string, object> { { "doneBy." + me, Fs.NowMs() } });
-                    else Fire.Patch("printJobs/" + d.Id, new Dictionary<string, object> { { "done", true }, { "doneAt", Fs.NowMs() }, { "by", me } });
                     Log("출력함: " + (Fs.Str(j, "what") ?? "관리자 출력"));
+                    if (targets != null) Mark("printJobs/" + d.Id, new Dictionary<string, object> { { "doneBy." + me, Fs.NowMs() } });
+                    else Mark("printJobs/" + d.Id, new Dictionary<string, object> { { "done", true }, { "doneAt", Fs.NowMs() }, { "by", me } });
                 }
                 catch (Exception e) { doneJobs.Remove(d.Id); jobRetry.Add(d); Log("관리자 출력 실패: " + e.Message); }
             }
