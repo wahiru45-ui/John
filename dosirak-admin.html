@@ -1254,7 +1254,13 @@ function openAdj(p, ym, mNum) {
     } catch (err) { alert("저장 실패: " + err.message); el.disabled = false; }
   });
   $("aCut").addEventListener("input", () => { cut = num($("aCut").value); $("aCut").value = fmt(cut); draw("cut"); });
-  const close = () => bg.remove();
+  // 휴대폰 뒤로가기 → 이 창만 닫히게 (가게 앱 처음 화면으로 나가지 않게)
+  let closed = false;
+  const shut = () => { if (closed) return; closed = true; bg.remove(); window.removeEventListener("popstate", onPop); };
+  const onPop = () => shut();
+  history.pushState({ dsSheet: 1 }, "");
+  window.addEventListener("popstate", onPop);
+  const close = () => { if (closed) return; if (history.state && history.state.dsSheet) history.back(); else shut(); };
   bg.addEventListener("click", e => { if (e.target === bg) close(); });
   $("aCancel").onclick = close;
   const save = async amount => {
