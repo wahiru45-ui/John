@@ -183,6 +183,11 @@
   .hist .hhead .w { color: #888; font-weight: 400; font-size: 14px; }
   .hist .hmeal { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #555; margin-top: 3px; }
   .hist .hmeal span:first-child { flex: 1; }
+  .hist .hmeal { align-items: center; }
+  .hist .hmeal small { color: #999; }
+  .hist .iprice { display: flex; align-items: center; gap: 3px; font-size: 14px; white-space: nowrap; }
+  .hist .iprice input { width: 84px; text-align: right; padding: 5px 8px; font-size: 15px; font-weight: 700; border: 1.5px solid #9bc29b; border-radius: 8px; background: #f4fbf5; margin: 0; }
+  .hist .iprice input:focus { outline: none; border-color: #2a7a2a; background: #fff; }
   .hist .htot { display: flex; justify-content: space-between; font-size: 17px; font-weight: 800; padding: 12px 0 2px; }
   .hist .hadj { display: flex; justify-content: space-between; font-size: 14px; color: #2a7a2a; }
   .bcard .bc-btns button { padding: 10px 2px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -1175,19 +1180,25 @@ function monthSummary() {
 }
 let billCache = null;
 
-// 손님의 그 달 날짜별 주문 목록 (📅 창 위쪽)
+// 손님의 그 달 날짜별 주문 목록 (📅 창 위쪽) — 도시락 값(개당)을 바로 고칠 수 있어요
+function custMonthOrders(p, ym) {
+  const list = [];
+  subs.filter(s => s.status === "진행중" && custKey(s) === p.k)
+    .forEach(s => s.orders.forEach((o, oi) => { if (o.date.startsWith(ym)) list.push({ s, o, oi }); }));
+  return list;
+}
 function histHtml(p, ym) {
   const byDay = {};
-  subs.filter(s => s.status === "진행중" && custKey(s) === p.k)
-    .forEach(s => s.orders.filter(o => o.date.startsWith(ym)).forEach(o => (byDay[o.date] = byDay[o.date] || []).push(o)));
+  custMonthOrders(p, ym).forEach(x => (byDay[x.o.date] = byDay[x.o.date] || []).push(x));
   const days = Object.keys(byDay).sort();
   const html = days.map(d => {
-    const os = byDay[d].sort((a, b) => MEALS.indexOf(mealOf(a)) - MEALS.indexOf(mealOf(b)));
-    const sum = os.reduce((a, o) => a + (o.amount || 0), 0);
+    const xs = byDay[d].sort((a, b) => MEALS.indexOf(mealOf(a.o)) - MEALS.indexOf(mealOf(b.o)));
+    const sum = xs.reduce((a, x) => a + (x.o.amount || 0), 0);
     return `<div class="hday"><div class="hhead"><span>${label(d)}</span><span>${won(sum)}</span></div>
-      ${os.map(o => `<div class="hmeal"><span>${mealOf(o)} · ${o.items.map(i => `${esc(i.name)} ${i.qty}개`).join(", ")}</span><span>${won(o.amount || 0)}</span></div>`).join("")}</div>`;
+      ${xs.map(x => x.o.items.map((i, ii) => `<div class="hmeal"><span>${ii ? "" : mealOf(x.o) + " · "}${esc(i.name)} ${i.qty}개${i.qty > 1 ? ` <small>(${won(i.qty * i.price)})</small>` : ""}</span>
+        <label class="iprice"><input inputmode="numeric" data-sid="${x.s.id}" data-oi="${x.oi}" data-ii="${ii}" value="${Number(i.price || 0).toLocaleString("ko-KR")}">원</label></div>`).join("")).join("")}</div>`;
   }).join("");
-  return `<div class="asub">${days.length}일 · ${p.boxes}개</div>${html || `<div class="asub">이번 달 주문이 없어요</div>`}
+  return `<div class="asub">${days.length}일 · ${p.boxes}개 · <span style="color:#2a6a3a">도시락 값(개당)을 눌러서 고칠 수 있어요</span></div>${html || `<div class="asub">이번 달 주문이 없어요</div>`}
     <div class="htot"><span>이용 금액</span><span>${won(p.money)}</span></div>`;
 }
 
@@ -1197,7 +1208,7 @@ function openAdj(p, ym, mNum) {
   const bg = document.createElement("div"); bg.className = "adjbg";
   bg.innerHTML = `<div class="adjsh hist" role="dialog" aria-label="날짜별 주문 내역과 금액 조절">
     <h3>📅 ${esc(p.name || "")}님 ${mNum}월 주문</h3>
-    ${histHtml(p, ym)}
+    <div id="hWrap">${histHtml(p, ym)}</div>
     <div class="aflab" style="margin-top:16px;padding-top:12px;border-top:2px solid #333">✂️ 빼 줄 금액</div>
     <div class="ain"><input id="aCut" inputmode="numeric" autocomplete="off"><span>원</span></div>
     <div class="aerr" id="aErr"></div>
@@ -1220,6 +1231,28 @@ function openAdj(p, ym, mNum) {
   };
   $("aMemo").value = p.adjMemo || "";
   draw();
+  // 도시락 값(개당) 고치기 → 그 식사 금액과 신청서 합계를 다시 계산해서 저장
+  $("hWrap").addEventListener("input", e => { const el = e.target.closest("input[data-sid]"); if (el) { const n = num(el.value); el.value = n ? n.toLocaleString("ko-KR") : ""; } });
+  $("hWrap").addEventListener("change", async e => {
+    const el = e.target.closest("input[data-sid]"); if (!el) return;
+    const sub = subs.find(x => x.id === el.dataset.sid); if (!sub) return;
+    const oi = +el.dataset.oi, ii = +el.dataset.ii, price = num(el.value);
+    const orders = sub.orders.map((o, k) => {
+      if (k !== oi) return o;
+      const items = o.items.map((it, j) => j === ii ? { ...it, price } : it);
+      return { ...o, items, amount: items.reduce((a, it) => a + it.qty * it.price, 0) };
+    });
+    el.disabled = true;
+    try {
+      await updateDoc(doc(db, "subscriptions", sub.id), { orders, total: orders.reduce((a, o) => a + (o.amount || 0), 0) });
+      sub.orders = orders;
+      p.money = custMonthOrders(p, ym).reduce((a, x) => a + (x.o.amount || 0), 0);
+      const y = $("hWrap").parentElement.scrollTop;
+      $("hWrap").innerHTML = histHtml(p, ym);
+      $("hWrap").parentElement.scrollTop = y;
+      draw();
+    } catch (err) { alert("저장 실패: " + err.message); el.disabled = false; }
+  });
   $("aCut").addEventListener("input", () => { cut = num($("aCut").value); $("aCut").value = fmt(cut); draw("cut"); });
   const close = () => bg.remove();
   bg.addEventListener("click", e => { if (e.target === bg) close(); });
