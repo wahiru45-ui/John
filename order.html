@@ -2369,6 +2369,11 @@ $("copyBank").onclick = async () => {
 const KEY = "mbj-customer";
 let AX = { for: "", jibun: "", road: "" };   // 주소 검색에서 고른 지번·도로명
 const digits = s => s.replace(/\D/g, "");
+// 장난·가짜 주문 막기: 휴대폰 번호(010 11자리)와 예시 이름 확인
+const fakePhone = p => /^010(\d)\1{7}$/.test(p) || /^010(12345678|23456789|87654321|98765432|11112222|12341234)$/.test(p);
+const phoneOK = p => /^010\d{8}$/.test(p) && !fakePhone(p);
+const nameOK = n => !/^(홍길동|홍 길 동|테스트|test|ㅇㅇ|ㅁㅁ|asdf|aaa)$/i.test(String(n || "").trim());
+
 let editing = false;
 const setRadio = (name, v) => { const r = document.querySelector(`input[name=${name}][value="${v}"]`); if (r) r.checked = true; };
 function loadInfo() {
@@ -2405,7 +2410,7 @@ function bothAddr() {
   return { jibunAddr: add(j), roadAddr: add(r) };
 }
 const fullAddr = () => [$("cAddr").value.trim(), $("cAddr2").value.trim()].filter(Boolean).join(" ");
-const infoOK = () => { const p = digits($("cPhone").value); return p.length >= 10 && p.length <= 11 && (val("how") !== "delivery" || $("cAddr").value.trim().length >= 5); };
+const infoOK = () => { const p = digits($("cPhone").value); return phoneOK(p) && nameOK($("cName").value) && (val("how") !== "delivery" || $("cAddr").value.trim().length >= 5); };
 function showInfo() {
   const card = !editing && infoOK();
   $("savedCard").classList.toggle("hide", !card);
@@ -2473,7 +2478,8 @@ $("submit").onclick = async () => {
   };
   if (!order.items.length) return;
   const phone = digits($("cPhone").value);
-  if (phone.length < 10 || phone.length > 11) { editing = true; showInfo(); $("err").textContent = "전화번호를 정확히 입력해 주세요."; $("cPhone").focus(); return; }
+  if (!phoneOK(phone)) { editing = true; showInfo(); $("err").textContent = "휴대폰 번호(010으로 시작하는 11자리)를 정확히 입력해 주세요."; $("cPhone").focus(); return; }
+  if (!nameOK($("cName").value)) { editing = true; showInfo(); $("err").textContent = "주문하시는 분 이름을 정확히 입력해 주세요."; $("cName").focus(); return; }
   const address = fullAddr();
   if (order.type === "delivery" && $("cAddr").value.trim().length < 5) { editing = true; showInfo(); $("err").textContent = "배달 주소를 입력해 주세요. '주소 검색'을 누르면 쉽게 찾을 수 있어요."; $("cAddr").focus(); return; }
   order.customer = { name: $("cName").value.trim().slice(0, 30), phone, address: order.type === "delivery" ? address.slice(0, 150) : "" };
