@@ -1,0 +1,27 @@
+name: 45일 지난 배달앱 주문지 지우기
+
+# 주문지 공유(receipts)에 저장된 배달앱 주문지 중 45일 지난 것만 매일 지워요 (수요 예측이 최근 45일을 써요).
+# 주문·결제·손님 기록은 건드리지 않아요.
+on:
+  schedule:
+    - cron: '41 20 * * *'   # 매일 새벽 5시 41분 (한국 시간)
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: '세어 보기만 (지우지 않음)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 지우기
+        env:
+          SA: ${{ secrets.FIREBASE_SA_KEY }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
+        run: node .github/clean-receipts.mjs

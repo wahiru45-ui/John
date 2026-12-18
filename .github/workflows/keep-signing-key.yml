@@ -1,0 +1,26 @@
+name: 앱 서명 열쇠 보관 기한 늘리기
+
+# 깃허브 임시 보관함은 7일 동안 안 쓰면 지워져요. 3일마다 한 번 꺼내 봐서 안 지워지게 해요.
+# 열쇠가 없으면 실패로 끝나서 깃허브가 메일로 알려줘요.
+on:
+  schedule:
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: android/app/release.jks
+          key: matbap-android-keystore-v1
+          fail-on-cache-miss: true
+      - name: 열쇠가 그대로인지 확인
+        run: |
+          keytool -list -v -keystore android/app/release.jks -storepass matbap1234 -alias matbap 2>/dev/null \
+            | grep -i 'SHA256:' | tr -d ': \t' | tr 'A-Z' 'a-z' | grep -q 'cfb4b050ecdf1986f7a5bdcd8c5db97ef4af3cd08cbddad269d328c1379a418c'
+          echo "✅ 예전과 같은 열쇠예요"
