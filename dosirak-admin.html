@@ -176,7 +176,15 @@
   .bcard .bc-adj { display: flex; justify-content: space-between; font-size: 14px; color: #2a7a2a; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ddd; }
   .bcard .bc-fin { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #d9532b; margin-top: 2px; }
   .bcard .bc-pay { font-size: 13px; color: #1b64da; margin-top: 4px; text-align: right; }
-  .bcard .bc-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .bcard .bc-btns { display: grid; grid-template-columns: 1fr 1fr 1fr 46px; gap: 6px; margin-top: 10px; }
+  .bcard .bc-btns button.calb { font-size: 20px; padding: 6px 0; }
+  .hist .hday { padding: 9px 0; border-bottom: 1px solid #eee; }
+  .hist .hhead { display: flex; justify-content: space-between; font-weight: 800; font-size: 16px; }
+  .hist .hhead .w { color: #888; font-weight: 400; font-size: 14px; }
+  .hist .hmeal { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #555; margin-top: 3px; }
+  .hist .hmeal span:first-child { flex: 1; }
+  .hist .htot { display: flex; justify-content: space-between; font-size: 17px; font-weight: 800; padding: 12px 0 2px; }
+  .hist .hadj { display: flex; justify-content: space-between; font-size: 14px; color: #2a7a2a; }
   .bcard .bc-btns button { padding: 10px 2px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .bcard .bc-btns button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
   .bcard .bc-btns button.adjb { border-color: #9bc29b; color: #2a6a3a; }
@@ -1145,6 +1153,7 @@ function monthSummary() {
         ${!paid[p.k] && isPaid(p) ? `<button class="pd" disabled>✅ 결제 완료</button>` : `<button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button>`}
         <button class="adjb" data-adj="${esc(p.k)}">✂️ 금액 조절</button>
         <button data-bill="${esc(p.k)}" ${p.phone ? "" : "disabled"}>💬 청구 문자</button>
+        <button class="calb" data-hist="${esc(p.k)}" aria-label="날짜별 주문 내역">📅</button>
       </div>
     </div>`).join("");
   const lastDay = M[M.length - 1];
@@ -1166,6 +1175,37 @@ function monthSummary() {
     ${wait.boxes ? `<div class="pend">⚠️ 이 달에 아직 확인 안 한 신청: ${wait.boxes}개 · ${won(wait.money)} (정산에 미포함)</div>` : ""}`;
 }
 let billCache = null;
+
+// ===== 손님 날짜별 주문 내역 창 =====
+function openHist(p, ym, mNum) {
+  if (!p) return;
+  const rows = [];
+  subs.filter(s => s.status === "진행중" && custKey(s) === p.k)
+    .forEach(s => s.orders.filter(o => o.date.startsWith(ym)).forEach(o => rows.push(o)));
+  const byDay = {};
+  rows.forEach(o => (byDay[o.date] = byDay[o.date] || []).push(o));
+  const days = Object.keys(byDay).sort();
+  const mOrder = m => MEALS.indexOf(m);
+  const html = days.map(d => {
+    const os = byDay[d].sort((a, b) => mOrder(mealOf(a)) - mOrder(mealOf(b)));
+    const sum = os.reduce((a, o) => a + (o.amount || 0), 0);
+    return `<div class="hday"><div class="hhead"><span>${label(d)}</span><span>${won(sum)}</span></div>
+      ${os.map(o => `<div class="hmeal"><span>${mealOf(o)} · ${o.items.map(i => `${esc(i.name)} ${i.qty}개`).join(", ")}</span><span>${won(o.amount || 0)}</span></div>`).join("")}</div>`;
+  }).join("");
+  const bg = document.createElement("div"); bg.className = "adjbg";
+  bg.innerHTML = `<div class="adjsh hist" role="dialog" aria-label="날짜별 주문 내역">
+    <h3>📅 ${esc(p.name || "")}님 ${mNum}월 주문</h3>
+    <div class="asub">${days.length}일 · ${p.boxes}개</div>
+    ${html || `<div class="asub">이번 달 주문이 없어요</div>`}
+    <div class="htot"><span>이용 금액</span><span>${won(p.money)}</span></div>
+    ${p.adj ? `<div class="hadj"><span>✂️ ${esc(p.adjMemo || "할인")}</span><span>− ${won(p.adj)}</span></div><div class="htot" style="color:#d9532b"><span>청구 금액</span><span>${won(p.bill)}</span></div>` : ""}
+    <div class="abtns" style="grid-template-columns:1fr"><button type="button" id="hClose">닫기</button></div>
+  </div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.addEventListener("click", e => { if (e.target === bg) close(); });
+  bg.querySelector("#hClose").onclick = close;
+}
 
 // ===== 금액 조절 창 =====
 function openAdj(p, ym, mNum) {
@@ -1563,6 +1603,7 @@ document.addEventListener("click", async e => {
     catch (err) { alert("삭제 실패: " + err.message); }
     return;
   }
+  if (t.dataset.hist && billCache) { openHist(billCache.per[t.dataset.hist], billCache.ym, billCache.mNum); return; }
   if (t.dataset.adj && billCache) { openAdj(billCache.per[t.dataset.adj], billCache.ym, billCache.mNum); return; }
   if (t.dataset.bill && billCache) {
     const p = billCache.per[t.dataset.bill];
