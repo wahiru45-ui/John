@@ -151,7 +151,7 @@ const DISHES = ["제육도시락", "불고기도시락", "생선까스도시락"
 const TYPES = [{ t: "보온", price: 8000 }, { t: "발열", price: 9000 }];
 const MENUS = DISHES.flatMap(d => TYPES.map(x => ({ dish: d, type: x.t, name: `${d}(${x.t})`, price: x.price })));
 const fmtAt = v => { try { const d = v && v.toDate ? v.toDate() : null; return d ? `${d.getMonth() + 1}/${d.getDate()}` : ""; } catch { return ""; } };
-const METHOD = { toss: "💳 앱 결제", bank: "🏦 계좌이체", cash: "💵 현금", card: "💳 가게 카드", transfer: "🏦 계좌이체" };
+const METHOD = { meet: "🤝 만나서 결제", toss: "💳 앱 결제", bank: "🏦 계좌이체", cash: "💵 현금", card: "💳 가게 카드", transfer: "🏦 계좌이체" };
 
 let subs = [], pays = [], setting = {}, started = false;
 let tab = "day", day = TODAY, ym = TODAY;   // ym = 결제 정산 날짜 (하루 단위)
@@ -276,8 +276,8 @@ function renderPay() {
     <div class="ln">👤 ${esc(c.name)} · ${esc(c.phone)}</div>
     <div class="prow"><span>이용 (${c.n}개)</span><span><b>${won(c.use)}</b> <button data-aedit="${esc(c.key)}" style="margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid #2f5d8a;background:#fff;color:#2f5d8a;font-size:13px;font-weight:700">✏️ 금액 수정</button></span></div>
     <div class="prow"><span>결제한 금액</span><b>${won(c.done)}</b></div>
-    ${c.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금했다고 함 · ${r.cashReceipt && r.cashReceipt.type !== "없음" ? `현금영수증 ${esc(r.cashReceipt.type)} ${esc(r.cashReceipt.no)}` : "현금영수증 필요 없음"}
-      <button data-paid="${r.id}">입금 확인했어요</button>
+    ${c.waits.map(r => `<div class="waitln">${r.method === "meet" ? `🤝 ${won(r.amount)} 만나서 결제 예정 (${esc(r.meetWay || "카드")})` : `🏦 ${won(r.amount)} 입금했다고 함 · ${r.cashReceipt && r.cashReceipt.type !== "없음" ? `현금영수증 ${esc(r.cashReceipt.type)} ${esc(r.cashReceipt.no)}` : "현금영수증 필요 없음"}`}
+      <button data-paid="${r.id}">${r.method === "meet" ? "받았어요" : "입금 확인했어요"}</button>
       <button data-pdel="${r.id}" style="background:#fff;color:#c33;border:1px solid #e0a0a0">잘못 들어온 기록 삭제</button></div>`).join("")}
     ${c.dones.map(r => `<div class="payln"><span>${METHOD[r.method] || "결제"} ${won(r.amount)} ${fmtAt(r.confirmedAt || r.at)}${r.memo ? " · " + esc(r.memo) : ""}</span>
       <button data-pedit="${r.id}">수정</button><button class="x" data-pdel="${r.id}">삭제</button></div>`).join("")}
@@ -375,7 +375,8 @@ document.addEventListener("click", async e => {
       }
     }
     if (t.dataset.paid) {
-      if (!confirm("통장에 입금된 걸 확인하셨나요?")) return;
+      const pr = pays.find(x => x.id === t.dataset.paid);
+      if (!confirm(pr && pr.method === "meet" ? "만나서 결제 받으셨나요?" : "통장에 입금된 걸 확인하셨나요?")) return;
       await updateDoc(doc(db, "groupPays", t.dataset.paid), { status: "done", confirmedAt: serverTimestamp() });
     }
     if (t.dataset.sms) {

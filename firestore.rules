@@ -97,7 +97,7 @@ service cloud.firestore {
         && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
         && request.resource.data.ym is string
         && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)
-            || (request.resource.data.method == 'bank' && request.resource.data.status == 'wait'));
+            || (request.resource.data.method in ['bank', 'meet'] && request.resource.data.status == 'wait'));
       allow list, update, delete: if request.auth != null;
     }
     // 스탬프

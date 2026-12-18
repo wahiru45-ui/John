@@ -113,9 +113,10 @@
   .paycard .prow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 15px; color: #666; }
   .paycard .prow.amt { border-top: 1px solid #eee; margin-top: 4px; color: #2b2b2b; }
   .paycard .prow.amt input { width: 130px; text-align: right; padding: 8px 10px; font-size: 17px; font-weight: 700; margin-right: 4px; }
-  .paycard .pmeth { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .paycard .pmeth button { padding: 12px 6px; border-radius: 12px; border: 1px solid #ccc; background: #fff; font-size: 15px; line-height: 1.35; }
+  .paycard .pmeth { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .paycard .pmeth button { padding: 12px 4px; border-radius: 12px; border: 1px solid #ccc; background: #fff; font-size: 15px; line-height: 1.35; }
   .paycard .pmeth button.on.t { border: 2px solid #3182f6; background: #eef5ff; color: #1b64da; font-weight: 700; }
+  .paycard .pmeth button.on.m { border: 2px solid #d9532b; background: #fff3ec; color: #b2421f; font-weight: 700; }
   .paycard .pmeth button.on.b { border: 2px solid #2a7a2a; background: #eaf6ee; color: #2a6a3a; font-weight: 700; }
   .paycard .pbtn { width: 100%; margin-top: 10px; padding: 14px; border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 700; }
   .paycard .pbtn.blue { background: #3182f6; } .paycard .pbtn.green { background: #2a7a2a; }
@@ -222,7 +223,8 @@
       <div class="prow amt"><b>결제할 금액</b><span><input id="pAmt" inputmode="numeric" autocomplete="off">원</span></div>
       <div class="pmeth">
         <button type="button" id="pmToss">💳 앱에서<br>바로 결제</button>
-        <button type="button" id="pmBank">🏦 계좌이체</button>
+        <button type="button" id="pmBank">🏦<br>계좌이체</button>
+        <button type="button" id="pmMeet">🤝 만나서<br>결제</button>
       </div>
       <div id="pToss" style="display:none">
         <div id="dpMethods"></div><div id="dpAgree"></div>
@@ -236,6 +238,12 @@
         <input id="rcNo" inputmode="numeric" placeholder="010-0000-0000" autocomplete="off">
         <label class="rcnone"><input type="checkbox" id="rcNone"> 현금영수증 필요 없어요</label>
         <button type="button" class="pbtn green" id="bankGo">입금했어요</button>
+      </div>
+      <div id="pMeet" style="display:none">
+        <label>배달 받을 때 어떻게 결제하실까요?</label>
+        <div class="rctype"><button type="button" data-mw="카드" class="on">💳 카드</button><button type="button" data-mw="현금">💵 현금</button></div>
+        <p class="hint">도시락 받으실 때 배달 직원에게 결제해 주세요.</p>
+        <button type="button" class="pbtn" id="meetGo" style="background:#d9532b;color:#fff">만나서 결제할게요</button>
       </div>
     </div>
   </section>
@@ -845,13 +853,16 @@ function renderPay() {
   $p("pUseL").textContent = `${label(payYm)} 이용 금액`;
   $p("pUse").textContent = won(use);
   $p("pPaid").textContent = won(sm.done);
-  $p("pWaitBox").innerHTML = sm.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금 확인 중이에요</div>`).join("");
+  $p("pWaitBox").innerHTML = sm.waits.map(r => r.method === "meet" ? `<div class="waitln">🤝 ${won(r.amount)} 만나서 결제 (${escH(r.meetWay || "카드")}) 예정이에요</div>` : `<div class="waitln">🏦 ${won(r.amount)} 입금 확인 중이에요</div>`).join("");
   const rest = Math.max(0, use - sm.done - sm.wait);
   if (!amtTouched && document.activeElement !== $p("pAmt")) $p("pAmt").value = rest ? rest.toLocaleString("ko-KR") : "";
   $p("pmToss").className = payWay === "toss" ? "on t" : "";
   $p("pmBank").className = payWay === "bank" ? "on b" : "";
   $p("pToss").style.display = payWay === "toss" ? "block" : "none";
   $p("pBank").style.display = payWay === "bank" ? "block" : "none";
+  $p("pmMeet").className = payWay === "meet" ? "on m" : "";
+  $p("pMeet").style.display = payWay === "meet" ? "block" : "none";
+  document.querySelectorAll(".paycard [data-mw]").forEach(b => b.classList.toggle("on", b.dataset.mw === meetWay));
   $p("pTossNote").style.display = TOSS_NOTE ? "block" : "none"; $p("pTossNote").textContent = TOSS_NOTE;
   document.querySelectorAll(".paycard [data-rc]").forEach(b => b.classList.toggle("on", b.dataset.rc === rcType));
   $p("rcNo").placeholder = rcType === "개인" ? "010-0000-0000" : "000-00-00000";
@@ -859,6 +870,7 @@ function renderPay() {
   const a = payAmt();
   $p("tossGo").textContent = a ? `${won(a)} 결제하기` : "결제하기";
   $p("bankGo").textContent = a ? `${won(a)} 입금했어요` : "입금했어요";
+  $p("meetGo").textContent = a ? `${won(a)} 만나서 결제할게요` : "만나서 결제할게요";
 }
 const payAmt = () => Math.round(Number(digits($p("pAmt").value)) || 0);
 
@@ -874,6 +886,26 @@ $p("payHead").addEventListener("click", () => { payOpen = !payOpen; renderPay();
 $p("pDay").addEventListener("change", () => { payYm = $p("pDay").value; payDayPicked = true; amtTouched = false; renderPay(); });
 $p("pmToss").addEventListener("click", () => { payWay = "toss"; renderPay(); tossInit(); });
 $p("pmBank").addEventListener("click", () => { payWay = "bank"; renderPay(); });
+var meetWay = "카드";
+$p("pmMeet").addEventListener("click", () => { payWay = "meet"; renderPay(); });
+document.querySelectorAll(".paycard [data-mw]").forEach(b => b.addEventListener("click", () => { meetWay = b.dataset.mw; renderPay(); }));
+// ----- 만나서 결제: 배달 받을 때 카드·현금으로 -----
+$p("meetGo").addEventListener("click", async () => {
+  const amount = payAmt();
+  if (!amount) { alert("결제할 금액을 넣어 주세요."); return; }
+  if (!confirm(`${won(amount)}을 도시락 받을 때 ${meetWay}로 결제하실까요?`)) return;
+  const btn = $p("meetGo"); btn.disabled = true;
+  try {
+    const ref = await addDoc(collection(db, "groupPays"), {
+      key: myKey(), name: me.name || "", phone: me.phone || "", ym: payYm, amount, method: "meet", meetWay, status: "wait",
+      at: serverTimestamp(), ...pushField()
+    });
+    me.pays.push(ref.id); saveMe(); watchPayRec(ref.id);
+    amtTouched = false;
+    alert(`알겠어요! 도시락 받으실 때 ${meetWay}로 결제해 주세요 😊`);
+  } catch (e) { console.error(e); alert("저장하지 못했어요. 잠시 후 다시 눌러 주세요."); }
+  btn.disabled = false; renderPay();
+});
 $p("pAmt").addEventListener("input", () => {
   amtTouched = true;
   const n = payAmt(); $p("pAmt").value = n ? n.toLocaleString("ko-KR") : "";
