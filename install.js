@@ -13,14 +13,15 @@
   var ua = navigator.userAgent || "";
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var isAndroid = /Android/i.test(ua);
-  var PLAY = "https://play.google.com/store/apps/details?id=kr.matbap.order";
+  var CFG = window.INSTALL_CFG || {};
+  var PLAY = "https://play.google.com/store/apps/details?id=" + (CFG.pkg || "kr.matbap.order");
   var deferred = null;
 
   var bar = document.createElement("div");
   bar.id = "installBar";
   bar.style.cssText = "display:none;align-items:center;gap:10px;padding:10px 12px;background:#1a7f4b;color:#fff;font-family:inherit;font-size:14px;line-height:1.4;word-break:keep-all";
   bar.innerHTML =
-    '<img src="app-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex:none;background:#fff">' +
+    '<img src="' + (CFG.icon || 'app-192.png') + '" alt="" style="width:40px;height:40px;border-radius:10px;flex:none;background:#fff">' +
     '<div style="flex:1;min-width:0"><b style="font-size:15px">앱으로 설치하기</b><br><span style="opacity:.8">다음부터 사진 찍지 않고 바로 주문해요</span></div>' +
     '<button type="button" id="installGo" style="flex:none;border:0;border-radius:10px;background:#fff;color:#1a7f4b;font-weight:700;font-size:15px;padding:11px 16px;font-family:inherit">설치</button>' +
     '<button type="button" id="installX" aria-label="닫기" style="flex:none;border:0;background:transparent;color:#fff;opacity:.9;font-size:22px;width:36px;height:44px;font-family:inherit">×</button>';
@@ -65,8 +66,8 @@
 
   // 안드로이드는 플레이스토어 앱으로 안내해요
   if (isAndroid) {
-    bar.querySelector("b").textContent = "앱으로 주문하면 2,000원 할인";
-    bar.querySelector("span").textContent = "플레이스토어에서 앱 받고 주문할 때마다 할인받아요";
+    bar.querySelector("b").textContent = CFG.title || "앱으로 주문하면 2,000원 할인";
+    bar.querySelector("span").textContent = CFG.sub || "플레이스토어에서 앱 받고 주문할 때마다 할인받아요";
   }
   // 아이폰·안드로이드는 바로 띠를 보여줘요
   if (isIOS || isAndroid) {
