@@ -93,7 +93,7 @@ service cloud.firestore {
     }
     match /groupPays/{id} {
       allow get: if true;
-      allow create: if request.resource.data.amount is int
+      allow create: if request.auth != null || request.resource.data.amount is int
         && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
         && request.resource.data.ym is string
         && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)

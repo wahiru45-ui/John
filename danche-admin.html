@@ -50,6 +50,22 @@
   .sw button { padding: 8px 16px; border-radius: 20px; border: 1px solid #ccc; background: #eee; font-size: 14px; font-weight: 700; min-width: 70px; }
   .sw button.on { background: #2a8a4a; color: #fff; border-color: #2a8a4a; }
   .sw button.red.on { background: #c33; border-color: #c33; }
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet .in { background: #fff; width: 100%; max-width: 520px; max-height: 88vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 16px; }
+  .sheet h3 { font-size: 18px; margin-bottom: 10px; }
+  .sheet label { display: block; font-size: 13px; color: #666; margin: 10px 0 4px; }
+  .sheet input, .sheet select, .sheet textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px; font-family: inherit; }
+  .sheet .qrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; font-size: 15px; }
+  .sheet .qrow input { width: 80px; text-align: center; }
+  .sheet .dish { font-weight: 800; margin-top: 10px; }
+  .sheet .sum { margin-top: 12px; font-size: 16px; font-weight: 700; text-align: right; }
+  .sheet .sbtns { display: flex; gap: 8px; margin-top: 14px; position: sticky; bottom: -16px; background: #fff; padding: 10px 0 16px; }
+  .sheet .sbtns button { flex: 1; padding: 13px; border-radius: 12px; border: 1px solid #ccc; background: #fff; font-size: 16px; }
+  .sheet .sbtns .save { background: #2f5d8a; border-color: #2f5d8a; color: #fff; font-weight: 700; }
+  .payln { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 14px; padding: 6px 0; border-top: 1px dashed #eee; }
+  .payln span { flex: 1; }
+  .payln button { padding: 5px 9px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 13px; }
+  .payln .x { color: #c33; border-color: #e0a0a0; }
 </style>
 </head>
 <body>
@@ -92,6 +108,7 @@
   </div>
 </div>
 
+<div id="sheet" class="sheet" style="display:none"><div class="in" id="sheetIn"></div></div>
 <script type="module">
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -102,7 +119,7 @@ const firebaseConfig = {
   appId: "1:621901289473:web:952c5951744cd9f5b40800"
 };
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, setDoc, addDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app), auth = getAuth(app);
@@ -118,6 +135,12 @@ const custKey = s => String(s.phone || "").replace(/[^0-9]/g, "") + "|" + String
 const mapUrl = a => "https://map.kakao.com/link/search/" + encodeURIComponent(String(a || "").replace(/\s*\(.*?\)\s*/g, " ").trim());
 const CUST_URL = "https://wahiru45-ui.github.io/John/danche.html";
 const TODAY = ymd(new Date());
+// 손님 화면과 같은 단체도시락 메뉴 (메뉴 × 보온/발열)
+const DISHES = ["제육도시락", "불고기도시락", "생선까스도시락", "순살돈까스도시락"];
+const TYPES = [{ t: "보온", price: 8000 }, { t: "발열", price: 9000 }];
+const MENUS = DISHES.flatMap(d => TYPES.map(x => ({ dish: d, type: x.t, name: `${d}(${x.t})`, price: x.price })));
+const fmtAt = v => { try { const d = v && v.toDate ? v.toDate() : null; return d ? `${d.getMonth() + 1}/${d.getDate()}` : ""; } catch { return ""; } };
+const METHOD = { toss: "💳 앱 결제", bank: "🏦 계좌이체", cash: "💵 현금", card: "💳 가게 카드", transfer: "🏦 계좌이체" };
 
 let subs = [], pays = [], setting = {}, started = false;
 let tab = "day", day = TODAY, ym = TODAY.slice(0, 7);
@@ -209,7 +232,9 @@ function renderDay() {
       <div class="btns">
         ${s.status === "신청" ? `<button class="pri" data-ok="${s.id}">✅ 주문 확인</button>` : ""}
         ${s.status === "진행중" && !o.delivered ? `<button class="blue" data-dv="${s.id}|${i}">🚚 배달 완료</button>` : ""}
-        ${o.delivered ? `<button data-undv="${s.id}|${i}">배달 완료 취소</button>` : `<button class="red" data-del="${s.id}|${i}">이 주문 취소</button>`}
+        <button data-edit="${s.id}|${i}">✏️ 수정</button>
+        ${o.delivered ? `<button data-undv="${s.id}|${i}">배달 완료 취소</button>` : ""}
+        <button class="red" data-del="${s.id}|${i}">🗑 삭제</button>
       </div></div>`;
   }).join("") || `<div class="empty">${label(day)} 단체 주문이 없어요</div>`;
 }
@@ -218,10 +243,10 @@ function renderPay() {
   const m = Number(ym.slice(5));
   $("mTitle").value = `${ym.slice(0, 4)}년 ${m}월`;
   const by = {};
-  const get = s => by[custKey(s)] = by[custKey(s)] || { name: s.name, company: s.company || "", phone: s.phone, use: 0, n: 0, done: 0, waits: [] };
+  const get = s => by[custKey(s)] = by[custKey(s)] || { key: custKey(s), name: s.name, company: s.company || "", phone: s.phone, use: 0, n: 0, done: 0, waits: [], dones: [] };
   subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => { if (String(o.date).startsWith(ym)) { const c = get(s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; } }); });
-  pays.forEach(r => { if (r.ym !== ym) return; const c = by[r.key] || (by[r.key] = { name: r.name, company: "", phone: r.phone, use: 0, n: 0, done: 0, waits: [] });
-    if (r.status === "done") c.done += r.amount || 0; else if (r.status === "wait") c.waits.push(r); });
+  pays.forEach(r => { if (r.ym !== ym) return; const c = by[r.key] || (by[r.key] = { key: r.key, name: r.name, company: "", phone: r.phone, use: 0, n: 0, done: 0, waits: [], dones: [] });
+    if (r.status === "done") { c.done += r.amount || 0; c.dones.push(r); } else if (r.status === "wait") c.waits.push(r); });
   const list = Object.values(by).sort((a, b) => b.use - a.use);
   const U = list.reduce((a, c) => a + c.use, 0), D = list.reduce((a, c) => a + c.done, 0);
   $("paySum").innerHTML = `${m}월 이용 <b>${won(U)}</b> · 결제 <b>${won(D)}</b><br>입금 확인 대기 ${list.reduce((a, c) => a + c.waits.length, 0)}건`;
@@ -232,8 +257,13 @@ function renderPay() {
     <div class="prow"><span>이용 (${c.n}개)</span><b>${won(c.use)}</b></div>
     <div class="prow"><span>결제한 금액</span><b>${won(c.done)}</b></div>
     ${c.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금했다고 함 · ${r.cashReceipt && r.cashReceipt.type !== "없음" ? `현금영수증 ${esc(r.cashReceipt.type)} ${esc(r.cashReceipt.no)}` : "현금영수증 필요 없음"}
-      <button data-paid="${r.id}">입금 확인했어요</button></div>`).join("")}
-    <div class="btns"><button data-sms="${esc(c.phone)}|${c.use}|${esc(c.company || c.name)}">📩 결제 안내 문자</button></div>
+      <button data-paid="${r.id}">입금 확인했어요</button>
+      <button data-pdel="${r.id}" style="background:#fff;color:#c33;border:1px solid #e0a0a0">잘못 들어온 기록 삭제</button></div>`).join("")}
+    ${c.dones.map(r => `<div class="payln"><span>${METHOD[r.method] || "결제"} ${won(r.amount)} ${fmtAt(r.confirmedAt || r.at)}${r.memo ? " · " + esc(r.memo) : ""}</span>
+      <button data-pedit="${r.id}">수정</button><button class="x" data-pdel="${r.id}">삭제</button></div>`).join("")}
+    <div class="btns"><button data-sms="${esc(c.phone)}|${c.use}|${esc(c.company || c.name)}">📩 결제 안내 문자</button>
+      <button data-padd="${esc(c.key)}">➕ 결제 직접 기록</button></div>
+    <div class="btns"><button data-cedit="${esc(c.key)}">✏️ 고객 정보 수정</button><button class="red" data-cdel="${esc(c.key)}">🗑 이 달 주문 삭제</button></div>
   </div>`).join("") || `<div class="empty">${m}월 단체 주문이 없어요</div>`;
   $("payList").dataset.link = link;
 }
@@ -263,6 +293,26 @@ document.addEventListener("click", async e => {
           ...alarm(`${label(o.date)} ${mealOf(o)} 주문이 취소됐어요.`) });
       }
     }
+    if (t.dataset.edit) return openOrderEdit(...t.dataset.edit.split("|"));
+    if (t.dataset.cedit) return openCustEdit(t.dataset.cedit);
+    if (t.dataset.padd) return openPayEdit(null, t.dataset.padd);
+    if (t.dataset.pedit) return openPayEdit(t.dataset.pedit);
+    if (t.dataset.pdel) {
+      const r = pays.find(x => x.id === t.dataset.pdel);
+      if (!confirm(`${won(r.amount)} 결제 기록을 지울까요?\n(지우면 되돌릴 수 없어요)`)) return;
+      await deleteDoc(doc(db, "groupPays", r.id));
+    }
+    if (t.dataset.cdel) {
+      const key = t.dataset.cdel, m = Number(ym.slice(5));
+      const mine = subs.filter(s => custKey(s) === key && (s.orders || []).some(o => String(o.date).startsWith(ym)));
+      const nm = mine[0] ? (mine[0].company || mine[0].name) : "이 고객";
+      if (!confirm(`${nm}의 ${m}월 주문을 모두 지울까요?\n결제 기록은 남아요.`)) return;
+      if (!confirm("정말 지울까요? 되돌릴 수 없어요.")) return;
+      for (const s of mine) {
+        const orders = (s.orders || []).filter(o => !String(o.date).startsWith(ym));
+        await updateDoc(doc(db, "groupOrders", s.id), { orders, total: orders.reduce((a, x) => a + (x.amount || 0), 0), ...(orders.length ? {} : { status: "종료" }) });
+      }
+    }
     if (t.dataset.paid) {
       if (!confirm("통장에 입금된 걸 확인하셨나요?")) return;
       await updateDoc(doc(db, "groupPays", t.dataset.paid), { status: "done", confirmedAt: serverTimestamp() });
@@ -277,6 +327,97 @@ document.addEventListener("click", async e => {
     if (t.id === "swClose") await setDoc(doc(db, "settings", "danche"), { closeAll: !setting.closeAll }, { merge: true });
   } catch (err) { alert("저장하지 못했어요: " + err.message); }
 });
+
+// ===== 수정 창 =====
+const sheet = $("sheet"), sheetIn = $("sheetIn");
+const closeSheet = () => { sheet.style.display = "none"; sheetIn.innerHTML = ""; };
+sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
+function openSheet(html, onSave) {
+  sheetIn.innerHTML = html + `<div class="sbtns"><button id="sClose">닫기</button><button class="save" id="sSave">저장</button></div>`;
+  sheet.style.display = "flex";
+  $("sClose").onclick = closeSheet;
+  $("sSave").onclick = async () => {
+    $("sSave").disabled = true;
+    try { if (await onSave() !== false) closeSheet(); } catch (err) { alert("저장하지 못했어요: " + err.message); }
+    if ($("sSave")) $("sSave").disabled = false;
+  };
+}
+const num = v => Math.max(0, Math.round(Number(String(v).replace(/[^0-9]/g, "")) || 0));
+
+// 주문 하나 수정 (날짜·식사·개수)
+function openOrderEdit(id, i) {
+  const s = subs.find(x => x.id === id); const o = s.orders[+i];
+  const have = {}; (o.items || []).forEach(it => have[it.name] = it);
+  const extra = (o.items || []).filter(it => !MENUS.some(m => m.name === it.name));
+  const rows = MENUS.map((m, k) => `${m.type === TYPES[0].t ? `<div class="dish">${m.dish}</div>` : ""}
+    <div class="qrow"><span>${m.type} ${won(m.price)}</span><input type="number" inputmode="numeric" min="0" data-q="${k}" value="${have[m.name] ? have[m.name].qty : 0}"></div>`).join("")
+    + extra.map((it, k) => `<div class="qrow"><span>${esc(it.name)} ${won(it.price)}</span><input type="number" inputmode="numeric" min="0" data-x="${k}" value="${it.qty}"></div>`).join("");
+  openSheet(`<h3>✏️ ${esc(s.company || s.name)} 주문 수정</h3>
+    <label>날짜</label><input type="date" id="eDate" value="${o.date}">
+    <label>식사</label><select id="eMeal">${MEALS.map(m => `<option ${mealOf(o) === m ? "selected" : ""}>${m}</option>`).join("")}</select>
+    <label>개수</label>${rows}<div class="sum" id="eSum"></div>`, async () => {
+    const items = [];
+    sheetIn.querySelectorAll("[data-q]").forEach(el => { const n = num(el.value), m = MENUS[+el.dataset.q]; if (n) items.push({ name: m.name, price: m.price, qty: n }); });
+    sheetIn.querySelectorAll("[data-x]").forEach(el => { const n = num(el.value), it = extra[+el.dataset.x]; if (n) items.push({ name: it.name, price: it.price, qty: n }); });
+    const orders = [...s.orders];
+    if (!items.length) {
+      if (!confirm("개수가 모두 0개예요. 이 주문을 삭제할까요?")) return false;
+      orders.splice(+i, 1);
+    } else {
+      orders[+i] = { ...o, date: $("eDate").value || o.date, meal: $("eMeal").value, items, amount: items.reduce((a, x) => a + x.price * x.qty, 0) };
+    }
+    await updateDoc(doc(db, "groupOrders", id), { orders, total: orders.reduce((a, x) => a + (x.amount || 0), 0), ...(orders.length ? {} : { status: "종료" }),
+      ...alarm(items.length ? `가게에서 ${label(orders[+i].date)} ${orders[+i].meal} 주문을 바꿨어요.` : `${label(o.date)} ${mealOf(o)} 주문이 취소됐어요.`) });
+  });
+  const upd = () => {
+    let w = 0, n = 0;
+    sheetIn.querySelectorAll("[data-q]").forEach(el => { const q = num(el.value); n += q; w += q * MENUS[+el.dataset.q].price; });
+    sheetIn.querySelectorAll("[data-x]").forEach(el => { const q = num(el.value); n += q; w += q * extra[+el.dataset.x].price; });
+    $("eSum").textContent = `합계 ${n}개 · ${won(w)}`;
+  };
+  sheetIn.addEventListener("input", upd); upd();
+}
+
+// 고객 정보 수정 (그 고객의 모든 주문에 같이 바뀜)
+function openCustEdit(key) {
+  const mine = subs.filter(s => custKey(s) === key);
+  const s = mine[0] || {};
+  const f = (id, lb, v, ph = "") => `<label>${lb}</label><input id="${id}" value="${esc(v || "")}" placeholder="${ph}">`;
+  openSheet(`<h3>✏️ 고객 정보 수정</h3>
+    ${f("cCo", "회사·단체 이름", s.company)}${f("cNm", "담당자 이름", s.name)}${f("cPh", "담당자 연락처", s.phone, "010-0000-0000")}
+    ${f("cAd", "배달 주소", s.addr)}${f("cTm", "받으실 시간", s.time)}
+    <label>요청사항</label><textarea id="cMe" rows="2">${esc(s.memo || "")}</textarea>
+    <p style="font-size:12px;color:#888;margin-top:8px">이 고객의 주문 ${mine.length}건에 모두 같이 바뀌어요.</p>`, async () => {
+    const v = { company: $("cCo").value.trim(), name: $("cNm").value.trim(), phone: $("cPh").value.trim(), addr: $("cAd").value.trim(), time: $("cTm").value.trim(), memo: $("cMe").value.trim() };
+    if (!v.name || !v.phone) { alert("담당자 이름과 연락처는 꼭 넣어 주세요."); return false; }
+    for (const x of mine) await updateDoc(doc(db, "groupOrders", x.id), v);
+    const nk = custKey(v);
+    if (nk !== key) for (const r of pays.filter(r => r.key === key)) await updateDoc(doc(db, "groupPays", r.id), { key: nk, name: v.name, phone: v.phone });
+  });
+}
+
+// 결제 기록 수정 / 직접 기록 (현금·가게 카드·계좌이체)
+function openPayEdit(id, key) {
+  const r = id ? pays.find(x => x.id === id) : null;
+  const s = r ? null : subs.find(x => custKey(x) === key);
+  const opts = r && r.method === "toss" ? ["toss"] : ["cash", "card", "transfer"];
+  openSheet(`<h3>${r ? "✏️ 결제 기록 수정" : "➕ 결제 직접 기록"}</h3>
+    <label>금액 (원)</label><input id="pAm" type="number" inputmode="numeric" value="${r ? r.amount : ""}" placeholder="예) 104000">
+    <label>결제 방법</label><select id="pMe" ${r && r.method === "toss" ? "disabled" : ""}>${opts.map(m => `<option value="${m}" ${r && (r.method === m || (r.method === "bank" && m === "transfer")) ? "selected" : ""}>${METHOD[m]}</option>`).join("")}</select>
+    <label>메모 (선택)</label><input id="pMo" value="${esc(r && r.memo || "")}" placeholder="예) 12월분 현금으로 받음">
+    ${r && r.method === "toss" ? `<p style="font-size:12px;color:#c33;margin-top:8px">앱 결제는 여기서 금액만 고쳐져요. 실제 결제 취소는 토스페이먼츠에서 해 주세요.</p>` : ""}`, async () => {
+    const amount = num($("pAm").value);
+    if (!amount) { alert("금액을 넣어 주세요."); return false; }
+    const memo = $("pMo").value.trim();
+    if (r) {
+      const up = { amount, memo };
+      if (r.method !== "toss") up.method = $("pMe").value;
+      await updateDoc(doc(db, "groupPays", r.id), up);
+    } else {
+      await addDoc(collection(db, "groupPays"), { key, name: s ? s.name : "", phone: s ? s.phone : "", ym, amount, method: $("pMe").value, status: "done", memo, manual: true, at: serverTimestamp(), confirmedAt: serverTimestamp() });
+    }
+  });
+}
 
 // 자동 수락이 켜져 있으면 대기 중인 주문을 바로 확인
 const autoDone = new Set();
