@@ -423,6 +423,13 @@ const ALARM_ARRIVE = "{이름}님, 도시락이 도착했어요 🍱\n맛있게 
 const TABS = ["전체", "신청", "진행중", "종료"];
 let editing = null;   // 수정 중인 신청 id
 let view = "day";      // day | week | list
+// 휴대폰 뒤로가기: 배달·주문·정산·식단 탭 사이를 거꾸로 이동 (처음 화면으로 튕기지 않게)
+try { history.replaceState({ dsView: view }, ""); } catch {}
+window.addEventListener("popstate", e => {
+  const v = e.state && e.state.dsView;
+  if (!v || v === view) return;
+  view = v; render(); if (view === "menu") renderMenu(); window.scrollTo(0, 0);
+});
 let q = "";            // 검색어
 const open = {};       // 펼쳐진 손님 (전화번호)
 let draft = null;
@@ -1638,7 +1645,10 @@ document.addEventListener("click", async e => {
     location.href = `sms:${p.phone.replace(/[^0-9]/g, "")}?body=${encodeURIComponent(msg)}`;
   }
   if (t.id === "addNew") { startNew(); return; }
-  if (t.dataset.view) { view = t.dataset.view; render(); if (view === "menu") renderMenu(); window.scrollTo(0, 0); return; }
+  if (t.dataset.view) {
+    if (t.dataset.view !== view) history.pushState({ dsView: t.dataset.view }, "");   // 뒤로가기 → 앞 화면(탭)으로
+    view = t.dataset.view; render(); if (view === "menu") renderMenu(); window.scrollTo(0, 0); return;
+  }
   if (t.dataset.arrive) {
     const s = subs.find(x => x.id === t.dataset.arrive);
     if (!s) return;
