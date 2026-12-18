@@ -312,8 +312,7 @@ function renderPay() {
       <button data-pdel="${r.id}" style="background:#fff;color:#c33;border:1px solid #e0a0a0">잘못 들어온 기록 삭제</button></div>`).join("")}
     ${c.dones.map(r => `<div class="payln"><span>${METHOD[r.method] || "결제"} ${won(r.amount)} ${fmtAt(r.confirmedAt || r.at)}${r.memo ? " · " + esc(r.memo) : ""}</span>
       <button data-pedit="${r.id}">수정</button><button class="x" data-pdel="${r.id}">삭제</button></div>`).join("")}
-    <div class="btns"><button data-dsms="${esc(c.key)}|${ym}">📩 이 날 청구 문자</button>
-      <button data-padd="${esc(c.key)}">➕ 결제 직접 기록</button></div>
+    <div class="btns"><button data-dsms="${esc(c.key)}|${ym}">📩 이 날 청구 문자</button></div>
     <div class="btns"><button data-cedit="${esc(c.key)}">✏️ 고객 정보 수정</button><button class="red" data-cdel="${esc(c.key)}">🗑 이 날 주문 삭제</button></div>
   </div>`).join("") || `<div class="empty">${m} 단체 주문이 없어요</div>`;
   $("payList").dataset.link = link;
@@ -416,7 +415,8 @@ document.addEventListener("click", async e => {
     }
     if (t.dataset.dsms) {
       // 일자별 청구 문자: 그날 식사별 메뉴·개수·금액 + 그날 결제 링크
-      const [key, d] = t.dataset.dsms.split("|");
+      // 고객 키에 "|"가 들어 있어서 날짜는 맨 뒤 "|" 다음에서 떼어요
+      const v = t.dataset.dsms, cut = v.lastIndexOf("|"), key = v.slice(0, cut), d = v.slice(cut + 1);
       const mine = subs.filter(x => x.status === "진행중" && custKey(x) === key);
       const rows = []; mine.forEach(x => (x.orders || []).forEach(o => { if (o.date === d) rows.push(o); }));
       rows.sort((a, b) => MEALS.indexOf(mealOf(a)) - MEALS.indexOf(mealOf(b)));
