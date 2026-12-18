@@ -294,7 +294,7 @@ function renderPay() {
   $("mTitle").value = `${m} 결제 정산`;
   const by = {};
   const get = s => by[custKey(s)] = by[custKey(s)] || { key: custKey(s), name: s.name, company: s.company || "", phone: s.phone, use: 0, n: 0, done: 0, waits: [], dones: [] };
-  subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => { if (o.date === ym) { const c = get(s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; } }); });
+  subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => { if (o.date === ym) { const c = get(s); c.use += o.amount || 0; c.n += qtyOf(o); c.meals = c.meals || {}; c.meals[mealOf(o)] = (c.meals[mealOf(o)] || 0) + qtyOf(o); if (s.company) c.company = s.company; } }); });
   pays.forEach(r => { if (r.ym !== ym) return; const c = by[r.key] || (by[r.key] = { key: r.key, name: r.name, company: "", phone: r.phone, use: 0, n: 0, done: 0, waits: [], dones: [] });
     if (r.status === "done") { c.done += r.amount || 0; c.dones.push(r); } else if (r.status === "wait") c.waits.push(r); });
   const list = Object.values(by).sort((a, b) => b.use - a.use);
@@ -304,7 +304,7 @@ function renderPay() {
   $("payList").innerHTML = list.map(c => `<div class="card">
     <div class="top"><span class="co">${esc(c.company || c.name)}</span><span class="tag ${c.done >= c.use && c.use ? "ok" : "wait"}">${c.done >= c.use && c.use ? "결제 끝" : "결제 전"}</span></div>
     <div class="ln">👤 ${esc(c.name)} · ${esc(c.phone)}</div>
-    <div class="prow"><span>이용 (${c.n}개)</span><span><b>${won(c.use)}</b> <button data-aedit="${esc(c.key)}" style="margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid #2f5d8a;background:#fff;color:#2f5d8a;font-size:13px;font-weight:700">✏️ 금액 수정</button></span></div>
+    <div class="prow"><span>${c.meals ? `<b style="color:#d9532b">${MEALS.filter(m => c.meals[m]).map(m => `${m} ${c.meals[m]}개`).join(" · ")}</b> 이용` : `이용 (${c.n}개)`}</span><span><b>${won(c.use)}</b> <button data-aedit="${esc(c.key)}" style="margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid #2f5d8a;background:#fff;color:#2f5d8a;font-size:13px;font-weight:700">✏️ 금액 수정</button></span></div>
     <div class="prow"><span>결제한 금액</span><b>${won(c.done)}</b></div>
     ${c.waits.map(r => `<div class="waitln">${r.method === "meet" ? `🤝 ${won(r.amount)} 만나서 결제 예정 (${esc(r.meetWay || "카드")})` : `🏦 ${won(r.amount)} 입금했다고 함 · ${r.cashReceipt && r.cashReceipt.type !== "없음" ? `현금영수증 ${esc(r.cashReceipt.type)} ${esc(r.cashReceipt.no)}` : "현금영수증 필요 없음"}`}
       <button data-paid="${r.id}">${r.method === "meet" ? "받았어요" : "입금 확인했어요"}</button>
@@ -318,21 +318,23 @@ function renderPay() {
   $("payList").dataset.link = link;
 }
 
+let monthData = {};
 // 월간 정산: 회사별 한 달 합계 + 날짜별 이용·결제
 function renderMonth() {
   const mon = ym.slice(0, 7), mNum = Number(mon.slice(5));
   $("mTitle").value = `${mon.slice(0, 4)}년 ${mNum}월 월간 정산`;
   const by = {};
   const get = (key, s) => by[key] = by[key] || { key, name: s.name, company: s.company || "", phone: s.phone, use: 0, n: 0, done: 0, wait: 0, days: {} };
-  const dayOf = (c, d) => c.days[d] = c.days[d] || { use: 0, done: 0 };
+  const dayOf = (c, d) => c.days[d] = c.days[d] || { use: 0, done: 0, meals: {} };
   subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => {
     if (!String(o.date).startsWith(mon)) return;
-    const c = get(custKey(s), s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; dayOf(c, o.date).use += o.amount || 0; }); });
+    const c = get(custKey(s), s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; const dd = dayOf(c, o.date); dd.use += o.amount || 0; const ml = mealOf(o); dd.meals[ml] = (dd.meals[ml] || 0) + qtyOf(o); }); });
   pays.forEach(r => { if (!String(r.ym || "").startsWith(mon)) return;
     const c = get(r.key, r);
     if (r.status === "done") { c.done += r.amount || 0; dayOf(c, r.ym.length === 10 ? r.ym : mon + "-??").done += r.amount || 0; }
     else if (r.status === "wait") c.wait += r.amount || 0; });
   const list = Object.values(by).sort((a, b) => b.use - a.use);
+  monthData = by;
   const U = list.reduce((a, c) => a + c.use, 0), D = list.reduce((a, c) => a + c.done, 0), N = list.reduce((a, c) => a + c.n, 0);
   $("paySum").innerHTML = `${mNum}월 이용 <b>${won(U)}</b> (${N}개) · 결제 <b>${won(D)}</b><br>남은 금액 <b style="color:#d9532b">${won(Math.max(0, U - D))}</b> · 거래처 ${list.length}곳${fakeBox(pays.filter(r => String(r.ym || "").startsWith(mon)))}`;
   $("payList").innerHTML = list.map(c => {
@@ -347,9 +349,11 @@ function renderMonth() {
       <div class="prow"><span>남은 금액</span><b style="color:${rest ? "#d9532b" : "#2a8a4a"}">${won(rest)}</b></div>
       <table class="mtab"><tr><th>날짜</th><th>이용</th><th>결제</th><th>남음</th></tr>
         ${days.map(d => { const x = c.days[d], r = Math.max(0, x.use - x.done);
-          return `<tr class="go" data-goday="${d.includes("?") ? "" : d}"><td>${d.includes("?") ? "날짜 없음" : label(d)}</td><td>${won(x.use)}</td><td>${won(x.done)}</td><td class="${r ? "rest" : "ok"}">${r ? won(r) : "✓"}</td></tr>`; }).join("")}
+          const ms = MEALS.filter(m => x.meals[m]).map(m => `${m} ${x.meals[m]}개`).join(" · ");
+          return `<tr class="go" data-goday="${d.includes("?") ? "" : d}"><td>${d.includes("?") ? "날짜 없음" : label(d)}${ms ? `<br><small style="color:#d9532b;font-weight:700">${ms}</small>` : ""}</td><td>${won(x.use)}</td><td>${won(x.done)}</td><td class="${r ? "rest" : "ok"}">${r ? won(r) : "✓"}</td></tr>`; }).join("")}
       </table>
       <p style="font-size:12px;color:#888;margin-top:6px">날짜를 누르면 그날 일별 정산으로 가요</p>
+      <div class="btns"><button class="blue" data-msms="${esc(c.key)}">📩 ${mNum}월 청구 문자 보내기</button></div>
     </div>`;
   }).join("") || `<div class="empty">${mNum}월 단체 주문이 없어요</div>`;
 }
@@ -408,6 +412,15 @@ document.addEventListener("click", async e => {
       const pr = pays.find(x => x.id === t.dataset.paid);
       if (!confirm(pr && pr.method === "meet" ? "만나서 결제 받으셨나요?" : "통장에 입금된 걸 확인하셨나요?")) return;
       await updateDoc(doc(db, "groupPays", t.dataset.paid), { status: "done", confirmedAt: serverTimestamp() });
+    }
+    if (t.dataset.msms) {
+      const c = monthData[t.dataset.msms]; if (!c) return;
+      const mNum = Number(ym.slice(5, 7)), rest = Math.max(0, c.use - c.done);
+      const lines = Object.keys(c.days).filter(d => !d.includes("?")).sort().map(d => {
+        const x = c.days[d], ms = MEALS.filter(m => x.meals[m]).map(m => `${m} ${x.meals[m]}개`).join("·");
+        return `${label(d)} ${ms} ${won(x.use)}${x.done >= x.use && x.use ? " (결제 완료)" : ""}`; }).join("\n");
+      const body = `${c.company || c.name} 담당자님, 맛있는밥집 단체도시락 ${mNum}월 이용 내역이에요.\n\n${lines}\n\n이용 ${won(c.use)} · 결제 ${won(c.done)}\n남은 금액 ${won(rest)}\n\n결제 링크: ${CUST_URL}?pay=1\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
+      location.href = `sms:${String(c.phone || "").replace(/[^0-9]/g, "")}${/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
     }
     if (t.dataset.sms) {
       const [ph, use, nm] = t.dataset.sms.split("|");
