@@ -143,7 +143,7 @@ const fmtAt = v => { try { const d = v && v.toDate ? v.toDate() : null; return d
 const METHOD = { toss: "💳 앱 결제", bank: "🏦 계좌이체", cash: "💵 현금", card: "💳 가게 카드", transfer: "🏦 계좌이체" };
 
 let subs = [], pays = [], setting = {}, started = false;
-let tab = "day", day = TODAY, ym = TODAY.slice(0, 7);
+let tab = "day", day = TODAY, ym = TODAY;   // ym = 결제 정산 날짜 (하루 단위)
 
 // ===== 로그인 =====
 const $ = id => document.getElementById(id);
@@ -181,7 +181,7 @@ $("dPick").value = day;
 $("dPick").onchange = () => { day = $("dPick").value || TODAY; render(); };
 const moveDay = n => { const d = new Date(day + "T00:00"); d.setDate(d.getDate() + n); day = ymd(d); $("dPick").value = day; render(); };
 $("dPrev").onclick = () => moveDay(-1); $("dNext").onclick = () => moveDay(1);
-const moveMon = n => { const d = new Date(ym + "-01T00:00"); d.setMonth(d.getMonth() + n); ym = ymd(d).slice(0, 7); render(); };
+const moveMon = n => { const d = new Date(ym + "T00:00"); d.setDate(d.getDate() + n); ym = ymd(d); render(); };
 $("mPrev").onclick = () => moveMon(-1); $("mNext").onclick = () => moveMon(1);
 $("custUrl").textContent = CUST_URL;
 $("copyUrl").onclick = async () => { try { await navigator.clipboard.writeText(CUST_URL); $("copyUrl").textContent = "복사했어요 ✓"; } catch { prompt("길게 눌러 복사해 주세요", CUST_URL); } };
@@ -240,17 +240,17 @@ function renderDay() {
 }
 
 function renderPay() {
-  const m = Number(ym.slice(5));
-  $("mTitle").value = `${ym.slice(0, 4)}년 ${m}월`;
+  const m = label(ym);
+  $("mTitle").value = `${m} 결제 정산`;
   const by = {};
   const get = s => by[custKey(s)] = by[custKey(s)] || { key: custKey(s), name: s.name, company: s.company || "", phone: s.phone, use: 0, n: 0, done: 0, waits: [], dones: [] };
-  subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => { if (String(o.date).startsWith(ym)) { const c = get(s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; } }); });
+  subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => { if (o.date === ym) { const c = get(s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; } }); });
   pays.forEach(r => { if (r.ym !== ym) return; const c = by[r.key] || (by[r.key] = { key: r.key, name: r.name, company: "", phone: r.phone, use: 0, n: 0, done: 0, waits: [], dones: [] });
     if (r.status === "done") { c.done += r.amount || 0; c.dones.push(r); } else if (r.status === "wait") c.waits.push(r); });
   const list = Object.values(by).sort((a, b) => b.use - a.use);
   const U = list.reduce((a, c) => a + c.use, 0), D = list.reduce((a, c) => a + c.done, 0);
-  $("paySum").innerHTML = `${m}월 이용 <b>${won(U)}</b> · 결제 <b>${won(D)}</b><br>입금 확인 대기 ${list.reduce((a, c) => a + c.waits.length, 0)}건`;
-  const link = `${CUST_URL}?ym=${ym}`;
+  $("paySum").innerHTML = `${m} 이용 <b>${won(U)}</b> · 결제 <b>${won(D)}</b><br>입금 확인 대기 ${list.reduce((a, c) => a + c.waits.length, 0)}건`;
+  const link = `${CUST_URL}?day=${ym}`;
   $("payList").innerHTML = list.map(c => `<div class="card">
     <div class="top"><span class="co">${esc(c.company || c.name)}</span><span class="tag ${c.done >= c.use && c.use ? "ok" : "wait"}">${c.done >= c.use && c.use ? "결제 끝" : "결제 전"}</span></div>
     <div class="ln">👤 ${esc(c.name)} · ${esc(c.phone)}</div>
@@ -263,8 +263,8 @@ function renderPay() {
       <button data-pedit="${r.id}">수정</button><button class="x" data-pdel="${r.id}">삭제</button></div>`).join("")}
     <div class="btns"><button data-sms="${esc(c.phone)}|${c.use}|${esc(c.company || c.name)}">📩 결제 안내 문자</button>
       <button data-padd="${esc(c.key)}">➕ 결제 직접 기록</button></div>
-    <div class="btns"><button data-cedit="${esc(c.key)}">✏️ 고객 정보 수정</button><button class="red" data-cdel="${esc(c.key)}">🗑 이 달 주문 삭제</button></div>
-  </div>`).join("") || `<div class="empty">${m}월 단체 주문이 없어요</div>`;
+    <div class="btns"><button data-cedit="${esc(c.key)}">✏️ 고객 정보 수정</button><button class="red" data-cdel="${esc(c.key)}">🗑 이 날 주문 삭제</button></div>
+  </div>`).join("") || `<div class="empty">${m} 단체 주문이 없어요</div>`;
   $("payList").dataset.link = link;
 }
 
@@ -303,13 +303,13 @@ document.addEventListener("click", async e => {
       await deleteDoc(doc(db, "groupPays", r.id));
     }
     if (t.dataset.cdel) {
-      const key = t.dataset.cdel, m = Number(ym.slice(5));
-      const mine = subs.filter(s => custKey(s) === key && (s.orders || []).some(o => String(o.date).startsWith(ym)));
+      const key = t.dataset.cdel, m = label(ym);
+      const mine = subs.filter(s => custKey(s) === key && (s.orders || []).some(o => o.date === ym));
       const nm = mine[0] ? (mine[0].company || mine[0].name) : "이 고객";
-      if (!confirm(`${nm}의 ${m}월 주문을 모두 지울까요?\n결제 기록은 남아요.`)) return;
+      if (!confirm(`${nm}의 ${m} 주문을 모두 지울까요?\n결제 기록은 남아요.`)) return;
       if (!confirm("정말 지울까요? 되돌릴 수 없어요.")) return;
       for (const s of mine) {
-        const orders = (s.orders || []).filter(o => !String(o.date).startsWith(ym));
+        const orders = (s.orders || []).filter(o => o.date !== ym);
         await updateDoc(doc(db, "groupOrders", s.id), { orders, total: orders.reduce((a, x) => a + (x.amount || 0), 0), ...(orders.length ? {} : { status: "종료" }) });
       }
     }
@@ -319,8 +319,8 @@ document.addEventListener("click", async e => {
     }
     if (t.dataset.sms) {
       const [ph, use, nm] = t.dataset.sms.split("|");
-      const m = Number(ym.slice(5));
-      const body = `${nm} 담당자님, 맛있는밥집 단체도시락 ${m}월 이용 금액은 ${won(+use)}이에요.\n아래 링크에서 카드 결제나 계좌이체를 하실 수 있어요.\n${$("payList").dataset.link}\n\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
+      const m = label(ym);
+      const body = `${nm} 담당자님, 맛있는밥집 단체도시락 ${m} 이용 금액은 ${won(+use)}이에요.\n아래 링크에서 카드 결제나 계좌이체를 하실 수 있어요.\n${$("payList").dataset.link}\n\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
       location.href = `sms:${ph.replace(/[^0-9]/g, "")}${/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
     }
     if (t.id === "swAuto") await setDoc(doc(db, "settings", "danche"), { autoAccept: !setting.autoAccept }, { merge: true });

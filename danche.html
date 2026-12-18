@@ -214,7 +214,9 @@
   <section class="paycard" id="payCard" style="display:none">
     <div class="pchead" id="payHead"><h2>💳 도시락값 결제</h2><span class="pcarr" id="payArr">▼</span></div>
     <div class="pcbody" id="payBody" style="display:none">
-      <div class="prow"><span id="pUseL">이번 달 이용 금액</span><span id="pUse">0원</span></div>
+      <label style="margin-top:0">결제할 날짜 (하루 단위로 결제해요)</label>
+      <select id="pDay" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin-bottom:6px"></select>
+      <div class="prow"><span id="pUseL">그날 이용 금액</span><span id="pUse">0원</span></div>
       <div class="prow"><span>결제한 금액</span><span id="pPaid">0원</span></div>
       <div id="pWaitBox"></div>
       <div class="prow amt"><b>결제할 금액</b><span><input id="pAmt" inputmode="numeric" autocomplete="off">원</span></div>
@@ -791,16 +793,18 @@ document.getElementById("submit").addEventListener("click", async () => {
   }
 });
 
-// ===================== 도시락값 결제 (부분 결제 · 월말 결제) =====================
+// ===================== 도시락값 결제 (하루 단위 결제) =====================
 // 토스 키·승인 서버는 배달 주문 앱(order.html)과 같은 걸 써요
 var TOSS_CK = "live_gck_c19BLMAHFIDr4nySKtZNYuiAE6ssQqKvOf";
 var TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";
 var TOSS_OPEN = true;   // 앱 카드결제 열림 (2026-12-15: 국민·신한·하나·BC·삼성·롯데·농협·우리 승인(국민 12-16), 현대 심사 중)
 var TOSS_NOTE = "지금은 국민·신한·하나·BC·삼성·롯데·농협·우리카드로 결제할 수 있어요(SC·IBK기업 등 BC 계열 포함). 현대카드는 곧 열려요. 그 전에는 계좌이체를 이용해 주세요.";
 var PQ = new URLSearchParams(location.search);
-var payYm = /^\d{4}-\d{2}$/.test(PQ.get("ym") || "") ? PQ.get("ym") : ymd(new Date()).slice(0, 7);
+// payYm = 결제할 날짜 (YYYY-MM-DD). 결제 기록의 ym 칸에도 이 날짜를 넣어요
+var payYm = /^\d{4}-\d{2}-\d{2}$/.test(PQ.get("day") || "") ? PQ.get("day") : "";
+var payDayPicked = !!payYm;
 var payRecs = {};            // 결제 기록 번호 → 내용
-var payOpen = PQ.has("pay") || PQ.has("ym") || PQ.has("gtoss");
+var payOpen = PQ.has("pay") || PQ.has("day") || PQ.has("gtoss");
 var payWay = TOSS_OPEN ? "toss" : "bank", rcType = "개인", amtTouched = false;
 var tossW = null, tossReady = null;
 me.pays = me.pays || [];
@@ -809,24 +813,36 @@ const digits = x => String(x || "").replace(/[^0-9]/g, "");
 const myKey = () => digits(me.phone) + "|" + String(me.name || "").trim();
 const saveMe = () => { try { localStorage.setItem(LS, JSON.stringify(me)); } catch {} };
 
-function payUse() {
+function payUse(day = payYm) {
   let n = 0;
-  Object.values(live).forEach(d => { if (d.status !== "진행중") return; (d.orders || []).forEach(o => { if (String(o.date).startsWith(payYm)) n += o.amount || 0; }); });
+  Object.values(live).forEach(d => { if (d.status !== "진행중") return; (d.orders || []).forEach(o => { if (o.date === day) n += o.amount || 0; }); });
   return n;
 }
-function paySums() {
+function payDays() {
+  const set = new Set();
+  Object.values(live).forEach(d => { if (d.status !== "진행중") return; (d.orders || []).forEach(o => set.add(o.date)); });
+  Object.values(payRecs).forEach(r => { if (/^\d{4}-\d{2}-\d{2}$/.test(r.ym || "")) set.add(r.ym); });
+  return [...set].sort();
+}
+function paySums(day = payYm) {
   let done = 0, wait = 0; const waits = [];
-  Object.values(payRecs).forEach(r => { if (r.ym !== payYm) return; if (r.status === "done") done += r.amount; else if (r.status === "wait") { wait += r.amount; waits.push(r); } });
+  Object.values(payRecs).forEach(r => { if (r.ym !== day) return; if (r.status === "done") done += r.amount; else if (r.status === "wait") { wait += r.amount; waits.push(r); } });
   return { done, wait, waits };
 }
 function renderPay() {
   const card = $p("payCard"); if (!card) return;
+  const days = payDays();
+  const restOf = d => Math.max(0, payUse(d) - paySums(d).done - paySums(d).wait);
+  if (!payDayPicked || !days.includes(payYm)) {
+    const today = ymd(new Date());
+    payYm = days.find(d => d <= today && restOf(d) > 0) || days.find(d => restOf(d) > 0) || days.filter(d => d <= today).pop() || days[0] || today;
+  }
+  $p("pDay").innerHTML = days.map(d => { const r = restOf(d); return `<option value="${d}" ${d === payYm ? "selected" : ""}>${label(d)} · ${won(payUse(d))} · ${r ? "결제 전" : "결제 완료"}</option>`; }).join("");
   const use = payUse(), sm = paySums();
-  card.style.display = (me.phone && (use > 0 || sm.done || sm.wait)) ? "block" : "none";
+  card.style.display = (me.phone && days.length) ? "block" : "none";
   $p("payBody").style.display = payOpen ? "block" : "none";
   $p("payArr").textContent = payOpen ? "▲" : "▼";
-  const mNum = Number(payYm.slice(5));
-  $p("pUseL").textContent = payYm === ymd(new Date()).slice(0, 7) ? "이번 달 이용 금액" : `${mNum}월 이용 금액`;
+  $p("pUseL").textContent = `${label(payYm)} 이용 금액`;
   $p("pUse").textContent = won(use);
   $p("pPaid").textContent = won(sm.done);
   $p("pWaitBox").innerHTML = sm.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금 확인 중이에요</div>`).join("");
@@ -855,6 +871,7 @@ function watchPayRec(id) {
 me.pays.forEach(watchPayRec);
 
 $p("payHead").addEventListener("click", () => { payOpen = !payOpen; renderPay(); if (payOpen && payWay === "toss") tossInit(); });
+$p("pDay").addEventListener("change", () => { payYm = $p("pDay").value; payDayPicked = true; amtTouched = false; renderPay(); });
 $p("pmToss").addEventListener("click", () => { payWay = "toss"; renderPay(); tossInit(); });
 $p("pmBank").addEventListener("click", () => { payWay = "bank"; renderPay(); });
 $p("pAmt").addEventListener("input", () => {
@@ -918,7 +935,7 @@ $p("tossGo").addEventListener("click", async () => {
     localStorage.setItem("grpTossPend", JSON.stringify({ orderId, amount, ym: payYm, at: Date.now() }));
     const back = location.origin + location.pathname;
     await tossW.requestPayment({
-      orderId, orderName: `단체도시락 ${Number(payYm.slice(5))}월`,
+      orderId, orderName: `단체도시락 ${label(payYm)}`,
       successUrl: back + "?gtoss=ok", failUrl: back + "?gtoss=fail",
       ...(me.name ? { customerName: me.name } : {}),
       ...(digits(me.phone).length >= 10 ? { customerMobilePhone: digits(me.phone) } : {})
@@ -934,8 +951,8 @@ function payWaitOff() { const w = $p("payWait"); if (w) w.remove(); }
 async function tossBack() {
   const t = PQ.get("gtoss"); if (!t) return;
   let p = null; try { p = JSON.parse(localStorage.getItem("grpTossPend") || "null"); } catch {}
-  if (p && p.ym) payYm = p.ym;
-  history.replaceState(history.state, "", location.pathname + (p && p.ym ? "?ym=" + p.ym : ""));
+  if (p && p.ym) { payYm = p.ym; payDayPicked = true; }
+  history.replaceState(history.state, "", location.pathname + (p && p.ym ? "?day=" + p.ym : ""));
   if (t !== "ok") { if (PQ.get("code") !== "PAY_PROCESS_CANCELED") alert("결제가 완료되지 않았어요" + (PQ.get("message") ? ": " + PQ.get("message") : ".")); return; }
   const paymentKey = PQ.get("paymentKey"), orderId = PQ.get("orderId"), amount = +PQ.get("amount");
   if (!p || p.orderId !== orderId || +p.amount !== amount) { alert("결제 정보가 맞지 않아요. 가게로 전화해 주세요 (010-6572-5152)."); return; }
