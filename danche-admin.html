@@ -70,7 +70,7 @@
   .pmode button { padding: 10px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 15px; }
   .pmode button.on { background: #eaf1f8; border-color: #2f5d8a; color: #2f5d8a; font-weight: 700; }
   .mtab { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-  .mtab th, .mtab td { padding: 6px 4px; border-bottom: 1px solid #f0f0f0; text-align: right; }
+  .mtab th, .mtab td { white-space: nowrap; padding: 6px 3px; border-bottom: 1px solid #f0f0f0; text-align: right; }
   .mtab th:first-child, .mtab td:first-child { text-align: left; }
   .mtab th { color: #888; font-weight: 400; font-size: 12px; }
   .mtab tr.go { cursor: pointer; }
@@ -311,7 +311,7 @@ function renderPay() {
       <button data-pdel="${r.id}" style="background:#fff;color:#c33;border:1px solid #e0a0a0">잘못 들어온 기록 삭제</button></div>`).join("")}
     ${c.dones.map(r => `<div class="payln"><span>${METHOD[r.method] || "결제"} ${won(r.amount)} ${fmtAt(r.confirmedAt || r.at)}${r.memo ? " · " + esc(r.memo) : ""}</span>
       <button data-pedit="${r.id}">수정</button><button class="x" data-pdel="${r.id}">삭제</button></div>`).join("")}
-    <div class="btns"><button data-sms="${esc(c.phone)}|${c.use}|${esc(c.company || c.name)}">📩 결제 안내 문자</button>
+    <div class="btns"><button data-dsms="${esc(c.key)}|${ym}">📩 이 날 청구 문자</button>
       <button data-padd="${esc(c.key)}">➕ 결제 직접 기록</button></div>
     <div class="btns"><button data-cedit="${esc(c.key)}">✏️ 고객 정보 수정</button><button class="red" data-cdel="${esc(c.key)}">🗑 이 날 주문 삭제</button></div>
   </div>`).join("") || `<div class="empty">${m} 단체 주문이 없어요</div>`;
@@ -347,17 +347,17 @@ function renderMonth() {
       <div class="prow"><span>결제한 금액</span><b>${won(c.done)}</b></div>
       ${c.wait ? `<div class="prow"><span>입금 확인 대기</span><b>${won(c.wait)}</b></div>` : ""}
       <div class="prow"><span>남은 금액</span><b style="color:${rest ? "#d9532b" : "#2a8a4a"}">${won(rest)}</b></div>
-      <table class="mtab"><tr><th>날짜</th><th>이용</th><th>결제</th><th>남음</th></tr>
+      <table class="mtab"><tr><th>날짜</th><th>이용(원)</th><th>결제</th><th>남음</th><th></th></tr>
         ${days.map(d => { const x = c.days[d], r = Math.max(0, x.use - x.done);
           const ms = MEALS.filter(m => x.meals[m]).map(m => `${m} ${x.meals[m]}개`).join(" · ");
-          return `<tr class="go" data-goday="${d.includes("?") ? "" : d}"><td>${d.includes("?") ? "날짜 없음" : label(d)}${ms ? `<br><small style="color:#d9532b;font-weight:700">${ms}</small>` : ""}</td><td>${won(x.use)}</td><td>${won(x.done)}</td><td class="${r ? "rest" : "ok"}">${r ? won(r) : "✓"}</td></tr>`; }).join("")}
+          return `<tr class="go" data-goday="${d.includes("?") ? "" : d}"><td>${d.includes("?") ? "날짜 없음" : label(d)}${ms ? `<br><small style="color:#d9532b;font-weight:700">${ms}</small>` : ""}</td><td>${x.use.toLocaleString("ko-KR")}</td><td>${x.done.toLocaleString("ko-KR")}</td><td class="${r ? "rest" : "ok"}">${r ? r.toLocaleString("ko-KR") : "✓"}</td><td>${d.includes("?") ? "" : `<button data-dsms="${esc(c.key)}|${d}" style="padding:4px 6px;border-radius:8px;border:1px solid #2f5d8a;background:#fff;font-size:13px">📩</button>`}</td></tr>`; }).join("")}
       </table>
-      <p style="font-size:12px;color:#888;margin-top:6px">날짜를 누르면 그날 일별 정산으로 가요</p>
-      <div class="btns"><button class="blue" data-msms="${esc(c.key)}">📩 ${mNum}월 청구 문자 보내기</button></div>
+      <p style="font-size:12px;color:#888;margin-top:6px">날짜 누르면 일별 정산 · 📩 누르면 그날 청구 문자</p>
     </div>`;
   }).join("") || `<div class="empty">${mNum}월 단체 주문이 없어요</div>`;
 }
 document.addEventListener("click", e => {
+  if (e.target.closest("button")) return;
   const tr = e.target.closest("[data-goday]"); if (!tr || !tr.dataset.goday) return;
   ym = tr.dataset.goday; go(() => { payMode = "day"; });
 });
@@ -413,20 +413,19 @@ document.addEventListener("click", async e => {
       if (!confirm(pr && pr.method === "meet" ? "만나서 결제 받으셨나요?" : "통장에 입금된 걸 확인하셨나요?")) return;
       await updateDoc(doc(db, "groupPays", t.dataset.paid), { status: "done", confirmedAt: serverTimestamp() });
     }
-    if (t.dataset.msms) {
-      const c = monthData[t.dataset.msms]; if (!c) return;
-      const mNum = Number(ym.slice(5, 7)), rest = Math.max(0, c.use - c.done);
-      const lines = Object.keys(c.days).filter(d => !d.includes("?")).sort().map(d => {
-        const x = c.days[d], ms = MEALS.filter(m => x.meals[m]).map(m => `${m} ${x.meals[m]}개`).join("·");
-        return `${label(d)} ${ms} ${won(x.use)}${x.done >= x.use && x.use ? " (결제 완료)" : ""}`; }).join("\n");
-      const body = `${c.company || c.name} 담당자님, 맛있는밥집 단체도시락 ${mNum}월 이용 내역이에요.\n\n${lines}\n\n이용 ${won(c.use)} · 결제 ${won(c.done)}\n남은 금액 ${won(rest)}\n\n결제 링크: ${CUST_URL}?pay=1\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
-      location.href = `sms:${String(c.phone || "").replace(/[^0-9]/g, "")}${/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
-    }
-    if (t.dataset.sms) {
-      const [ph, use, nm] = t.dataset.sms.split("|");
-      const m = label(ym);
-      const body = `${nm} 담당자님, 맛있는밥집 단체도시락 ${m} 이용 금액은 ${won(+use)}이에요.\n아래 링크에서 카드 결제나 계좌이체를 하실 수 있어요.\n${$("payList").dataset.link}\n\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
-      location.href = `sms:${ph.replace(/[^0-9]/g, "")}${/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
+    if (t.dataset.dsms) {
+      // 일자별 청구 문자: 그날 식사별 메뉴·개수·금액 + 그날 결제 링크
+      const [key, d] = t.dataset.dsms.split("|");
+      const mine = subs.filter(x => x.status === "진행중" && custKey(x) === key);
+      const rows = []; mine.forEach(x => (x.orders || []).forEach(o => { if (o.date === d) rows.push(o); }));
+      rows.sort((a, b) => MEALS.indexOf(mealOf(a)) - MEALS.indexOf(mealOf(b)));
+      const use = rows.reduce((a, o) => a + (o.amount || 0), 0);
+      const done = pays.filter(r => r.key === key && r.ym === d && r.status === "done").reduce((a, r) => a + (r.amount || 0), 0);
+      const rest = Math.max(0, use - done);
+      const s0 = mine[0] || {};
+      const lines = rows.map(o => `[${mealOf(o)}] ${itemsTxt(o)} → ${won(o.amount)}`).join("\n");
+      const body = `${s0.company || s0.name || ""} 담당자님, 맛있는밥집 단체도시락 ${label(d)} 청구 내역이에요.\n\n${lines}\n\n이용 ${won(use)}${done ? ` · 결제 ${won(done)}` : ""}\n청구 금액 ${won(rest)}\n\n결제 링크: ${CUST_URL}?day=${d}\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
+      location.href = `sms:${String(s0.phone || "").replace(/[^0-9]/g, "")}${/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
     }
     if (t.id === "swAuto") await setDoc(doc(db, "settings", "danche"), { autoAccept: !setting.autoAccept }, { merge: true });
     if (t.id === "swClose") await setDoc(doc(db, "settings", "danche"), { closeAll: !setting.closeAll }, { merge: true });
