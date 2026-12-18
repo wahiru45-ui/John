@@ -344,38 +344,46 @@ function openSheet(html, onSave) {
 }
 const num = v => Math.max(0, Math.round(Number(String(v).replace(/[^0-9]/g, "")) || 0));
 
-// 주문 하나 수정 (날짜·식사·개수)
+// 주문 하나 수정 (날짜·식사·개수·단가·최종 금액)
 function openOrderEdit(id, i) {
   const s = subs.find(x => x.id === id); const o = s.orders[+i];
   const have = {}; (o.items || []).forEach(it => have[it.name] = it);
   const extra = (o.items || []).filter(it => !MENUS.some(m => m.name === it.name));
-  const rows = MENUS.map((m, k) => `${m.type === TYPES[0].t ? `<div class="dish">${m.dish}</div>` : ""}
-    <div class="qrow"><span>${m.type} ${won(m.price)}</span><input type="number" inputmode="numeric" min="0" data-q="${k}" value="${have[m.name] ? have[m.name].qty : 0}"></div>`).join("")
-    + extra.map((it, k) => `<div class="qrow"><span>${esc(it.name)} ${won(it.price)}</span><input type="number" inputmode="numeric" min="0" data-x="${k}" value="${it.qty}"></div>`).join("");
+  // 수정할 줄: 기본 메뉴 8개 + 주문에만 있는 메뉴
+  const lines = MENUS.map(m => ({ name: m.name, dish: m.dish, type: m.type, price: have[m.name] ? have[m.name].price : m.price, qty: have[m.name] ? have[m.name].qty : 0 }))
+    .concat(extra.map(it => ({ name: it.name, dish: "", type: it.name, price: it.price, qty: it.qty })));
+  const rows = lines.map((l, k) => `${l.dish && l.type === TYPES[0].t ? `<div class="dish">${l.dish}</div>` : ""}
+    <div class="qrow"><span style="flex:1">${esc(l.type)}</span>
+      <input type="number" inputmode="numeric" min="0" data-p="${k}" value="${l.price}" style="width:96px">원
+      <span>×</span><input type="number" inputmode="numeric" min="0" data-q="${k}" value="${l.qty}" style="width:64px">개</div>`).join("");
+  let totalTouched = (o.amount || 0) !== (o.items || []).reduce((a, x) => a + x.price * x.qty, 0);
   openSheet(`<h3>✏️ ${esc(s.company || s.name)} 주문 수정</h3>
     <label>날짜</label><input type="date" id="eDate" value="${o.date}">
     <label>식사</label><select id="eMeal">${MEALS.map(m => `<option ${mealOf(o) === m ? "selected" : ""}>${m}</option>`).join("")}</select>
-    <label>개수</label>${rows}<div class="sum" id="eSum"></div>`, async () => {
+    <label>단가 × 개수</label>${rows}
+    <div class="sum" id="eSum"></div>
+    <label>최종 금액 (할인·추가 금액이 있으면 직접 고쳐 주세요)</label>
+    <input id="eTotal" type="number" inputmode="numeric" min="0">
+    <button type="button" id="eAuto" style="margin-top:6px;padding:8px 12px;border-radius:8px;border:1px solid #ccc;background:#fafafa;font-size:14px">단가 × 개수로 다시 계산</button>`, async () => {
     const items = [];
-    sheetIn.querySelectorAll("[data-q]").forEach(el => { const n = num(el.value), m = MENUS[+el.dataset.q]; if (n) items.push({ name: m.name, price: m.price, qty: n }); });
-    sheetIn.querySelectorAll("[data-x]").forEach(el => { const n = num(el.value), it = extra[+el.dataset.x]; if (n) items.push({ name: it.name, price: it.price, qty: n }); });
+    lines.forEach((l, k) => { const q = num(sheetIn.querySelector(`[data-q="${k}"]`).value), pr = num(sheetIn.querySelector(`[data-p="${k}"]`).value); if (q) items.push({ name: l.name, price: pr, qty: q }); });
     const orders = [...s.orders];
     if (!items.length) {
       if (!confirm("개수가 모두 0개예요. 이 주문을 삭제할까요?")) return false;
       orders.splice(+i, 1);
     } else {
-      orders[+i] = { ...o, date: $("eDate").value || o.date, meal: $("eMeal").value, items, amount: items.reduce((a, x) => a + x.price * x.qty, 0) };
+      const amount = num($("eTotal").value);
+      orders[+i] = { ...o, date: $("eDate").value || o.date, meal: $("eMeal").value, items, amount };
     }
     await updateDoc(doc(db, "groupOrders", id), { orders, total: orders.reduce((a, x) => a + (x.amount || 0), 0), ...(orders.length ? {} : { status: "종료" }),
       ...alarm(items.length ? `가게에서 ${label(orders[+i].date)} ${orders[+i].meal} 주문을 바꿨어요.` : `${label(o.date)} ${mealOf(o)} 주문이 취소됐어요.`) });
   });
-  const upd = () => {
-    let w = 0, n = 0;
-    sheetIn.querySelectorAll("[data-q]").forEach(el => { const q = num(el.value); n += q; w += q * MENUS[+el.dataset.q].price; });
-    sheetIn.querySelectorAll("[data-x]").forEach(el => { const q = num(el.value); n += q; w += q * extra[+el.dataset.x].price; });
-    $("eSum").textContent = `합계 ${n}개 · ${won(w)}`;
-  };
-  sheetIn.addEventListener("input", upd); upd();
+  const calc = () => { let w = 0, n = 0; lines.forEach((l, k) => { const q = num(sheetIn.querySelector(`[data-q="${k}"]`).value); n += q; w += q * num(sheetIn.querySelector(`[data-p="${k}"]`).value); }); return { w, n }; };
+  const upd = () => { const { w, n } = calc(); $("eSum").textContent = `단가 × 개수 = ${n}개 · ${won(w)}`; if (!totalTouched) $("eTotal").value = w; };
+  $("eTotal").value = o.amount || 0;
+  sheetIn.addEventListener("input", e => { if (e.target.id === "eTotal") totalTouched = true; upd(); });
+  $("eAuto").onclick = () => { totalTouched = false; upd(); };
+  upd();
 }
 
 // 고객 정보 수정 (그 고객의 모든 주문에 같이 바뀜)
