@@ -4,7 +4,7 @@
   if (standalone) return; // 이미 앱으로 열었으면 안 보여요
   if (/MatbapApp/.test(navigator.userAgent || "")) return; // 플레이스토어 앱 안에서는 안 보여요
 
-  var KEY = "installBarClosed";
+  var KEY = "installBarClosed" + ((window.INSTALL_CFG && window.INSTALL_CFG.pkg) ? "-" + window.INSTALL_CFG.pkg : "");
   try {
     var t = Number(localStorage.getItem(KEY) || 0);
     if (t && Date.now() - t < 3 * 24 * 3600 * 1000) return; // 닫으면 3일 동안 안 보여요
