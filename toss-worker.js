@@ -14,6 +14,10 @@ export default {
       try { return json(await rider(req, env)); }
       catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
     }
+    if (new URL(req.url).pathname === "/check") {
+      try { return json(await tossCheck(req, env)); }
+      catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
+    }
     if (new URL(req.url).pathname === "/push") {
       try { return json(await push(req, env)); }
       catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
@@ -34,6 +38,33 @@ export default {
     return json({ status: d.status, method: d.method, totalAmount: d.totalAmount, approvedAt: d.approvedAt, orderId: d.orderId, receipt: d.receipt && d.receipt.url, easyPay: d.easyPay && d.easyPay.provider });
   }
 };
+
+// ===================== 결제 진짜인지 확인 (/check) =====================
+// 주문·결제 기록에 적힌 결제를 토스에 직접 물어보고 결과를 tossCheck 에 적어요 (손님은 이 칸을 쓸 수 없어요)
+//   ok = 맞음 · bad = 토스에 없거나 다른 주문의 결제 · canceled = 취소된 결제 · diff = 금액이 다름 · old = 직접 확인 필요
+const CHECK_COL = { order: "onlineOrders", dosirak: "dosirakPays", group: "groupPays" };
+async function tossCheck(req, env) {
+  const b = await req.json().catch(() => ({})), col = CHECK_COL[b.kind], id = String(b.id || "");
+  if (!col || !/^[A-Za-z0-9_-]{10,40}$/.test(id)) throw Object.assign(new Error("잘못된 요청"), { status: 400 });
+  if (!env.TOSS_SECRET_KEY || !env.FIREBASE_SA) throw Object.assign(new Error("서버 설정이 없어요"), { status: 500 });
+  const tok = await gToken(env), { doc, f } = await fsGet(tok, col + "/" + id);
+  if (!doc) return { ok: false, message: "기록 없음" };
+  if (f.tossCheck) return { ok: true, result: f.tossCheck };
+  const p = b.kind === "order" ? f.payment || {} : f, orderId = b.kind === "order" ? p.tossOrderId : id, want = Number(b.kind === "order" ? f.total : f.amount);
+  if (p.method !== "toss") return { ok: false, message: "앱 결제가 아니에요" };
+  let result = "bad", paid = null;
+  if (p.paymentKey && orderId && /^[A-Za-z0-9_-]{1,200}$/.test(p.paymentKey)) {
+    const r = await fetch("https://api.tosspayments.com/v1/payments/" + encodeURIComponent(p.paymentKey), { headers: { Authorization: "Basic " + btoa(env.TOSS_SECRET_KEY + ":") } });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) {
+      paid = d.totalAmount ?? null;
+      result = d.orderId !== orderId ? "bad" : d.status === "CANCELED" ? "canceled" : !["DONE", "PARTIAL_CANCELED"].includes(d.status) ? "bad"
+        : d.totalAmount !== want || d.status !== "DONE" ? "diff" : id !== orderId ? "old" : "ok";   // 결제 하나는 같은 번호의 주문 하나에만 써요
+    } else if (d.code !== "NOT_FOUND_PAYMENT") throw new Error("토스 확인 실패 " + (d.code || r.status));   // 서버 문제면 판단하지 않아요
+  }
+  await fsPatch(tok, col + "/" + id, { tossCheck: result, tossPaid: paid });
+  return { ok: true, result };
+}
 
 // ===================== 손님 앱 알림 =====================
 const ORDER_MSG = {

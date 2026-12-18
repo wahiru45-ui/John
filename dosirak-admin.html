@@ -1064,11 +1064,27 @@ function watchPay(ym) {
 const PAY_MSG = "{이름}님, 맛있는밥집 정기 도시락 {월}월 이용 금액 안내드려요.\n{일수}일 · {개수}개\n합계 {금액}{결제}\n\n아래 링크에서 카드 결제나 계좌이체를 하실 수 있어요.\n{링크}\n\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!";
 
 // ===== 손님이 앱에서 낸 도시락값 (dosirakPays) =====
+// ===== 앱 결제가 진짜인지 서버가 토스에 확인 (결과: tossCheck) =====
+const CHECK_URL = "https://plain-sunset-1525.wahiru45.workers.dev/check";
+let checkOff = false; const checkN = new Map();
+async function askCheck(kind, id, again) {
+  const n = checkN.get(id) || 0; if (checkOff || n >= 5) return; checkN.set(id, n + 1);
+  try {
+    const r = await fetch(CHECK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, id }) }), d = await r.json();
+    if (d.code === "BAD") { checkOff = true; return; }   // 서버가 아직 예전 코드면 멈춤
+    if (d.ok) return;
+  } catch (e) { console.error("check", e); }
+  setTimeout(() => again(), 20000);
+}
+// 토스에 없거나 취소된 결제는 '결제됨'으로 세지 않아요
+const fakePay = r => r.method === "toss" && ["bad", "canceled"].includes(r.tossCheck) ? { ...r, status: "bad" } : r;
+const checkPays = (kind, list) => list.filter(r => r.method === "toss" && r.status === "done" && !r.tossCheck && !checkN.has(r.id)).slice(0, 20).forEach(r => askCheck(kind, r.id, function again() { askCheck(kind, r.id, again); }));
+const fakeBox = list => list.filter(r => r.status === "bad" || r.tossCheck === "diff").map(r => `<div style="background:#fde8e4;color:#a3271a;font-weight:700;border-radius:10px;padding:10px;margin:6px 0">${r.tossCheck === "diff" ? `⚠ ${esc(r.name || "")} 기록 ${won(r.amount)} · 토스 결제 ${won(r.tossPaid)} 금액이 달라요` : r.tossCheck === "canceled" ? `↩ ${esc(r.name || "")} ${won(r.amount)} · 취소된 결제라 뺐어요` : `🚫 ${esc(r.name || "")} ${won(r.amount)} · 토스에 없는 결제라 뺐어요`}</div>`).join("");
 let payList = [], payRecWatch = null;
 function watchPayRecs() {
   if (payRecWatch) return;
   payRecWatch = onSnapshot(collection(db, "dosirakPays"), snap => {
-    payList = snap.docs.map(d => ({ ...clean(d.data()), id: d.id }));
+    payList = snap.docs.map(d => fakePay({ ...clean(d.data()), id: d.id })); checkPays("dosirak", payList);
     if (view === "week") render();
   }, () => {});
 }
@@ -1135,7 +1151,7 @@ function monthSummary() {
   const wait = countUp(subs.filter(s => s.status === "신청").flatMap(inMon));
   return `
     <div class="sub" style="margin:2px 0 8px;color:#666">결제일: <b>${label(lastDay)}</b> (매달 마지막 날)</div>
-    ${waitBox}
+    ${waitBox}${fakeBox(payList.filter(r => r.ym === ym))}
     <div class="stitle">손님별 청구 · ${list.length}명</div>
     <div class="bcards">${custRows || `<div class="bcard">없음</div>`}</div>
     <div class="paysum"><span>입금 완료 ${won(paidMoney)}</span><span style="color:#d9532b">미입금 ${won(billTotal - paidMoney)}</span></div>

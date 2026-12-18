@@ -30,6 +30,7 @@ service cloud.firestore {
       // 가게(로그인한 직원)는 전화 주문을 바로 '접수됨'으로 넣을 수 있어요
       allow create: if staff()
                     || request.resource.data.status == 'new'
+                    && !('tossCheck' in request.resource.data)   // 결제 확인 결과는 서버만 적어요
                     && request.resource.data.items is list
                     && request.resource.data.items.size() > 0
                     && request.resource.data.items.size() <= 60
@@ -79,7 +80,7 @@ service cloud.firestore {
     // 정기도시락 도시락값 결제 기록 (앱 결제 = 결제됨, 계좌이체 = 입금 확인 대기)
     match /dosirakPays/{id} {
       allow get: if true;
-      allow create: if request.resource.data.amount is int
+      allow create: if request.resource.data.amount is int && !('tossCheck' in request.resource.data)
         && request.resource.data.amount > 0 && request.resource.data.amount <= 5000000
         && request.resource.data.ym is string
         && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)
@@ -100,7 +101,7 @@ service cloud.firestore {
     }
     match /groupPays/{id} {
       allow get: if true;
-      allow create: if staff() || request.resource.data.amount is int
+      allow create: if staff() || request.resource.data.amount is int && !('tossCheck' in request.resource.data)
         && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
         && request.resource.data.ym is string
         && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)

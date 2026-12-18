@@ -152,7 +152,7 @@ const isReady = o => ["accepted", "ready"].includes(o.status);
 // ===== 화면 =====
 function collect(o) {
   const p = o.payment || {}, amt = won(o.total);
-  if (p.method === "toss") return p.confirmed && !p.test ? `<div class="collect none"><span>📱 앱 결제 완료<small>받을 돈 없어요</small></span><b>0원</b></div>`
+  if (p.method === "toss") return p.confirmed && !p.test && !["bad", "canceled", "diff", "old"].includes(o.tossCheck) ? `<div class="collect none"><span>📱 앱 결제 완료<small>받을 돈 없어요</small></span><b>0원</b></div>`
     : `<div class="collect wait"><span>📱 앱 결제 확인 필요<small>가게에 확인해 주세요</small></span><b>${amt}</b></div>`;
   if (p.method === "card") return `<div class="collect cd"><span>💳 카드로 받기</span><b>${amt}</b></div>`;
   if (p.method === "cash") return `<div class="collect cash"><span>💵 현금으로 받기${p.receipt ? `<small>현금영수증 ${p.receiptType === "business" ? "사업자 " + esc(p.receiptNo) : "개인 " + esc(fmtPhone(p.receiptNo))}</small>` : ""}</span><b>${amt}</b></div>`;

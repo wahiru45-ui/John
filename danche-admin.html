@@ -158,6 +158,22 @@ const MENUS = DISHES.flatMap(d => TYPES.map(x => ({ dish: d, type: x.t, name: `$
 const fmtAt = v => { try { const d = v && v.toDate ? v.toDate() : null; return d ? `${d.getMonth() + 1}/${d.getDate()}` : ""; } catch { return ""; } };
 const METHOD = { meet: "🤝 만나서 결제", toss: "💳 앱 결제", bank: "🏦 계좌이체", cash: "💵 현금", card: "💳 가게 카드", transfer: "🏦 계좌이체" };
 
+// ===== 앱 결제가 진짜인지 서버가 토스에 확인 (결과: tossCheck) =====
+const CHECK_URL = "https://plain-sunset-1525.wahiru45.workers.dev/check";
+let checkOff = false; const checkN = new Map();
+async function askCheck(kind, id, again) {
+  const n = checkN.get(id) || 0; if (checkOff || n >= 5) return; checkN.set(id, n + 1);
+  try {
+    const r = await fetch(CHECK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, id }) }), d = await r.json();
+    if (d.code === "BAD") { checkOff = true; return; }   // 서버가 아직 예전 코드면 멈춤
+    if (d.ok) return;
+  } catch (e) { console.error("check", e); }
+  setTimeout(() => again(), 20000);
+}
+// 토스에 없거나 취소된 결제는 '결제됨'으로 세지 않아요
+const fakePay = r => r.method === "toss" && ["bad", "canceled"].includes(r.tossCheck) ? { ...r, status: "bad" } : r;
+const checkPays = (kind, list) => list.filter(r => r.method === "toss" && r.status === "done" && !r.tossCheck && !checkN.has(r.id)).slice(0, 20).forEach(r => askCheck(kind, r.id, function again() { askCheck(kind, r.id, again); }));
+const fakeBox = list => list.filter(r => r.status === "bad" || r.tossCheck === "diff").map(r => `<div style="background:#fde8e4;color:#a3271a;font-weight:700;border-radius:10px;padding:10px;margin:6px 0">${r.tossCheck === "diff" ? `⚠ ${esc(r.name || "")} 기록 ${won(r.amount)} · 토스 결제 ${won(r.tossPaid)} 금액이 달라요` : r.tossCheck === "canceled" ? `↩ ${esc(r.name || "")} ${won(r.amount)} · 취소된 결제라 뺐어요` : `🚫 ${esc(r.name || "")} ${won(r.amount)} · 토스에 없는 결제라 뺐어요`}</div>`).join("");
 let subs = [], pays = [], setting = {}, started = false;
 let tab = "day", day = TODAY, ym = TODAY;   // ym = 결제 정산 날짜 (하루 단위)
 
@@ -187,7 +203,7 @@ function start() {
     subs = snap.docs.map(d => ({ ...clean(d.data()), id: d.id })).map(s => ({ ...s, orders: (Array.isArray(s.orders) ? s.orders : []).filter(o => o && typeof o.date === "string") }));
     render(); autoConfirm();
   }, err => { $("dayList").innerHTML = `<div class="empty">불러오지 못했어요: ${esc(err.message)}</div>`; });
-  onSnapshot(collection(db, "groupPays"), snap => { pays = snap.docs.map(d => ({ ...clean(d.data()), id: d.id })); render(); }, () => {});
+  onSnapshot(collection(db, "groupPays"), snap => { pays = snap.docs.map(d => fakePay({ ...clean(d.data()), id: d.id })); checkPays("group", pays); render(); }, () => {});
   onSnapshot(doc(db, "settings", "danche"), snap => { setting = snap.exists() ? snap.data() : {}; render(); autoConfirm(); }, () => {});
 }
 
@@ -274,7 +290,7 @@ function renderPay() {
     if (r.status === "done") { c.done += r.amount || 0; c.dones.push(r); } else if (r.status === "wait") c.waits.push(r); });
   const list = Object.values(by).sort((a, b) => b.use - a.use);
   const U = list.reduce((a, c) => a + c.use, 0), D = list.reduce((a, c) => a + c.done, 0);
-  $("paySum").innerHTML = `${m} 이용 <b>${won(U)}</b> · 결제 <b>${won(D)}</b><br>입금 확인 대기 ${list.reduce((a, c) => a + c.waits.length, 0)}건`;
+  $("paySum").innerHTML = `${m} 이용 <b>${won(U)}</b> · 결제 <b>${won(D)}</b><br>입금 확인 대기 ${list.reduce((a, c) => a + c.waits.length, 0)}건${fakeBox(pays.filter(r => r.ym === ym))}`;
   const link = `${CUST_URL}?day=${ym}`;
   $("payList").innerHTML = list.map(c => `<div class="card">
     <div class="top"><span class="co">${esc(c.company || c.name)}</span><span class="tag ${c.done >= c.use && c.use ? "ok" : "wait"}">${c.done >= c.use && c.use ? "결제 끝" : "결제 전"}</span></div>
@@ -309,7 +325,7 @@ function renderMonth() {
     else if (r.status === "wait") c.wait += r.amount || 0; });
   const list = Object.values(by).sort((a, b) => b.use - a.use);
   const U = list.reduce((a, c) => a + c.use, 0), D = list.reduce((a, c) => a + c.done, 0), N = list.reduce((a, c) => a + c.n, 0);
-  $("paySum").innerHTML = `${mNum}월 이용 <b>${won(U)}</b> (${N}개) · 결제 <b>${won(D)}</b><br>남은 금액 <b style="color:#d9532b">${won(Math.max(0, U - D))}</b> · 거래처 ${list.length}곳`;
+  $("paySum").innerHTML = `${mNum}월 이용 <b>${won(U)}</b> (${N}개) · 결제 <b>${won(D)}</b><br>남은 금액 <b style="color:#d9532b">${won(Math.max(0, U - D))}</b> · 거래처 ${list.length}곳${fakeBox(pays.filter(r => String(r.ym || "").startsWith(mon)))}`;
   $("payList").innerHTML = list.map(c => {
     const rest = Math.max(0, c.use - c.done);
     const days = Object.keys(c.days).sort();
@@ -340,11 +356,11 @@ document.addEventListener("click", async e => {
   try {
     if (t.dataset.ok) {
       const s = subs.find(x => x.id === t.dataset.ok);
-      await updateDoc(doc(db, "groupOrders", s.id), { status: "진행중", okAt: serverTimestamp(), ...alarm(`${s.company || s.name}, 단체 주문이 확인됐어요 ✅`) });
+      await updateDoc(doc(db, "groupOrders", s.id), { status: "진행중", okAt: serverTimestamp(), shopSeenAt: Date.now(), ...alarm(`${s.company || s.name}, 단체 주문이 확인됐어요 ✅`) });
     }
     if (t.dataset.end) {
       if (!confirm("이 주문을 거절(취소)할까요?")) return;
-      await updateDoc(doc(db, "groupOrders", t.dataset.end), { status: "종료", ...alarm("주문이 취소됐어요. 궁금한 점은 010-6572-5152으로 연락 주세요.") });
+      await updateDoc(doc(db, "groupOrders", t.dataset.end), { status: "종료", shopSeenAt: Date.now(), ...alarm("주문이 취소됐어요. 궁금한 점은 010-6572-5152으로 연락 주세요.") });
     }
     if (t.dataset.dv || t.dataset.undv || t.dataset.del) {
       const [id, i] = (t.dataset.dv || t.dataset.undv || t.dataset.del).split("|");
