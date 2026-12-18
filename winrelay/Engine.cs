@@ -333,7 +333,7 @@ namespace Matbap
                         {
                             Table();                                    // 2초마다
                             if (tick % 2 == 0) { FlushMarks(); Receipts(); }   // 4초마다
-                            if (tick % 16 == 5) Jobs();                 // 32초마다
+                            if (tick % 2 == 1) Jobs();                  // 4초마다 (자사 배달앱·정기도시락 주문지)
                             if (tick % 6 == 3) Reopen();                // 12초마다
                         }
                         if (tick % 30 == 0) Heartbeat();               // 1분마다
