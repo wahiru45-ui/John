@@ -214,7 +214,7 @@ namespace Matbap
         //  - 주방 프린터: 30분까지 기다림 / 생각대로 같은 가상 포트: 3분까지만 (늦은 배달 접수가 들어가면 안 되니까)
         void SendJob(OutPort o, OutJob job)
         {
-            int limitSec = o.C.Own ? LateOwnSec : LatePrtSec; bool late = job.Late;
+            int limitSec = o.C.Own ? LateOwnSec : LatePrtSec; bool late = job.Late; int fails = 0;
             while (true)
             {
                 if ((DateTime.Now - job.At).TotalSeconds > limitSec) { Log("⚠ " + o.C.Name + " 연결이 오래 끊겨서 " + job.At.ToString("HH:mm") + " 주문지 1장은 못 찍음 — 접수 화면에서 확인하세요"); return; }
@@ -231,6 +231,10 @@ namespace Matbap
                     }
                     catch (Exception e)
                     {
+                        // 생각대로 같은 가상 포트는 다시 보내면 접수가 두 번 될 수 있어서, 예전처럼 다시 보내지 않아요
+                        if (o.C.Own) { Log(o.C.Name + " 쓰기 오류: " + e.Message); return; }
+                        // 찍다가 자꾸 멈추는 프린터가 같은 주문지를 계속 찍지 않게 3번까지만
+                        if (++fails >= 3) { Log("⚠ " + o.C.Name + " 쓰기 오류가 3번 나서 " + job.At.ToString("HH:mm") + " 주문지 1장은 못 찍음 — 접수 화면에서 확인하세요"); return; }
                         Log("⚠ " + o.C.Name + " 쓰기 오류: " + e.Message + " — 다시 연결되면 처음부터 찍어요");
                         o.Sending = false;
                         lock (L) { o.Down = true; try { p.Close(); } catch { } }
