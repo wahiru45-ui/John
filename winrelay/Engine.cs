@@ -30,10 +30,16 @@ namespace Matbap
         public Timer Quiet; public int Tok;
         public int FirstAt; public int Got;   // 느린지 재기: 첫 글자 받은 시각, 받은 바이트
     }
+    // 프린터로 보낼 한 장: 들어온 시각을 같이 기억해서, 늦게 나오면 '늦은 출력'이라고 찍어 줘요
+    class OutJob { public byte[] B; public bool Late; public DateTime At = DateTime.Now; public OutJob(byte[] b) { B = b; } }
     class OutPort
     {
         public PortCfg C; public SerialPort P; public bool Down;
-        public BlockingCollection<byte[]> Q = new BlockingCollection<byte[]>();
+        public BlockingCollection<OutJob> Q = new BlockingCollection<OutJob>();
+        public volatile bool Holding;  // 포트가 끊겨서 주문지를 들고 기다리는 중
+        public volatile bool Stop;
+        public volatile bool Sending;  // 첫 조각이 실제로 프린터로 나갔음
+        public int Pending;            // 아직 다 안 나간 장수
         public Thread T;
         public bool SawDsr, SawCts;   // 프린터가 신호줄로 '준비됨'을 보낸 적이 있는지
         public bool NoSig;            // 신호줄을 믿을 수 없는 프린터 (계속 바쁨) → 안 봄
@@ -77,7 +83,7 @@ namespace Matbap
         {
             get
             {
-                lock (L) return !Running || (owner == null && Environment.TickCount - Interlocked.Read(ref lastIn) > 120000 && outs.All(o => o.Q.Count == 0));
+                lock (L) return !Running || (owner == null && Environment.TickCount - Interlocked.Read(ref lastIn) > 120000 && outs.All(o => o.Pending == 0));
             }
         }
         static string CfgFile { get { return Path.Combine(Program.Home, "relay.json"); } }
@@ -153,7 +159,7 @@ namespace Matbap
             {
                 Running = false;
                 foreach (InPort i in ins) { try { if (i.Quiet != null) i.Quiet.Dispose(); } catch { } FinishJob(i); try { if (i.P != null) i.P.Close(); } catch { } }
-                foreach (OutPort o in outs) { try { o.Q.CompleteAdding(); } catch { } }
+                foreach (OutPort o in outs) { o.Stop = true; try { o.Q.CompleteAdding(); } catch { } }
             }
             Thread.Sleep(300);
             lock (L) foreach (OutPort o in outs) { try { if (o.P != null) o.P.Close(); } catch { } }
@@ -195,41 +201,82 @@ namespace Matbap
         {
             o.T = new Thread(delegate ()
             {
-                foreach (byte[] bytes in o.Q.GetConsumingEnumerable())
+                foreach (OutJob job in o.Q.GetConsumingEnumerable())
                 {
-                    int w0 = Environment.TickCount;
-                    try
-                    {
-                        if (o.P == null || !o.P.IsOpen) continue;
-                        double perByte = 10.0 * 1000 / o.C.Baud * 1.05;
-                        bool real = !o.C.Own;   // 진짜 프린터 (생각대로 같은 가상 포트 말고)
-                        int chunk = 512;
-                        for (int i = 0; i < bytes.Length; i += chunk)
-                        {
-                            // 프린터가 '잠깐 멈춰'(바쁨) 신호를 보내면 기다리기 — 무시하고 보내면 데이터가 넘쳐 꼬이고 빨간불
-                            // (선에 신호줄이 없는 프린터는 한 번도 켜진 적이 없으니 건너뜀)
-                            // if (real) WaitReady(o);   // 바쁨 신호 기다리기 — 오히려 멈춤이 늘어서 꺼 둠
-                            int n = Math.Min(chunk, bytes.Length - i);
-                            DateTime t0 = DateTime.Now;
-                            o.P.Write(bytes, i, n);
-                            double rest = n * perByte - (DateTime.Now - t0).TotalMilliseconds;
-                            if (rest > 5) Thread.Sleep((int)rest);
-                        }
-                        int ms = Environment.TickCount - w0;
-                        if (bytes.Length > 1500 || ms > 3000) Log(o.C.Name + " 보냄 " + bytes.Length + "B · " + (ms / 1000.0).ToString("0.0") + "초" + (o.Q.Count > 0 ? " (대기 " + o.Q.Count + ")" : ""));
-                    }
-                    catch (Exception e) { Log(o.C.Name + " 쓰기 오류: " + e.Message); }
+                    o.Sending = false;
+                    try { SendJob(o, job); } catch (Exception e) { Log("⚠ " + o.C.Name + " 출력 오류: " + e.Message); }
+                    o.Holding = false; Interlocked.Decrement(ref o.Pending);
                 }
             }) { IsBackground = true };
             o.T.Start();
         }
+        // 한 장 보내기. 포트가 끊겨 있으면 버리지 않고 들고 있다가, 다시 연결되면 처음부터 찍어요
+        //  - 주방 프린터: 30분까지 기다림 / 생각대로 같은 가상 포트: 3분까지만 (늦은 배달 접수가 들어가면 안 되니까)
+        void SendJob(OutPort o, OutJob job)
+        {
+            int limitSec = o.C.Own ? LateOwnSec : LatePrtSec; bool late = job.Late;
+            while (true)
+            {
+                if ((DateTime.Now - job.At).TotalSeconds > limitSec) { Log("⚠ " + o.C.Name + " 연결이 오래 끊겨서 " + job.At.ToString("HH:mm") + " 주문지 1장은 못 찍음 — 접수 화면에서 확인하세요"); return; }
+                SerialPort p = o.P;
+                if (p != null && p.IsOpen && !o.Down)
+                {
+                    try
+                    {
+                        if (late && (PrtPaused(o) || PosPaused)) { Log(o.C.Name + ": 기다리던 주문지 1장은 일시중지라 안 찍음"); return; }
+                        byte[] bytes = late && !o.C.Own ? LateMark(job) : job.B;
+                        WriteBytes(o, p, bytes);
+                        if (late) Log("✔ " + o.C.Name + " 다시 연결돼서 밀린 주문지 1장 출력함 (" + job.At.ToString("HH:mm") + " 접수)");
+                        return;
+                    }
+                    catch (Exception e)
+                    {
+                        Log("⚠ " + o.C.Name + " 쓰기 오류: " + e.Message + " — 다시 연결되면 처음부터 찍어요");
+                        o.Sending = false;
+                        lock (L) { o.Down = true; try { p.Close(); } catch { } }
+                    }
+                }
+                else if (!o.Down) lock (L) { if (o.P == null || !o.P.IsOpen) o.Down = true; }   // 12초마다 다시 열기를 시도하게
+                if (o.Stop) return;
+                if (!o.Holding) { o.Holding = true; Log("⏳ " + o.C.Name + " 연결이 끊겨서 주문지를 들고 기다려요"); Changed(); }
+                late = true;
+                Thread.Sleep(500);
+            }
+        }
+        internal static int LatePrtSec = 30 * 60, LateOwnSec = 3 * 60;
+        static byte[] LateMark(OutJob job)
+        {
+            List<byte> b = new List<byte> { 0x1B, 0x40, 0x1C, 0x26, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01 };
+            b.AddRange(Esc.Enc("** 늦은 출력 · " + job.At.ToString("HH:mm") + " 접수 **\n이미 만든 주문인지 확인하세요\n"));
+            b.AddRange(new byte[] { 0x1B, 0x45, 0x00, 0x1B, 0x61, 0x00 });
+            b.AddRange(job.B); return b.ToArray();
+        }
+        void WriteBytes(OutPort o, SerialPort p, byte[] bytes)
+        {
+            int w0 = Environment.TickCount, chunk = 512;
+            double perByte = 10.0 * 1000 / o.C.Baud * 1.05;
+            for (int i = 0; i < bytes.Length; i += chunk)
+            {
+                int n = Math.Min(chunk, bytes.Length - i);
+                DateTime t0 = DateTime.Now;
+                p.Write(bytes, i, n); o.Sending = true;
+                double rest = n * perByte - (DateTime.Now - t0).TotalMilliseconds;
+                if (rest > 5) Thread.Sleep((int)rest);
+            }
+            int ms = Environment.TickCount - w0;
+            if (bytes.Length > 1500 || ms > 3000) Log(o.C.Name + " 보냄 " + bytes.Length + "B · " + (ms / 1000.0).ToString("0.0") + "초" + (o.Q.Count > 0 ? " (대기 " + o.Q.Count + ")" : ""));
+        }
         void WriteOut(OutPort o, byte[] bytes, bool force)
         {
             if (!force && (PrtPaused(o) || PosPaused)) return;
-            try { if (!o.Q.IsAddingCompleted) o.Q.Add(bytes); } catch { }
+            if (o.Q.IsAddingCompleted) return;
+            Interlocked.Increment(ref o.Pending);
+            try { o.Q.Add(new OutJob(bytes) { Late = o.Holding }); } catch { Interlocked.Decrement(ref o.Pending); }
         }
         // 다 써질 때까지 기다리기 (공유 주문지 순서 지키기)
-        void WaitOut(OutPort o) { for (int k = 0; k < 600 && o.Q.Count > 0; k++) Thread.Sleep(100); }
+        void WaitOut(OutPort o) { // 실제로 프린터로 나가기 시작했거나(Sending), 끊겨서 들고 있는 게 확인될 때까지
+            for (int k = 0; k < 600 && !o.Holding && (o.Q.Count > 0 || (o.Pending > 0 && !o.Sending)); k++) Thread.Sleep(50);
+        }
 
         // ---------- 배달앱 주문지 받기 ----------
         void OnData(InPort i)
@@ -427,6 +474,7 @@ namespace Matbap
                     WriteOut(o, bytes, false);
                 }
                 foreach (OutPort o in k) WaitOut(o);
+                if (k.Count > 0 && k.All(o => o.Holding)) { Log("프린터가 끊겨서 " + from.Replace("pos", "") + "번 포스 주문지를 들고 기다려요"); return; }
                 Log(from.Replace("pos", "") + "번 포스 주문지 출력함 (" + Fs.Str(r.F, "src") + ")");
                 Mark("receipts/" + r.Id, new Dictionary<string, object> { { "printed." + me, true } });   // 기록 실패해도 다시 출력 안 함
             }
@@ -478,6 +526,7 @@ namespace Matbap
                     byte[] bytes = Convert.FromBase64String(data);
                     foreach (OutPort o in mine) WriteOut(o, bytes, false);
                     foreach (OutPort o in mine) WaitOut(o);
+                    if (mine.All(o => o.Holding)) { Log("프린터가 끊겨서 기다리는 중: " + (Fs.Str(j, "what") ?? "관리자 출력")); continue; }   // '출력 완료'로 적지 않아서 접수 화면이 대신 인쇄 창을 띄워요
                     Log("출력함: " + (Fs.Str(j, "what") ?? "관리자 출력"));
                     if (targets != null) Mark("printJobs/" + d.Id, new Dictionary<string, object> { { "doneBy." + me, Fs.NowMs() } });
                     else Mark("printJobs/" + d.Id, new Dictionary<string, object> { { "done", true }, { "doneAt", Fs.NowMs() }, { "by", me } });
