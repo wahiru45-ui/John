@@ -144,8 +144,13 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const mealOf = o => o.meal || "점심";
 const custKey = s => String(s.phone || "").replace(/[^0-9]/g, "") + "|" + String(s.name || "").trim();
 const mapUrl = a => "https://map.kakao.com/link/search/" + encodeURIComponent(String(a || "").replace(/\s*\(.*?\)\s*/g, " ").trim());
+// 손님이 보낸 글자에 섞인 꺾쇠·따옴표를 빼서, 화면에서 코드로 실행되지 않게 해요
+const clean = v => typeof v === "string" ? v.replace(/[<>"]/g, "") : Array.isArray(v) ? v.map(clean)
+  : v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), clean(x)])) : v;
 const CUST_URL = "https://wahiru45-ui.github.io/John/danche.html";
 const TODAY = ymd(new Date());
+// 날이 바뀌면 (수정 창이 닫혀 있을 때) 새로 불러와서 '오늘'을 맞춰요
+setInterval(() => { if (ymd(new Date()) !== TODAY && $("sheet").style.display !== "flex" && !document.activeElement?.matches("input, textarea")) location.reload(); }, 60000);
 // 손님 화면과 같은 단체도시락 메뉴 (메뉴 × 보온/발열)
 const DISHES = ["제육도시락", "불고기도시락", "생선까스도시락", "순살돈까스도시락"];
 const TYPES = [{ t: "보온", price: 8000 }, { t: "발열", price: 9000 }];
@@ -179,10 +184,10 @@ onAuthStateChanged(auth, user => {
 function start() {
   started = true;
   onSnapshot(query(collection(db, "groupOrders"), orderBy("createdAt", "desc")), snap => {
-    subs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    subs = snap.docs.map(d => ({ ...clean(d.data()), id: d.id })).map(s => ({ ...s, orders: (Array.isArray(s.orders) ? s.orders : []).filter(o => o && typeof o.date === "string") }));
     render(); autoConfirm();
   }, err => { $("dayList").innerHTML = `<div class="empty">불러오지 못했어요: ${esc(err.message)}</div>`; });
-  onSnapshot(collection(db, "groupPays"), snap => { pays = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+  onSnapshot(collection(db, "groupPays"), snap => { pays = snap.docs.map(d => ({ ...clean(d.data()), id: d.id })); render(); }, () => {});
   onSnapshot(doc(db, "settings", "danche"), snap => { setting = snap.exists() ? snap.data() : {}; render(); autoConfirm(); }, () => {});
 }
 
@@ -339,7 +344,7 @@ document.addEventListener("click", async e => {
     }
     if (t.dataset.end) {
       if (!confirm("이 주문을 거절(취소)할까요?")) return;
-      await updateDoc(doc(db, "groupOrders", t.dataset.end), { status: "종료", ...alarm("주문이 취소됐어요. 궁금한 점은 062-385-3450으로 연락 주세요.") });
+      await updateDoc(doc(db, "groupOrders", t.dataset.end), { status: "종료", ...alarm("주문이 취소됐어요. 궁금한 점은 010-6572-5152으로 연락 주세요.") });
     }
     if (t.dataset.dv || t.dataset.undv || t.dataset.del) {
       const [id, i] = (t.dataset.dv || t.dataset.undv || t.dataset.del).split("|");

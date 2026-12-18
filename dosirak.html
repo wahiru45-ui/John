@@ -637,7 +637,8 @@ function listen(id) {
   }, () => {});
 }
 
-// 예전에 신청한 내역 불러오기 → 개수 수정 가능
+let orig0 = {};   // 불러왔을 때의 개수
+const slimCart = c => Object.entries(c || {}).filter(([, q]) => q > 0).sort(([a], [b]) => a < b ? -1 : 1);
 async function loadMine() {
   const keep = [];
   for (const id of me.subs) {
@@ -669,6 +670,7 @@ async function loadMine() {
   me.subs = keep;
   keep.forEach(listen);
   orig = snapCart();
+  orig0 = JSON.parse(JSON.stringify(cart));
   if (loaded.length) {
     const w = document.getElementById("welcome");
     w.textContent = `${me.name || ""}님, 신청하신 내역을 불러왔어요. 개수를 바꾸거나 날짜를 추가할 수 있어요.`;
@@ -702,7 +704,7 @@ document.getElementById("submit").addEventListener("click", async () => {
     amount: slotMoney(k),
     ...(slotMeal(k) !== "점심" ? { meal: slotMeal(k) } : {})
   });
-  const editable = o => ALL.includes(o.date) && canSlot(o.date, mealOf(o));
+  const editable = o => ALL.includes(o.date) && canSlot(o.date, mealOf(o)) && !o.delivered;
   const used = new Set();
   const info = { name: v("name"), addr: v("addr"), memo: v("memo") };
   // 사장님이 '자동 수락'을 켜 두면 바로 확인됨(진행중)으로 저장
@@ -712,14 +714,20 @@ document.getElementById("submit").addEventListener("click", async () => {
   try {
     // 1) 예전 신청서 수정
     for (const L of loaded) {
+      // 화면을 켜 둔 사이 가게에서 바꾼 내용(배달 완료·금액 조정)을 덮어쓰지 않게 지금 저장된 걸 다시 읽어요
+      const cur = await getDoc(doc(db, "subscriptions", L.id));
+      if (!cur.exists()) { me.subs = me.subs.filter(x => x !== L.id); continue; }
+      Object.assign(L, cur.data());
       const before = L.orders || [];
       const keepOld = before.filter(o => !editable(o));
       const mine = [...new Set(before.filter(editable).map(o => slot(o.date, mealOf(o))))]
         .filter(k => owner[k] === L.id && !used.has(k));
       mine.forEach(k => used.add(k));
-      const future = mine.filter(k => slotCount(k)).map(mk);
+      // 손님이 개수를 안 바꾼 식사는 가게가 정한 금액까지 그대로 두고, 바꾼 식사만 새로 계산해요
+      const changed = k => JSON.stringify(slimCart(cart[k])) !== JSON.stringify(slimCart(orig0[k]));
+      const future = mine.filter(k => slotCount(k) || !changed(k)).flatMap(k => changed(k) ? [mk(k)] : before.filter(o => editable(o) && slot(o.date, mealOf(o)) === k));
       const orders = [...keepOld, ...future].sort(orderSort);
-      if (JSON.stringify(orders) === JSON.stringify([...before].sort(orderSort))) continue;
+      if (!mine.some(changed)) continue;
       const sum = list => list.reduce((a, o) => a + o.amount, 0);
       if (!keepOld.length) {
         // 지난 주문이 없으면 그대로 고치고 다시 확인 대기로
@@ -932,7 +940,7 @@ async function tossBack() {
     const r = await fetch(TOSS_CONFIRM, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentKey, orderId, amount }) });
     conf = await r.json();
     if (!r.ok || conf.status !== "DONE") throw new Error(conf.message || "결제 승인이 안 됐어요");
-  } catch (e) { payWaitOff(); console.error(e); alert(`결제가 완료되지 않았어요 (${e.message}).\n돈은 빠져나가지 않아요. 다시 시도해 주세요.`); return; }
+  } catch (e) { payWaitOff(); console.error(e); alert(`결제가 완료되지 않았어요 (${e.message}).\n결제 문자가 왔다면 다시 결제하지 마시고 가게로 전화해 주세요 (010-6572-5152).`); return; }
   try {
     await setDoc(doc(db, "dosirakPays", orderId), {
       key: myKey(), name: me.name || "", phone: me.phone || "", ym: p.ym, amount, method: "toss", status: "done",

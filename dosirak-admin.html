@@ -387,7 +387,12 @@ const dongOf = a => {
 };
 const mealTag = o => `<span class="mtag m${MEALS.indexOf(mealOf(o))}">${mealOf(o)}</span>`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// 손님이 보낸 글자에 섞인 꺾쇠·따옴표를 빼서, 화면에서 코드로 실행되지 않게 해요
+const clean = v => typeof v === "string" ? v.replace(/[<>"]/g, "") : Array.isArray(v) ? v.map(clean)
+  : v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), clean(x)])) : v;
 const TODAY = ymd(new Date());
+// 화면을 밤새 켜 두면 '오늘'이 어제로 남아서, 날이 바뀌면 (고치는 중이 아닐 때) 새로 불러와요
+setInterval(() => { if (ymd(new Date()) !== TODAY && !editing && !Object.keys(menuDraft).length && !document.querySelector(".adjbg") && !document.activeElement?.matches("input, textarea")) location.reload(); }, 60000);
 
 const MENUS = [
   { name: "발열도시락",   price: 7500 },
@@ -500,7 +505,7 @@ onAuthStateChanged(auth, user => {
     watchRelay();
     watchMenus();
     unsub = onSnapshot(query(collection(db, "subscriptions"), orderBy("createdAt", "desc")), snap => {
-      subs = snap.docs.map(d => normalize({ id: d.id, ...d.data() }));
+      subs = snap.docs.map(d => normalize({ ...clean(d.data()), id: d.id })).map(s => ({ ...s, orders: s.orders.filter(o => o && typeof o.date === "string" && Array.isArray(o.items)) }));
       render();
       autoConfirmPending();
       pushSync();
@@ -1063,7 +1068,7 @@ let payList = [], payRecWatch = null;
 function watchPayRecs() {
   if (payRecWatch) return;
   payRecWatch = onSnapshot(collection(db, "dosirakPays"), snap => {
-    payList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    payList = snap.docs.map(d => ({ ...clean(d.data()), id: d.id }));
     if (view === "week") render();
   }, () => {});
 }

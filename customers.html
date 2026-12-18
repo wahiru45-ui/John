@@ -130,7 +130,7 @@ tr.c:hover{background:#fff8ef}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, setDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, setDoc, runTransaction, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -149,7 +149,10 @@ const fmtPhone = p => p && p.length === 11 ? `${p.slice(0,3)}-${p.slice(3,7)}-${
 const ms = t => t?.toMillis ? t.toMillis() : t?.seconds ? t.seconds * 1000 : 0;
 const kd = m => new Date(m + 9 * 3600e3).toISOString();          // 한국 시간 문자열
 const dstr = m => m ? kd(m).slice(5, 10).replace("-", ".") + " " + kd(m).slice(11, 16) : "";
-const PAY = { card: "카드", cash: "현금", transfer: "계좌이체" };
+const PAY = { card: "카드", cash: "현금", transfer: "계좌이체", toss: "앱 결제" };
+// 손님이 보낸 글자에 섞인 꺾쇠·따옴표를 빼서, 화면에서 코드로 실행되지 않게 해요
+const clean = v => typeof v === "string" ? v.replace(/[<>"]/g, "") : Array.isArray(v) ? v.map(clean)
+  : v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), clean(x)])) : v;
 
 $("loginBtn").onclick = async () => { $("loginErr").textContent = ""; try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); } catch { $("loginErr").textContent = "이메일이나 비밀번호를 확인해 주세요."; } };
 $("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
@@ -166,7 +169,7 @@ onAuthStateChanged(auth, user => {
 let orders = [], stamps = {}, credits = {}, regs = {};
 function listen() {
   subs.push(onSnapshot(query(collection(db, "onlineOrders"), orderBy("createdAt", "desc"), limit(5000)), s => {
-    orders = s.docs.map(d => ({ id: d.id, ...d.data() })); $("live").textContent = "● 실시간 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }); build();
+    orders = s.docs.map(d => ({ ...clean(d.data()), id: d.id })); $("live").textContent = "● 실시간 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }); build();
   }, e => { console.error(e); $("live").textContent = "⚠ 불러오지 못했어요"; }));
   subs.push(onSnapshot(collection(db, "stamps"), s => { stamps = {}; s.docs.forEach(d => stamps[d.id] = d.data().count || 0); build(); }, () => {}));
   subs.push(onSnapshot(collection(db, "customers"), s => { regs = {}; s.docs.forEach(d => regs[d.id] = d.data()); build(); }, e => console.error("customers", e)));
@@ -350,7 +353,7 @@ $("pBody").addEventListener("click", async e => {
   b.disabled = true; b.textContent = "지우는 중…";
   try {
     if (b.dataset.del === "all") await Promise.all(c.orders.map(o => deleteDoc(doc(db, "onlineOrders", o.id))));
-    else await Promise.all(c.orders.map(o => updateDoc(doc(db, "onlineOrders", o.id), { "customer.name": "", "customer.phone": "", "customer.address": o.type === "delivery" ? "(삭제됨)" : "", memo: "", "payment.receiptNo": "", "payment.depositor": "", privacyDeletedAt: Date.now() })));
+    else await Promise.all(c.orders.map(o => updateDoc(doc(db, "onlineOrders", o.id), { "customer.name": "", "customer.phone": "", "customer.address": o.type === "delivery" ? "(삭제됨)" : "", "customer.door": deleteField(), "customer.jibunAddr": deleteField(), "customer.roadAddr": deleteField(), geo: deleteField(), pushToken: deleteField(), riderReq: "", memo: "", "payment.receiptNo": "", "payment.depositor": "", privacyDeletedAt: Date.now() })));
     await deleteDoc(doc(db, "stamps", c.phone)).catch(() => {});
     if (b.dataset.del === "all") await deleteDoc(doc(db, "credits", c.phone)).catch(() => {});
     await deleteDoc(doc(db, "customers", c.phone)).catch(() => {});

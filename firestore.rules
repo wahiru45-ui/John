@@ -1,16 +1,19 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 가게 직원 = 이메일로 로그인한 사람 (익명 로그인은 직원이 아니에요)
+    function staff() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function staffPw() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'; }
     // 홀·주방 주문 (직원 태블릿·주방 TV)
     match /orders/{id} {
-      allow read, write: if request.auth != null;
+      allow read, write: if staff();
     }
     // 정기 도시락 신청
     match /subscriptions/{id} {
       allow create: if true;
       allow get: if true;
-      allow list, delete: if request.auth != null;
-      allow update: if request.auth != null
+      allow list, delete: if staff();
+      allow update: if staff()
         || (request.resource.data.phone == resource.data.phone
             && (request.resource.data.status in ['신청', '종료']
                 || request.resource.data.status == resource.data.status
@@ -20,12 +23,12 @@ service cloud.firestore {
     // 정기 도시락 식단표
     match /dosirakMenus/{date} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if staff();
     }
     // 포장·배달 손님 주문
     match /onlineOrders/{orderId} {
       // 가게(로그인한 직원)는 전화 주문을 바로 '접수됨'으로 넣을 수 있어요
-      allow create: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create: if staff()
                     || request.resource.data.status == 'new'
                     && request.resource.data.items is list
                     && request.resource.data.items.size() > 0
@@ -36,10 +39,14 @@ service cloud.firestore {
                         || (request.resource.data.creditUsed is int && request.resource.data.creditUsed > 0
                             && exists(/databases/$(database)/documents/credits/$(request.resource.data.customer.phone))
                             && get(/databases/$(database)/documents/credits/$(request.resource.data.customer.phone)).data.balance >= request.resource.data.creditUsed));
-      allow get: if true;
-      allow list, delete: if request.auth != null;
+      // 손님은 자기 주문 번호로만 봐요. 리뷰 목록에 주문 번호가 공개되므로,
+      // 완료 20분 뒤(리뷰를 쓸 수 있는 때)부터는 이름·주소가 든 주문을 가게만 볼 수 있어요
+      allow get: if staff() || resource == null
+        || resource.data.status != 'done'
+        || ('doneAt' in resource.data && request.time < resource.data.doneAt + duration.value(20, 'm'));
+      allow list, delete: if staff();
       // 가게는 모두 수정, 손님은 계좌이체 '입금했어요'(paySent)만 누를 수 있어요
-      allow update: if request.auth != null
+      allow update: if staff()
         || (resource.data.status == 'new' && resource.data.payWait == true
             && request.resource.data.paySent == true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paySent', 'paySentAt']));
@@ -60,14 +67,14 @@ service cloud.firestore {
         && request.time < get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.createdAt + duration.value(4, 'd')
         && (!('doneAt' in get(/databases/$(database)/documents/onlineOrders/$(orderId)).data)
             || request.time > get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.doneAt + duration.value(20, 'm'));
-      allow update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow update, delete: if staff();
     }
     // 주문번호 번호표 (날짜별 오늘 몇 번째 주문인지): 손님은 1씩만 올릴 수 있어요
     match /orderSeq/{day} {
       allow get: if true;
       allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
       allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
-      allow delete: if request.auth != null;
+      allow delete: if staff();
     }
     // 정기도시락 도시락값 결제 기록 (앱 결제 = 결제됨, 계좌이체 = 입금 확인 대기)
     match /dosirakPays/{id} {
@@ -77,14 +84,14 @@ service cloud.firestore {
         && request.resource.data.ym is string
         && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)
             || (request.resource.data.method == 'bank' && request.resource.data.status == 'wait'));
-      allow list, update, delete: if request.auth != null;
+      allow list, update, delete: if staff();
     }
     // ===== 단체도시락 (danche.html / danche-admin.html) =====
     match /groupOrders/{id} {
       allow create: if true;
       allow get: if true;
-      allow list, delete: if request.auth != null;
-      allow update: if request.auth != null
+      allow list, delete: if staff();
+      allow update: if staff()
         || (request.resource.data.phone == resource.data.phone
             && (request.resource.data.status in ['신청', '종료']
                 || request.resource.data.status == resource.data.status
@@ -93,79 +100,79 @@ service cloud.firestore {
     }
     match /groupPays/{id} {
       allow get: if true;
-      allow create: if request.auth != null || request.resource.data.amount is int
+      allow create: if staff() || request.resource.data.amount is int
         && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
         && request.resource.data.ym is string
         && ((request.resource.data.method == 'toss' && request.resource.data.status == 'done' && request.resource.data.paymentKey is string)
             || (request.resource.data.method in ['bank', 'meet'] && request.resource.data.status == 'wait'));
-      allow list, update, delete: if request.auth != null;
+      allow list, update, delete: if staff();
     }
     // 스탬프
     match /stamps/{phone} {
       allow get: if true;
-      allow list, write: if request.auth != null;
+      allow list, write: if staff();
     }
     // 가게에서 직접 등록한 손님 (이름·주소·메모): 가게 직원만 보고 써요
     match /customers/{phone} {
-      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, write: if staff();
     }
     // 적립금: 손님은 자기 전화번호 것만 볼 수 있고(목록은 못 봄), 주고 빼는 건 가게만 해요
     match /credits/{phone} {
       allow get: if true;
-      allow list, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow list, write: if staff();
     }
     // 가게 설정 (영업시간 등)
     match /settings/{id} {
       // 월말 입금 기록(pay-YYYY-MM)은 손님 정보라 가게만 봄
-      allow read: if (!id.matches('pay-.*') && id != 'printMemo') || request.auth != null;
-      allow write: if request.auth != null;
+      allow read: if (!id.matches('pay-.*') && id != 'printMemo') || staff();
+      allow write: if staff();
     }
     // 배달앱 영수증 (영수증 중계기가 저장)
     // 농협 입금 문자 → 입금 자동 확인 (가게 폰 매크로드로이드가 비밀 키를 붙여서 보냄)
     // 외부 배달기사: 기사는 직접 못 들어오고 알림 서버(Cloudflare)만 써요. 가게 직원만 읽고 써요.
     match /freeRiders/{id} {
-      allow read, update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
+      allow read, update, delete: if staffPw();
     }
     match /riderJobs/{id} {
-      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
+      allow read, write: if staffPw();
     }
     match /bankIn/{id} {
-      allow read, update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, update, delete: if staff();
       allow create: if (request.resource.data.keys().hasOnly(['text', 'key', 'at'])
         && request.resource.data.text is string && request.resource.data.text.size() < 500
         && request.resource.data.key is string
         && hashing.sha256(request.resource.data.key).toHexString() == 'A3CCC8AED04E2C76EE8DE05804D2890C826097C084A660D6D56C84474457ABF0')
         // 입금알리미 앱: 직원 계정으로 로그인해서 보냄
-        || (request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'
+        || (staffPw()
         && request.resource.data.keys().hasOnly(['text', 'at'])
         && request.resource.data.text is string && request.resource.data.text.size() < 500);
     }
     // ===== 재고 관리 (stock.html) — 가게 직원 로그인만 =====
     // sales: 홀·대기 주문 판매 기록 (주방 화면에서 주문이 지워져도 남김)
     match /sales/{id} {
-      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, write: if staff();
     }
     match /stock/{id} {
-      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, write: if staff();
     }
     match /stockIn/{id} {
-      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, write: if staff();
     }
     match /stockCount/{id} {
-      allow read, write: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, write: if staff();
     }
     match /receipts/{id} {
-      allow read, write: if request.auth != null;
+      allow read, write: if staff();
     }
     // 관리자 화면 → 영수증 중계기 출력 대기열
     match /printJobs/{id} {
-      allow read, write: if request.auth != null;
+      allow read, write: if staff();
     }
     // ===== 대기순번 · 예약 자동주문 (wait.html / wait-admin.html) =====
     match /waitlist/{id} {
       allow get: if true;
-      allow list, delete: if request.auth != null;
-      allow create: if request.auth != null
+      allow list, delete: if staff();
+      allow create: if staff()
         || (request.resource.data.status == 'waiting'
             && request.resource.data.kitchenSent == false
             && request.resource.data.no is int
@@ -175,7 +182,7 @@ service cloud.firestore {
             && request.resource.data.items.size() <= 60
             && request.resource.data.phone is string
             && request.resource.data.phone.size() <= 20);
-      allow update: if request.auth != null
+      allow update: if staff()
         || (resource.data.status in ['waiting', 'called']
             && request.resource.data.status == 'cancel'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelAt']));
@@ -189,13 +196,13 @@ service cloud.firestore {
         && request.resource.data.dev in ['android', 'iphone', 'pc']
         && request.resource.data.sid is string && request.resource.data.sid.size() <= 20
         && request.resource.data.at == request.time;
-      allow read, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, delete: if staff();
     }
     match /waitSeq/{day} {
       allow get: if true;
       allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
       allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
-      allow delete: if request.auth != null;
+      allow delete: if staff();
     }
   }
 }

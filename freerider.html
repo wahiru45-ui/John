@@ -141,7 +141,7 @@ async function load() {
     if (!d.ok) { if (d.message) console.warn(d.message); return; }
     sendToken();
     $("who").textContent = d.me ? d.me.name + " 기사님" : "";
-    if (d.me && d.me.blocked) { $("pendTitle").textContent = "사용이 중지됐어요"; $("pendNote").textContent = "가게에 문의해 주세요 (062-385-3450)"; show("pending"); return; }
+    if (d.me && d.me.blocked) { $("pendTitle").textContent = "사용이 중지됐어요"; $("pendNote").textContent = "가게에 문의해 주세요 (010-6572-5152)"; show("pending"); return; }
     if (!d.me || !d.me.approved) { $("pendTitle").textContent = "사장님 승인을 기다리는 중이에요"; $("pendNote").textContent = "승인되면 이 화면에서 바로 콜을 받을 수 있어요."; show("pending"); return; }
     show("work");
     drawMine(d.mine || []);

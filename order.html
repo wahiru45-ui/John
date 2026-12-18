@@ -1664,9 +1664,10 @@ function dayHours(day) { const h = (S.hours || {})[day]; return h || { closed: f
 function hoursText(h) { return h.closed ? "휴무" : (h.open === "00:00" && h.close === "24:00") ? "종일" : `${h.open}~${h.close}`; }
 function isOpen() {
   if (S.paused) return false;
-  const { day, hm } = kstNow(), h = dayHours(day);
+  const { day, hm } = kstNow(), h = dayHours(day), y = dayHours((day + 6) % 7);
+  if (!y.closed && y.close <= y.open && hm < y.close) return true;   // 어제 시작한 영업이 새벽까지 이어지는 시간
   if (h.closed) return false;
-  return h.close > h.open ? (hm >= h.open && hm < h.close) : (hm >= h.open || hm < h.close);
+  return h.close > h.open ? (hm >= h.open && hm < h.close) : hm >= h.open;
 }
 function nextOpenText() {
   const { day, hm } = kstNow();
@@ -1682,7 +1683,7 @@ let open = true;
 function applyHours() {
   open = isOpen();
   const h = dayHours(kstNow().day);
-  const ht = h.closed ? "오늘 휴무" : (h.open === "00:00" && h.close === "24:00") ? "" : `오늘 ${h.open}~${h.close}`;
+  const ht = h.closed && open ? "" : h.closed ? "오늘 휴무" : (h.open === "00:00" && h.close === "24:00") ? "" : `오늘 ${h.open}~${h.close}`;
   $("status").classList.toggle("off", !open);
   $("statusText").innerHTML = open ? `<b>지금 주문할 수 있어요</b>${ht ? " · " + ht : ""}` : `<b>${S.paused ? "잠시 주문을 멈췄어요" : "지금은 주문 마감"}</b>${ht && !S.paused ? " · " + ht : ""}`;
   const c = $("closed");
@@ -2275,21 +2276,61 @@ async function tossReturn() {
   if (TOSS_CONFIRM) {
     showWait("결제를 확인하고 있어요…");
     try {
-      const r = await fetch(TOSS_CONFIRM, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentKey, orderId, amount }) });
-      conf = await r.json();
-      if (!r.ok || conf.status !== "DONE") throw new Error(conf.message || "결제 승인이 안 됐어요");
+      conf = await tossConfirm({ paymentKey, orderId, amount });
     } catch (e) {
       hideWait(); console.error(e);
       if (cart.size) $("goCheckout").onclick();
-      $("err").textContent = `결제가 완료되지 않았어요 (${e.message}). 돈은 빠져나가지 않아요. 다시 시도해 주세요.`;
+      $("err").textContent = e.unsure ? `결제됐는지 확인하지 못했어요. 다시 결제하지 마시고 가게로 전화해 주세요 (${SHOP.phone}).`
+        : `결제가 완료되지 않았어요 (${e.message}). 다시 시도해 주세요.`;
       return;
     }
     hideWait();
   }
   localStorage.removeItem("mbjTossPend");
   const order = { ...p.order, createdAt: serverTimestamp(), payment: { ...p.order.payment, paid: true, confirmed: !!conf, paymentKey, tossOrderId: orderId, ...(conf ? { paidAmount: conf.totalAmount, tossMethod: conf.easyPay || conf.method || "", approvedAt: conf.approvedAt || "" } : {}) } };
-  try { order.code = await nextCode(); { const pt = pushTok(); if (pt) order.pushToken = pt; } const ref = await addDoc(collection(db, "onlineOrders"), order); showDone(ref.id, order); }
-  catch (e) { console.error(e); if (cart.size) $("goCheckout").onclick(); $("err").textContent = `결제는 됐는데 주문이 전송되지 않았어요. 가게로 전화해 주세요 (${SHOP.phone}).`; }
+  // 결제가 끝난 주문은 전송될 때까지 폰에 보관해 두고, 실패하면 다시 보내요 (같은 번호로 저장해서 두 번 들어가지 않아요)
+  const { createdAt, ...keep } = order;
+  try { localStorage.setItem(PAIDK, JSON.stringify({ id: orderId, at: Date.now(), order: keep })); } catch {}
+  await sendPaid();
+}
+const PAIDK = "mbjPaidOrder";
+let paidBusy = false;
+async function sendPaid() {
+  let p = null; try { p = JSON.parse(localStorage.getItem(PAIDK) || "null"); } catch {}
+  if (!p || paidBusy) return;
+  paidBusy = true;
+  const order = { ...p.order, createdAt: serverTimestamp() }, ref = doc(db, "onlineOrders", p.id);
+  try {
+    if (!order.code) { order.code = await nextCode(); p.order.code = order.code; try { localStorage.setItem(PAIDK, JSON.stringify(p)); } catch {} }
+    const pt = pushTok(); if (pt) order.pushToken = pt;
+    const late = new Promise((_, no) => setTimeout(() => no(new Error("시간 초과")), 12000));
+    try { await Promise.race([setDoc(ref, order), late]); }
+    catch (e) { const d = await Promise.race([getDoc(ref), new Promise((_, no) => setTimeout(() => no(e), 8000))]); if (!d.exists()) throw e; }   // 이미 들어가 있으면 성공
+    localStorage.removeItem(PAIDK); $("err").textContent = "";
+    showDone(p.id, order);
+  } catch (e) {
+    // 그사이 적립금을 다른 주문에 썼으면 저장이 거절돼요 → 적립금 표시만 빼고 가게가 확인하게 메모를 남겨서 주문은 꼭 들어가게
+    if (e && e.code === "permission-denied" && p.order.creditUsed) {
+      p.order.memo = `[적립금 ${won(p.order.creditUsed)} 확인 필요] ${p.order.memo || ""}`.slice(0, 300); delete p.order.creditUsed;
+      try { localStorage.setItem(PAIDK, JSON.stringify(p)); } catch {}
+    }
+    console.error(e); if (cart.size && !$("checkout").classList.contains("on")) $("goCheckout").onclick();
+    $("err").textContent = `결제는 됐는데 주문이 아직 전송되지 않았어요. 자동으로 다시 보내고 있어요. 다시 결제하지 마시고, 계속 이러면 가게로 전화해 주세요 (${SHOP.phone}).`;
+    toast("결제한 주문을 다시 보내고 있어요");
+    setTimeout(sendPaid, 10000);
+  } finally { paidBusy = false; }
+}
+async function tossConfirm(body) {
+  let net = null;
+  for (let i = 0; i < 3; i++) {
+    let r, d;
+    try { r = await fetch(TOSS_CONFIRM, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); d = await r.json(); }
+    catch (e) { net = e; await new Promise(ok => setTimeout(ok, 1500)); continue; }
+    if (r.ok && d.status === "DONE") return d;
+    if (d.code === "ALREADY_PROCESSED_PAYMENT") return { status: "DONE", totalAmount: body.amount };   // 앞에서 이미 승인됨
+    throw new Error(d.message || "결제 승인이 안 됐어요");
+  }
+  throw Object.assign(new Error(net && net.message || "연결 실패"), { unsure: true });
 }
 
 const PAYHINT = { toss: "지금은 국민·신한·하나·BC·삼성·롯데·농협·우리카드로 결제할 수 있어요(SC·IBK기업 등 BC 계열 포함). 현대카드는 카드사 심사 중이라 '만나서 카드결제'를 골라 주세요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
@@ -2545,7 +2586,11 @@ function track(rec) {
       rec.gone = true;
     }
     renderTrack();
-  }, () => {}));
+  }, err => {
+    if (!err || err.code !== "permission-denied") return;
+    rvAdd(rec, { code: rec.code, items: (rec.its || []).map(name => ({ name })), customer: { name: rec.nm || "" }, doneAt: { toMillis: () => Date.now() - RV_WAIT } });
+    const k = mine.indexOf(rec); if (k >= 0) mine.splice(k, 1); saveMine(mine); watchers.delete(rec.id); renderTrack(); loadStamp(true);
+  }));
 }
 // ===== 리뷰: 다 먹고 나서(배달·픽업 완료 30분 뒤) 쓰기, 3일 안에, 주문 하나에 한 번 =====
 const RVK = "mbj-reviews", RV_WAIT = 30 * 60e3, RV_LIMIT = 3 * 864e5;
@@ -2654,7 +2699,7 @@ function showDone(id, order) {
     db_.innerHTML = `<div>아래 계좌로 <b>${won(order.total)}</b>을 보내주세요.</div><div style="margin-top:6px">${SHOP.bank}</div><button type="button" id="copyBank2">계좌번호 복사</button>`;
     $("copyBank2").onclick = async () => { try { await navigator.clipboard.writeText(SHOP.bankNo); $("copyBank2").textContent = "복사됐어요"; } catch { $("copyBank2").textContent = "길게 눌러 복사하세요"; } };
   } else db_.classList.add("hide");
-  const rec = { id, code: order.code, type: order.type, t: Date.now(), ...(order.stampDiscount ? { sd: 1 } : {}), ...(order.payWait ? { pw: 1 } : {}) };
+  const rec = { id, code: order.code, type: order.type, t: Date.now(), its: order.items.map(i => i.name).slice(0, 30), nm: order.customer.name || "", ...(order.stampDiscount ? { sd: 1 } : {}), ...(order.payWait ? { pw: 1 } : {}) };
   $("doneHead").textContent = order.payWait ? "입금하면 주문이 들어가요" : "주문이 들어갔어요";
   if (order.payWait) { $("doneStatus").textContent = "입금을 기다리고 있어요 (3분 안에)"; }
   mine.unshift(rec); saveMine(mine);
@@ -2687,7 +2732,7 @@ function saveCart() {
   else return;
   if (reuse && layers.length) { skipPop++; try { history.back(); } catch { skipPop--; } }   // 방금 만든 칸 대신 원래 칸을 써요
 })();
-tossReturn();
+tossReturn().then(sendPaid);
 setInterval(saveCart, 1500);
 addEventListener("pagehide", saveCart);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveCart(); });

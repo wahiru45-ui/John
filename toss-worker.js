@@ -41,7 +41,7 @@ const ORDER_MSG = {
   ready: o => ["음식이 준비됐어요", o.type === "delivery" ? "곧 배달 출발해요" : "가게로 찾으러 오세요"],
   out: o => ["배달 출발했어요 🛵", "조금만 기다려 주세요"],
   done: o => [o.type === "delivery" ? "배달 완료! 맛있게 드세요" : "주문이 완료됐어요", "맛있는밥집을 이용해 주셔서 감사해요"],
-  canceled: o => ["주문이 취소됐어요", "궁금한 점은 062-385-3450으로 전화 주세요"]
+  canceled: o => ["주문이 취소됐어요", "궁금한 점은 010-6572-5152으로 전화 주세요"]
 };
 const SUB_MSG = {
   "진행중": () => ["정기도시락 신청이 확인됐어요 🍱", "정해진 날짜에 따뜻하게 보내 드릴게요"],
@@ -222,7 +222,7 @@ async function rider(req, env) {
     const up = b.act === "out" ? { status: "out", outAt: now } : { status: "done", doneAt: now, priv: null };
     await fsPatch(tok, "riderJobs/" + jid, up);   // 완료하면 손님 정보(priv)를 지워요
     if (job.orderId) {
-      const order = b.act === "out" ? { status: "out" } : { status: "done", doneBy: "외부기사 " + (me.name || "") };
+      const order = b.act === "out" ? { status: "out" } : { status: "done", doneBy: "외부기사 " + (me.name || ""), doneAt: new Date() };
       await fsPatch(tok, "onlineOrders/" + job.orderId, order).catch(() => {});
       try { await push(new Request("https://x/push", { method: "POST", body: JSON.stringify({ order: job.orderId }) }), env); } catch {}
     }
@@ -243,6 +243,7 @@ function toFs(v) {
   if (typeof v === "boolean") return { booleanValue: v };
   if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   if (typeof v === "string") return { stringValue: v };
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
   if (Array.isArray(v)) return { arrayValue: { values: v.map(toFs) } };
   return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFs(x)])) } };
 }

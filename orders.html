@@ -303,7 +303,8 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
       <label class="field" id="eAddrF"><span>배달 주소</span><input id="eAddr"></label>
     </div>
     <div class="box"><h4>결제</h4>
-      <div class="seg" style="--n:3"><label><input type="radio" name="ePay" value="card"><span>카드</span></label><label><input type="radio" name="ePay" value="transfer"><span>계좌이체</span></label><label><input type="radio" name="ePay" value="cash"><span>현금</span></label></div>
+      <p class="hide" id="ePayToss" style="margin:0;font-weight:700;color:#2f7d4f">📱 앱에서 결제한 주문이에요. 결제 방법은 그대로 유지돼요.<br><small style="color:var(--red)">금액이 바뀌면 차액은 손님과 따로 정산하거나 토스페이먼츠에서 취소해 주세요.</small></p>
+      <div class="seg" id="ePaySeg" style="--n:3"><label><input type="radio" name="ePay" value="card"><span>카드</span></label><label><input type="radio" name="ePay" value="transfer"><span>계좌이체</span></label><label><input type="radio" name="ePay" value="cash"><span>현금</span></label></div>
       <label class="field" id="eDepF"><span>입금자명</span><input id="eDep"></label>
       <div id="eRcBox">
         <h4 style="margin:12px 0 8px">현금영수증</h4>
@@ -1455,6 +1456,9 @@ const $ = id => document.getElementById(id);
 const won = n => (n || 0).toLocaleString("ko-KR") + "원";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const digits = s => String(s || "").replace(/\D/g, "");
+// 손님이 보낸 글자에 섞인 꺾쇠·따옴표를 빼서, 화면에서 코드로 실행되지 않게 해요
+const clean = v => typeof v === "string" ? v.replace(/[<>"]/g, "") : Array.isArray(v) ? v.map(clean)
+  : v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), clean(x)])) : v;
 const fmtPhone = p => p && p.length === 11 ? `${p.slice(0,3)}-${p.slice(3,7)}-${p.slice(7)}` : (p || "");
 const TYPE = { delivery: "배달", pickup: "포장", table: "테이블" };
 const ST = { new: "새 주문", accepted: "접수됨", ready: "준비됨", out: "배달 중", done: "완료", canceled: "취소" };
@@ -1490,9 +1494,10 @@ const nextTier = (s, sub) => tiersOf(s).find(t => t.min > sub && t.amount > tier
 const dayHours = d => (S.hours || {})[d] || { closed: false, open: "00:00", close: "24:00" };
 function shopOpen() {
   if (S.paused) return false;
-  const k = new Date(Date.now() + 9 * 3600e3), h = dayHours(k.getUTCDay()), hm = k.toISOString().slice(11, 16);
+  const k = new Date(Date.now() + 9 * 3600e3), h = dayHours(k.getUTCDay()), y = dayHours((k.getUTCDay() + 6) % 7), hm = k.toISOString().slice(11, 16);
+  if (!y.closed && y.close <= y.open && hm < y.close) return true;   // 어제 시작한 영업이 새벽까지 이어지는 시간
   if (h.closed) return false;
-  return h.close > h.open ? (hm >= h.open && hm < h.close) : (hm >= h.open || hm < h.close);
+  return h.close > h.open ? (hm >= h.open && hm < h.close) : hm >= h.open;
 }
 function showState() {
   const o = shopOpen();
@@ -1864,7 +1869,8 @@ async function bankMatch() {
     if (b.done || typeof b.text !== "string") continue;
     if (!bankSeen.has(b.id)) bankSeen.set(b.id, Date.now());
     const p = parseBank(b.text);
-    const waits = orders.filter(o => isPayWait(o) && Date.now() - msOf(o.createdAt) < 30 * 60000);
+    const inAt = Date.parse(b.at) || 0;   // 입금 문자가 온 시각: 주문보다 2분 넘게 먼저 들어온 돈은 그 주문의 입금이 아니에요
+    const waits = orders.filter(o => isPayWait(o) && Date.now() - msOf(o.createdAt) < 30 * 60000 && (!inAt || inAt >= msOf(o.createdAt) - 2 * 60000));
     let hit = null, why = "";
     if (p) {
       const same = waits.filter(o => +o.total === p.amount);
@@ -1987,7 +1993,7 @@ function listenOrders() {
   // 어제 것도 조금 받아 두지만(새벽에 아직 진행 중인 주문용), 화면 합계와 완료 목록은 오늘 것만 세요
   const q = query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromMillis(curDay - 12 * 3600e3)), orderBy("createdAt", "desc"));
   unsub = onSnapshot(q, snap => {
-    orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    orders = snap.docs.map(d => ({ ...clean(d.data()), id: d.id }));
     render();
     ringCheck();
     autoPrintNew();
@@ -2308,6 +2314,7 @@ function card(o) {
       <button class="sub" data-print="${o.id}" aria-label="주문서 인쇄">인쇄</button>
       ${["new", "accepted"].includes(o.status) ? `<button class="warn" data-id="${o.id}" data-to="canceled">취소</button>` : ""}
       ${o.status === "canceled" ? `<button class="warn" data-delete="${o.id}">삭제</button>` : ""}
+    ${o.status === "canceled" && ((o.payment?.method === "toss" && o.payment.confirmed && !o.payment.test) || (o.payment?.method === "transfer" && o.payment.paid)) ? `<div class="memo" style="color:#c0392b;font-weight:800">⚠ 받은 돈 ${won(o.total)} 환불했는지 확인해 주세요</div>` : ""}
     ${o.status === "canceled" && o.cancelReason ? `<div class="memo">취소 사유: ${esc(o.cancelReason)}</div>` : ""}
     </div>
     </div></div>
@@ -2378,8 +2385,11 @@ document.addEventListener("click", async e => {
   const pr = e.target.closest("[data-print]");
   if (pr) { const po = orders.find(x => x.id === pr.dataset.print); if (po) printOrder(po); return; }
   const b = e.target.closest("button[data-to]"); if (!b) return;
-  if (b.dataset.to === "canceled" && !confirmTap(b, "정말 취소?")) return;
-  const od = orders.find(x => x.id === b.dataset.id);
+  const od = orders.find(x => x.id === b.dataset.id), pd0 = od?.payment || {};
+  const tossPaid = pd0.method === "toss" && pd0.confirmed && !pd0.test, bankPaid = pd0.method === "transfer" && pd0.paid;
+  if (b.dataset.to === "canceled" && (tossPaid || bankPaid)) {
+    if (!confirm(`⚠ 이미 ${won(od.total)} 받은 주문이에요.\n여기서 취소해도 돈은 자동으로 환불되지 않아요.\n\n${tossPaid ? "토스페이먼츠 상점관리자에서 결제 취소를 꼭 해 주세요." : "손님 계좌로 직접 돌려보내 주세요."}\n\n주문을 취소할까요?`)) return;
+  } else if (b.dataset.to === "canceled" && !confirmTap(b, "정말 취소?")) return;
   if (b.dataset.to === "done" && !confirmTap(b, "한 번 더 누르면 배달 완료")) return;   // 손님 문자는 배달기사가 보내요
   b.disabled = true;
   const upd = { status: b.dataset.to };
@@ -2408,12 +2418,13 @@ const radio = (name, v) => { const r = document.querySelector(`input[name=${name
 const val = name => document.querySelector(`input[name=${name}]:checked`)?.value;
 function openEdit(id) {
   const o = orders.find(x => x.id === id); if (!o) return;
-  edit = { id, type: o.type, discount: o.discount || 0, sd: o.stampDiscount || 0, ad: o.appDiscount || 0, cr: Math.floor(+o.creditUsed || 0), tip: o.deliveryTip || 0, paid: !!o.payment?.paid, items: (o.items || []).map(i => ({ ...i, price: Number(i.price ?? ALL.find(m => m.name === i.name)?.price) || 0 })) };
+  edit = { id, type: o.type, pay0: o.payment || {}, cust0: o.customer || {}, phone: o.source === "phone", resv: !!o.reserve, discount: o.discount || 0, sd: o.stampDiscount || 0, ad: o.appDiscount || 0, cr: Math.floor(+o.creditUsed || 0), tip: o.deliveryTip || 0, paid: !!o.payment?.paid, items: (o.items || []).map(i => ({ ...i, price: Number(i.price ?? ALL.find(m => m.name === i.name)?.price) || 0 })) };
   $("eTitle").textContent = `${o.code} 주문 수정`;
   const c = o.customer || {}, p = o.payment || {};
   radio("eHow", o.type === "delivery" ? "delivery" : "pickup");
   $("eName").value = c.name || ""; $("ePhone").value = c.phone || ""; $("eAddr").value = c.address || "";
   radio("ePay", p.method || "card");
+  $("ePaySeg").classList.toggle("hide", p.method === "toss"); $("ePayToss").classList.toggle("hide", p.method !== "toss");
   radio("eRc", p.receipt ? (p.receiptType || "personal") : "no");
   $("eRcNo").value = p.receiptNo || "";
   $("eDep").value = p.depositor || "";
@@ -2428,17 +2439,18 @@ function closeEdit() { $("modal").classList.remove("on"); document.body.style.ov
 $("eClose").onclick = closeEdit;
 $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeEdit(); });
 const eSub = () => edit.items.reduce((s, i) => s + i.price * i.qty, 0);
-const eDisc = () => tierDiscount(S, eSub());
+const eDisc = () => edit.phone ? Math.min(edit.discount, eSub()) : tierDiscount(S, eSub());   // 전화 주문은 직접 적은 할인 그대로
 const eSd = () => Math.max(0, Math.min(edit.sd || 0, eSub() - eDisc()));
 const baseFeeOf = sub => { let f = 0; (Array.isArray(S.baseFee) ? S.baseFee : DEFAULTS.baseFee).slice().sort((a, b) => a.min - b.min).forEach(t => { if (sub >= t.min) f = +t.fee || 0; }); return f; };
-const eBase = () => (edit.type === "table" ? 0 : val("eHow") === "delivery" ? baseFeeOf(eSub()) : 0);
+const eTip = () => (edit.type !== "table" && val("eHow") !== "delivery" ? 0 : edit.tip || 0);   // 포장으로 바꾸면 배달팁도 빼요
+const eBase = () => (edit.type === "table" || edit.resv || edit.phone ? 0 : val("eHow") === "delivery" ? baseFeeOf(eSub()) : 0);
 const eAd = () => Math.max(0, Math.min(edit.ad || 0, eSub() - eDisc() - eSd()));
-const eTotal = () => Math.max(0, eSub() - eDisc() - eSd() - eAd() + eBase() + (edit.tip || 0) - (edit.cr || 0));
+const eTotal = () => Math.max(0, eSub() - eDisc() - eSd() - eAd() + eBase() + eTip() - (edit.cr || 0));
 function drawItems() {
   $("eItems").innerHTML = edit.items.map((i, k) => `<div class="erow"><span class="nm">${esc(i.name)}<small>${won(i.price)}</small></span>
     <div class="step"><button data-eq="${k}" data-d="-1" aria-label="빼기">−</button><b>${i.qty}</b><button data-eq="${k}" data-d="1" aria-label="더하기">+</button></div>
     <button class="del" data-erm="${k}">삭제</button></div>`).join("") || `<p class="empty" style="padding:6px 0">메뉴가 없어요. 아래에서 추가하세요.</p>`;
-  $("eTotal").textContent = eDisc() || eSd() || eAd() || eBase() || edit.tip ? `${won(eSub())}${eDisc() + eSd() + eAd() ? ` − 할인 ${won(eDisc() + eSd() + eAd())}${eSd() ? "(스탬프 포함)" : ""}${eAd() ? "(앱 할인 포함)" : ""}` : ""}${eBase() + (edit.tip || 0) ? ` + 배달비 ${won(eBase() + (edit.tip || 0))}` : ""} = ${won(eTotal())}` : won(eTotal());
+  $("eTotal").textContent = eDisc() || eSd() || eAd() || eBase() || eTip() ? `${won(eSub())}${eDisc() + eSd() + eAd() ? ` − 할인 ${won(eDisc() + eSd() + eAd())}${eSd() ? "(스탬프 포함)" : ""}${eAd() ? "(앱 할인 포함)" : ""}` : ""}${eBase() + eTip() ? ` + 배달비 ${won(eBase() + eTip())}` : ""} = ${won(eTotal())}` : won(eTotal());
 }
 $("eItems").addEventListener("click", e => {
   const q = e.target.closest("[data-eq]"), rm = e.target.closest("[data-erm]");
@@ -2465,7 +2477,7 @@ function syncEdit() {
   $("eRcF").classList.toggle("hide", rc === "no");
   $("eRcL").textContent = rc === "business" ? "사업자등록번호 (10자리)" : "휴대폰 번호";
 }
-document.querySelectorAll("#modal input[type=radio]").forEach(r => r.addEventListener("change", syncEdit));
+document.querySelectorAll("#modal input[type=radio]").forEach(r => r.addEventListener("change", () => { syncEdit(); if (edit) drawItems(); }));
 $("eSave").onclick = async () => {
   if (!edit) return;
   $("eErr").textContent = "";
@@ -2476,11 +2488,17 @@ $("eSave").onclick = async () => {
     if (phone.length < 10 || phone.length > 11) { $("eErr").textContent = "전화번호를 확인해 주세요."; return; }
     if (type === "delivery" && address.length < 5) { $("eErr").textContent = "배달 주소를 입력해 주세요."; return; }
     upd.type = type;
-    upd.customer = { name: $("eName").value.trim().slice(0, 30), phone, address: type === "delivery" ? address.slice(0, 150) : "" };
-    const pay = { method: val("ePay"), receipt: false };
+    upd.deliveryTip = eTip();
+    // 주소를 안 바꿨으면 공동현관·지번·도로명 주소를 그대로 두고, 주소를 바꿨으면 옛 주소는 지워요
+    const { jibunAddr, roadAddr, door, ...rest } = edit.cust0, same = type === "delivery" && address === (edit.cust0.address || "");
+    upd.customer = { ...rest, ...(same ? { ...(jibunAddr ? { jibunAddr } : {}), ...(roadAddr ? { roadAddr } : {}) } : {}), ...(type === "delivery" && door ? { door } : {}),
+      name: $("eName").value.trim().slice(0, 30), phone, address: type === "delivery" ? address.slice(0, 150) : "" };
+    if (!same) upd.geo = deleteField();
+    const toss = edit.pay0.method === "toss";
+    const pay = toss ? { ...edit.pay0 } : { method: val("ePay"), receipt: false };
     const rc = val("eRc");
     if (pay.method === "transfer") { pay.depositor = $("eDep").value.trim().slice(0, 30); pay.paid = edit.paid; }
-    if (pay.method !== "card" && rc !== "no") {
+    if (!toss && pay.method !== "card" && rc !== "no") {
       const no = digits($("eRcNo").value);
       if (rc === "business" ? no.length !== 10 : (no.length < 10 || no.length > 11)) { $("eErr").textContent = rc === "business" ? "사업자등록번호 10자리를 확인해 주세요." : "현금영수증 휴대폰 번호를 확인해 주세요."; return; }
       Object.assign(pay, { receipt: true, receiptType: rc, receiptNo: no });
