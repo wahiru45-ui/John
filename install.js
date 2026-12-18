@@ -65,8 +65,8 @@
 
   // 안드로이드는 플레이스토어 앱으로 안내해요
   if (isAndroid) {
-    bar.querySelector("b").textContent = "플레이스토어에서 앱 받기";
-    bar.querySelector("span").textContent = "다음부터 사진 찍지 않고 바로 주문, 주문 알림도 받아요";
+    bar.querySelector("b").textContent = "앱으로 주문하면 2,000원 할인";
+    bar.querySelector("span").textContent = "플레이스토어에서 앱 받고 주문할 때마다 할인받아요";
   }
   // 아이폰·안드로이드는 바로 띠를 보여줘요
   if (isIOS || isAndroid) {

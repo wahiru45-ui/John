@@ -1349,6 +1349,7 @@ function receiptHTML(o) {
       ${o.subtotal != null ? `<tr><td>상품 금액</td><td class="r">${won(o.subtotal)}</td></tr>` : ""}
       ${o.discount ? `<tr><td>할인</td><td class="r">-${won(o.discount)}</td></tr>` : ""}
       ${o.stampDiscount ? `<tr><td>스탬프 할인</td><td class="r">-${won(o.stampDiscount)}</td></tr>` : ""}
+      ${o.appDiscount ? `<tr><td>앱 주문 할인</td><td class="r">-${won(o.appDiscount)}</td></tr>` : ""}
       ${o.baseFee ? `<tr><td>기본 배달비</td><td class="r">+${won(o.baseFee)}</td></tr>` : ""}
       ${o.deliveryTip ? `<tr><td>배달팁</td><td class="r">+${won(o.deliveryTip)}</td></tr>` : ""}
       <tr><td><b>결제 금액</b></td><td class="r big">${won(o.total)}</td></tr>
@@ -1390,6 +1391,7 @@ function orderBytes(o) {
   if (o.subtotal != null) text(lr("상품 금액", won(o.subtotal)));
   if (o.discount) text(lr("할인", "-" + won(o.discount)));
   if (o.stampDiscount) text(lr("스탬프 할인", "-" + won(o.stampDiscount)));
+  if (o.appDiscount) text(lr("앱 주문 할인", "-" + won(o.appDiscount)));
   if (o.baseFee) text(lr("기본 배달비", "+" + won(o.baseFee)));
   if (o.deliveryTip) text(lr("배달팁", "+" + won(o.deliveryTip)));
   size(0x01); bold(1); text(lr("결제 금액", won(o.total))); bold(0); size(0);

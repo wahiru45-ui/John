@@ -1545,6 +1545,7 @@ function receiptHTML(o) {
       ${o.subtotal != null ? `<tr><td>상품 금액</td><td class="r">${won(o.subtotal)}</td></tr>` : ""}
       ${o.discount ? `<tr><td>할인</td><td class="r">-${won(o.discount)}</td></tr>` : ""}
       ${o.stampDiscount ? `<tr><td>스탬프 할인</td><td class="r">-${won(o.stampDiscount)}</td></tr>` : ""}
+      ${o.appDiscount ? `<tr><td>앱 주문 할인</td><td class="r">-${won(o.appDiscount)}</td></tr>` : ""}
       ${o.creditUsed ? `<tr><td>적립금 사용</td><td class="r">-${won(o.creditUsed)}</td></tr>` : ""}
       ${o.baseFee ? `<tr><td>기본 배달비</td><td class="r">+${won(o.baseFee)}</td></tr>` : ""}
       ${o.deliveryTip ? `<tr><td>배달팁</td><td class="r">+${won(o.deliveryTip)}</td></tr>` : ""}
@@ -1644,6 +1645,7 @@ function orderBytes(o) {
   if (o.subtotal != null) text(lr("상품 금액", won(o.subtotal)));
   if (o.discount) text(lr("할인", "-" + won(o.discount)));
   if (o.stampDiscount) text(lr("스탬프 할인", "-" + won(o.stampDiscount)));
+  if (o.appDiscount) text(lr("앱 주문 할인", "-" + won(o.appDiscount)));
   if (o.creditUsed) text(lr("적립금 사용", "-" + won(o.creditUsed)));
   if (o.baseFee) text(lr("기본 배달비", "+" + won(o.baseFee)));
   if (o.deliveryTip) text(lr("배달팁", "+" + won(o.deliveryTip)));
@@ -2288,8 +2290,8 @@ function card(o) {
     <div class="head"><span class="code">${esc(o.code)}</span><span class="tag t-${o.type}">${TYPE[o.type] || ""}${o.type === "table" ? " " + esc(o.table) + "번" : ""}</span><span class="st">${o.source === "phone" ? "전화주문 · " : ""}${ST[o.status] || ""}</span>${o.editedAt ? `<span class="edited">수정됨</span>` : ""}<span class="time">${time}</span></div>
     <div class="body"><div class="cl">
     ${o.reserve ? `<div class="resvBig">📅 예약 배달 · ${esc(o.reserve.label || "")} 도착 (배달비 0원)</div>` : ""}<ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>${(() => { const ps = payShort(o); return ps ? `<div class="payBig pb-${ps.k}">${ps.t}</div>` : ""; })()}
-    ${o.discount || o.stampDiscount || o.creditUsed || o.baseFee || o.deliveryTip || o.tipCheck ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.creditUsed ? `<div class="line dc"><span>💰 적립금 사용</span><b>−${won(o.creditUsed)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
-    <div class="total">${o.discount || o.stampDiscount || o.creditUsed ? "결제 " : ""}${won(o.total)}</div>
+    ${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed || o.baseFee || o.deliveryTip || o.tipCheck ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.appDiscount ? `<div class="line dc"><span>📱 앱 주문 할인</span><b>−${won(o.appDiscount)}</b></div>` : ""}${o.creditUsed ? `<div class="line dc"><span>💰 적립금 사용</span><b>−${won(o.creditUsed)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
+    <div class="total">${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed ? "결제 " : ""}${won(o.total)}</div>
     </div><div class="cr">
     ${o.type !== "table" ? `
       ${c.name ? `<div class="line nm"><span>이름</span><b>${esc(c.name)}</b></div>` : ""}
@@ -2406,7 +2408,7 @@ const radio = (name, v) => { const r = document.querySelector(`input[name=${name
 const val = name => document.querySelector(`input[name=${name}]:checked`)?.value;
 function openEdit(id) {
   const o = orders.find(x => x.id === id); if (!o) return;
-  edit = { id, type: o.type, discount: o.discount || 0, sd: o.stampDiscount || 0, cr: Math.floor(+o.creditUsed || 0), tip: o.deliveryTip || 0, paid: !!o.payment?.paid, items: (o.items || []).map(i => ({ ...i, price: Number(i.price ?? ALL.find(m => m.name === i.name)?.price) || 0 })) };
+  edit = { id, type: o.type, discount: o.discount || 0, sd: o.stampDiscount || 0, ad: o.appDiscount || 0, cr: Math.floor(+o.creditUsed || 0), tip: o.deliveryTip || 0, paid: !!o.payment?.paid, items: (o.items || []).map(i => ({ ...i, price: Number(i.price ?? ALL.find(m => m.name === i.name)?.price) || 0 })) };
   $("eTitle").textContent = `${o.code} 주문 수정`;
   const c = o.customer || {}, p = o.payment || {};
   radio("eHow", o.type === "delivery" ? "delivery" : "pickup");
@@ -2430,12 +2432,13 @@ const eDisc = () => tierDiscount(S, eSub());
 const eSd = () => Math.max(0, Math.min(edit.sd || 0, eSub() - eDisc()));
 const baseFeeOf = sub => { let f = 0; (Array.isArray(S.baseFee) ? S.baseFee : DEFAULTS.baseFee).slice().sort((a, b) => a.min - b.min).forEach(t => { if (sub >= t.min) f = +t.fee || 0; }); return f; };
 const eBase = () => (edit.type === "table" ? 0 : val("eHow") === "delivery" ? baseFeeOf(eSub()) : 0);
-const eTotal = () => Math.max(0, eSub() - eDisc() - eSd() + eBase() + (edit.tip || 0) - (edit.cr || 0));
+const eAd = () => Math.max(0, Math.min(edit.ad || 0, eSub() - eDisc() - eSd()));
+const eTotal = () => Math.max(0, eSub() - eDisc() - eSd() - eAd() + eBase() + (edit.tip || 0) - (edit.cr || 0));
 function drawItems() {
   $("eItems").innerHTML = edit.items.map((i, k) => `<div class="erow"><span class="nm">${esc(i.name)}<small>${won(i.price)}</small></span>
     <div class="step"><button data-eq="${k}" data-d="-1" aria-label="빼기">−</button><b>${i.qty}</b><button data-eq="${k}" data-d="1" aria-label="더하기">+</button></div>
     <button class="del" data-erm="${k}">삭제</button></div>`).join("") || `<p class="empty" style="padding:6px 0">메뉴가 없어요. 아래에서 추가하세요.</p>`;
-  $("eTotal").textContent = eDisc() || eSd() || eBase() || edit.tip ? `${won(eSub())}${eDisc() + eSd() ? ` − 할인 ${won(eDisc() + eSd())}${eSd() ? "(스탬프 포함)" : ""}` : ""}${eBase() + (edit.tip || 0) ? ` + 배달비 ${won(eBase() + (edit.tip || 0))}` : ""} = ${won(eTotal())}` : won(eTotal());
+  $("eTotal").textContent = eDisc() || eSd() || eAd() || eBase() || edit.tip ? `${won(eSub())}${eDisc() + eSd() + eAd() ? ` − 할인 ${won(eDisc() + eSd() + eAd())}${eSd() ? "(스탬프 포함)" : ""}${eAd() ? "(앱 할인 포함)" : ""}` : ""}${eBase() + (edit.tip || 0) ? ` + 배달비 ${won(eBase() + (edit.tip || 0))}` : ""} = ${won(eTotal())}` : won(eTotal());
 }
 $("eItems").addEventListener("click", e => {
   const q = e.target.closest("[data-eq]"), rm = e.target.closest("[data-erm]");
@@ -2467,7 +2470,7 @@ $("eSave").onclick = async () => {
   if (!edit) return;
   $("eErr").textContent = "";
   if (!edit.items.length) { $("eErr").textContent = "메뉴가 하나 이상 있어야 해요. 주문을 없애려면 취소를 누르세요."; return; }
-  const upd = { items: edit.items, subtotal: eSub(), discount: eDisc(), ...(edit.sd ? { stampDiscount: eSd() } : {}), baseFee: eBase(), total: eTotal(), memo: $("eMemo").value.trim().slice(0, 300), editedAt: serverTimestamp() };
+  const upd = { items: edit.items, subtotal: eSub(), discount: eDisc(), ...(edit.sd ? { stampDiscount: eSd() } : {}), ...(edit.ad ? { appDiscount: eAd() } : {}), baseFee: eBase(), total: eTotal(), memo: $("eMemo").value.trim().slice(0, 300), editedAt: serverTimestamp() };
   if (edit.type !== "table") {
     const type = val("eHow"), phone = digits($("ePhone").value), address = $("eAddr").value.trim();
     if (phone.length < 10 || phone.length > 11) { $("eErr").textContent = "전화번호를 확인해 주세요."; return; }
