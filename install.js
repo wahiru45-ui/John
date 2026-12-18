@@ -18,12 +18,12 @@
 
   var bar = document.createElement("div");
   bar.id = "installBar";
-  bar.style.cssText = "display:none;align-items:center;gap:10px;padding:10px 12px;background:#2a2421;color:#fff;font-family:inherit;font-size:14px;line-height:1.4;word-break:keep-all";
+  bar.style.cssText = "display:none;align-items:center;gap:10px;padding:10px 12px;background:#1a7f4b;color:#fff;font-family:inherit;font-size:14px;line-height:1.4;word-break:keep-all";
   bar.innerHTML =
     '<img src="app-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex:none;background:#fff">' +
     '<div style="flex:1;min-width:0"><b style="font-size:15px">앱으로 설치하기</b><br><span style="opacity:.8">다음부터 사진 찍지 않고 바로 주문해요</span></div>' +
-    '<button type="button" id="installGo" style="flex:none;border:0;border-radius:10px;background:#c8352a;color:#fff;font-weight:700;font-size:15px;padding:11px 16px;font-family:inherit">설치</button>' +
-    '<button type="button" id="installX" aria-label="닫기" style="flex:none;border:0;background:transparent;color:#fff;opacity:.7;font-size:22px;width:36px;height:44px;font-family:inherit">×</button>';
+    '<button type="button" id="installGo" style="flex:none;border:0;border-radius:10px;background:#fff;color:#1a7f4b;font-weight:700;font-size:15px;padding:11px 16px;font-family:inherit">설치</button>' +
+    '<button type="button" id="installX" aria-label="닫기" style="flex:none;border:0;background:transparent;color:#fff;opacity:.9;font-size:22px;width:36px;height:44px;font-family:inherit">×</button>';
 
   var tip = document.createElement("div");
   tip.style.cssText = "display:none;padding:12px 14px;background:#fff7ec;color:#2a2421;font-size:14px;line-height:1.6;border-bottom:1px solid #eadfd1;word-break:keep-all";
