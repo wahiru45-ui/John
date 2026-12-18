@@ -1239,11 +1239,14 @@ function openAdj(p, ym, mNum) {
   $("aMemo").value = p.adjMemo || "";
   draw();
   // 도시락 값(개당) 고치기 → 그 식사 금액과 신청서 합계를 다시 계산해서 저장
-  $("hWrap").addEventListener("input", e => { const el = e.target.closest("input[data-sid]"); if (el) { const n = num(el.value); el.value = n ? n.toLocaleString("ko-KR") : ""; } });
+  $("hWrap").addEventListener("input", e => { const el = e.target.closest("input[data-sid]"); if (el) { const n = num(el.value); el.value = n || /\d/.test(el.value) ? n.toLocaleString("ko-KR") : ""; } });
   $("hWrap").addEventListener("change", async e => {
     const el = e.target.closest("input[data-sid]"); if (!el) return;
     const sub = subs.find(x => x.id === el.dataset.sid); if (!sub) return;
     const oi = +el.dataset.oi, ii = +el.dataset.ii, price = num(el.value);
+    const oldItem = sub.orders[oi] && sub.orders[oi].items[ii];
+    // 칸을 비우면 0원으로 저장되지 않고 원래 값으로 돌아와요 (공짜로 할 때는 0을 직접 입력)
+    if (!el.value.trim()) { el.value = Number((oldItem && oldItem.price) || 0).toLocaleString("ko-KR"); return; }
     const orders = sub.orders.map((o, k) => {
       if (k !== oi) return o;
       const items = o.items.map((it, j) => j === ii ? { ...it, price } : it);
@@ -1359,7 +1362,7 @@ function dateList() {
       <div class="btns">
         ${x.status !== "진행중" ? `<button data-id="${x.id}" data-st="진행중">✅ 확인</button>` : ""}
         <button data-edit="${x.id}">✏️ 수정</button>
-        <button class="del" data-delo="${x.id}|${o.date}|${mealOf(o)}">🗑 이 식사 삭제</button>
+        <button class="del" data-delo="${x.id}|${o.date}|${mealOf(o)}">🗑 식사 삭제</button>
         <button data-sms="${x.id}" data-kind="confirm">💬 문자</button>
       </div>
     </div>`).join("") || `<div class="empty">${label(lday)}에 ${kw ? "찾는 주문이" : "주문이"} 없어요</div>`}</div>`;

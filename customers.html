@@ -239,7 +239,7 @@ function draw() {
   $("shown").textContent = `${list.length}명 보는 중 · 줄을 누르면 주문 기록이 나와요`;
   $("rows").innerHTML = list.map(c => `<tr class="c" data-ph="${c.phone}">
     <td><span class="cnt ${c.cnt >= 5 ? "v" : ""}">${c.cnt}번</span>${c.reg ? `<div class="sub">직접 등록</div>` : ""}${c.cx ? `<div class="sub">취소 ${c.cx}</div>` : ""}</td>
-    <td><b>${esc(c.name || "(이름 없음)")}</b> ${c.cnt && c.first >= msS ? `<span class="tag new">새 손님</span>` : ""}${c.cnt && now() - c.last > 30 * 86400e3 ? `<span class="tag sleep">오래 안 옴</span>` : ""}${c.credit ? `<span class="tag" style="background:#fff3c4;color:#6b4e00">💰 ${won(c.credit)}</span>` : ""}<div class="sub">${fmtPhone(c.phone)} · 배달 ${c.delivery} · 포장 ${c.pickup}${c.phone_ ? ` · 전화 ${c.phone_}` : ""}</div></td>
+    <td><b>${esc(c.name || "(이름 없음)")}</b> ${c.cnt && c.first >= msS ? `<span class="tag new">새 손님</span>` : ""}${c.cnt && now() - c.last > 30 * 86400e3 ? `<span class="tag sleep">오래 안 옴</span>` : ""}${c.credit ? `<span class="tag" style="background:#fff3c4;color:#6b4e00">💰 ${won(c.credit)}</span>` : ""}<div class="sub"><span style="white-space:nowrap">${fmtPhone(c.phone)}</span> · 배달 ${c.delivery} · 포장 ${c.pickup}${c.phone_ ? ` · 전화 ${c.phone_}` : ""}</div></td>
     <td class="hm sub">${esc(c.address)}</td>
     <td class="n">${won(c.sum)}<div class="sub">평균 ${won(Math.round(c.sum / Math.max(1, c.cnt)))}</div></td>
     <td>${c.cnt ? `${c.last >= ts ? "<b>오늘</b> " : ""}${dstr(c.last)}<div class="sub">첫 주문 ${dstr(c.first).slice(0, 5)}</div>` : `<span class="sub">아직 없음</span>`}</td>
@@ -369,5 +369,6 @@ $("csv").onclick = () => {
   a.download = `손님목록_${kd(now()).slice(0, 10)}.csv`; a.click();
 };
 </script>
+<script src="backclose.js" data-w="panel:.x"></script>
 </body>
 </html>
