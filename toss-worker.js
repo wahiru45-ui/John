@@ -46,8 +46,11 @@ const CHECK_COL = { order: "onlineOrders", dosirak: "dosirakPays", group: "group
 async function tossCheck(req, env) {
   const b = await req.json().catch(() => ({})), col = CHECK_COL[b.kind], id = String(b.id || "");
   if (!col || !/^[A-Za-z0-9_-]{10,40}$/.test(id)) throw Object.assign(new Error("잘못된 요청"), { status: 400 });
-  if (!env.TOSS_SECRET_KEY || !env.FIREBASE_SA) throw Object.assign(new Error("서버 설정이 없어요"), { status: 500 });
-  const tok = await gToken(env), { doc, f } = await fsGet(tok, col + "/" + id);
+  // 로그인한 가게 화면이 보낸 열쇠(1시간짜리)로 기록을 읽고 써요. 직원이 아니면 Firebase 규칙이 막아요
+  const idt = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  if (!idt && !env.FIREBASE_SA) throw Object.assign(new Error("직원 로그인이 필요해요"), { status: 403 });
+  if (!env.TOSS_SECRET_KEY) throw Object.assign(new Error("서버 설정이 없어요"), { status: 500 });
+  const tok = idt || await gToken(env), { doc, f } = await fsGet(tok, col + "/" + id);
   if (!doc) return { ok: false, message: "기록 없음" };
   if (f.tossCheck) return { ok: true, result: f.tossCheck };
   const p = b.kind === "order" ? f.payment || {} : f, orderId = b.kind === "order" ? p.tossOrderId : id, want = Number(b.kind === "order" ? f.total : f.amount);

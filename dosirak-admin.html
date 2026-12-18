@@ -1090,7 +1090,7 @@ let checkOff = false; const checkN = new Map();
 async function askCheck(kind, id, again) {
   const n = checkN.get(id) || 0; if (checkOff || n >= 5) return; checkN.set(id, n + 1);
   try {
-    const r = await fetch(CHECK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, id }) }), d = await r.json();
+    const r = await fetch(CHECK_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await auth.currentUser.getIdToken() }, body: JSON.stringify({ kind, id }) }), d = await r.json();
     if (d.code === "BAD") { checkOff = true; return; }   // 서버가 아직 예전 코드면 멈춤
     if (d.ok) return;
   } catch (e) { console.error("check", e); }
