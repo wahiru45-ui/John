@@ -208,7 +208,16 @@ function start() {
 }
 
 // ===== 화면 =====
-document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+// ===== 휴대폰 뒤로가기: 창 닫기 → 이전 탭·보기로 (처음 화면으로 튕기지 않게) =====
+const navState = () => ({ dc: 1, tab, payMode });
+const go = ch => { ch(); try { history.pushState(navState(), ""); } catch {} render(); window.scrollTo(0, 0); };
+try { history.replaceState({ dc: 1, tab: "day", payMode: "day" }, ""); } catch {}
+window.addEventListener("popstate", e => {
+  if (sheet.style.display !== "none") { hideSheet(); return; }
+  const st = e.state;
+  if (st && st.dc) { tab = st.tab || "day"; payMode = st.payMode || "day"; render(); window.scrollTo(0, 0); }
+});
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (tab !== b.dataset.tab) go(() => { tab = b.dataset.tab; }); });
 $("dPick").value = day;
 $("dPick").onchange = () => { day = $("dPick").value || TODAY; render(); };
 const moveDay = n => { const d = new Date(day + "T00:00"); d.setDate(d.getDate() + n); day = ymd(d); $("dPick").value = day; render(); };
@@ -219,8 +228,8 @@ const moveMon = n => {
   if (payMode === "month") { d.setDate(1); d.setMonth(d.getMonth() + n); } else d.setDate(d.getDate() + n);
   ym = ymd(d); render();
 };
-$("pmDay").onclick = () => { payMode = "day"; render(); };
-$("pmMon").onclick = () => { payMode = "month"; render(); };
+$("pmDay").onclick = () => { if (payMode !== "day") go(() => { payMode = "day"; }); };
+$("pmMon").onclick = () => { if (payMode !== "month") go(() => { payMode = "month"; }); };
 $("mPrev").onclick = () => moveMon(-1); $("mNext").onclick = () => moveMon(1);
 $("custUrl").textContent = CUST_URL;
 $("copyUrl").onclick = async () => { try { await navigator.clipboard.writeText(CUST_URL); $("copyUrl").textContent = "복사했어요 ✓"; } catch { prompt("길게 눌러 복사해 주세요", CUST_URL); } };
@@ -346,7 +355,7 @@ function renderMonth() {
 }
 document.addEventListener("click", e => {
   const tr = e.target.closest("[data-goday]"); if (!tr || !tr.dataset.goday) return;
-  ym = tr.dataset.goday; payMode = "day"; render(); window.scrollTo(0, 0);
+  ym = tr.dataset.goday; go(() => { payMode = "day"; });
 });
 
 // ===== 버튼 =====
@@ -413,10 +422,13 @@ document.addEventListener("click", async e => {
 
 // ===== 수정 창 =====
 const sheet = $("sheet"), sheetIn = $("sheetIn");
-const closeSheet = () => { sheet.style.display = "none"; sheetIn.innerHTML = ""; };
+const hideSheet = () => { sheet.style.display = "none"; sheetIn.innerHTML = ""; };
+// 닫기·저장: 창을 열 때 넣어 둔 뒤로가기 한 칸을 같이 빼요
+const closeSheet = () => { if (history.state && history.state.dcSheet) history.back(); else hideSheet(); };
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 function openSheet(html, onSave) {
   sheetIn.innerHTML = html + `<div class="sbtns"><button id="sClose">닫기</button><button class="save" id="sSave">저장</button></div>`;
+  if (sheet.style.display === "none") { try { history.pushState({ ...navState(), dcSheet: 1 }, ""); } catch {} }
   sheet.style.display = "flex";
   $("sClose").onclick = closeSheet;
   $("sSave").onclick = async () => {

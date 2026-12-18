@@ -578,9 +578,14 @@ const syncAddr = () => {
 };
 document.getElementById("addrDetail").addEventListener("input", syncAddr);
 const pcLayer = document.getElementById("pcLayer");
-document.getElementById("pcClose").onclick = () => { pcLayer.style.display = "none"; };
+// 휴대폰 뒤로가기 → 주소 찾기 창만 닫히게
+const pcHide = () => { pcLayer.style.display = "none"; };
+const pcClose = () => { if (history.state && history.state.pc) history.back(); else pcHide(); };
+window.addEventListener("popstate", () => { if (pcLayer.style.display !== "none") pcHide(); });
+document.getElementById("pcClose").onclick = pcClose;
 document.getElementById("findAddr").onclick = () => {
   if (!window.daum || !daum.Postcode) { alert("주소 찾기를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); return; }
+  try { history.pushState({ pc: 1 }, ""); } catch {}
   pcLayer.style.display = "flex";
   const box = document.getElementById("pcBox"); box.innerHTML = "";
   new daum.Postcode({
@@ -589,7 +594,7 @@ document.getElementById("findAddr").onclick = () => {
       const extra = [data.bname, data.buildingName].filter(Boolean).join(", ");
       if (data.roadAddress && extra) a += ` (${extra})`;
       document.getElementById("addrMain").value = a;
-      pcLayer.style.display = "none";
+      pcClose();
       syncAddr();
       document.getElementById("addrDetail").focus();
     },
