@@ -352,6 +352,7 @@ li.flash{animation:flash 1.2s ease}
       <div class="track"><div class="fill" id="dealFill"></div><span id="dealMarks"></span></div>
       <div class="ticks" id="dealTicks"></div>
     </div>
+    <div class="r" id="appTop"></div>
     <div class="r hide" id="stampTop"></div>
     <div class="r"><b>⭐ 리뷰</b><span>리뷰 쓰면 적립금 <em class="rvPt">500원</em> 드려요</span></div>
     <div class="r"><b>📅 예약배달</b><span><em class="rvPt">반찬 메뉴 · 배달비·배달팁 0원</em><span class="rsvL">점심 1~3시 <small>· 오전 11시까지 주문</small></span><span class="rsvL">저녁 7~9시 <small>· 오후 5시까지 주문</small></span></span></div>
@@ -1756,6 +1757,16 @@ const stampOf = sub => stampReady() ? Math.max(0, Math.min(+STAMP().amount || 0,
 const APP_DC_ON = true, APP_DC = 2000;
 const IS_APP = /MatbapApp\/customer/.test(navigator.userAgent || "");
 const appOf = sub => APP_DC_ON && IS_APP && sub > 0 ? Math.max(0, Math.min(APP_DC, sub - discountOf(sub) - stampOf(sub))) : 0;
+function drawAppTop() {
+  const r = $("appTop"); if (!r) return;
+  r.classList.toggle("hide", !APP_DC_ON);
+  if (!APP_DC_ON) return;
+  const android = /Android/i.test(navigator.userAgent || "");
+  r.innerHTML = IS_APP
+    ? `<b>📱 앱 주문</b><span>앱으로 주문해서 <em class="rvPt">${won(APP_DC)} 추가 할인</em> 적용 중</span>`
+    : `<b>📱 앱 주문</b><span>앱 설치 후 주문하면 <em class="rvPt">${won(APP_DC)} 추가 할인</em>${android ? ` <a href="https://play.google.com/store/apps/details?id=kr.matbap.order" style="color:var(--red);font-weight:700;white-space:nowrap">앱 받기 ›</a>` : ""}</span>`;
+  r.classList.toggle("ready", IS_APP);
+}
 // ===== 적립금: 가게가 손님 관리 화면에서 준 금액 (전화번호 기준, 기한 없음, 다른 할인과 같이 써요) =====
 let crBal = null, crPhone = "";
 const crBefore = sub => Math.max(0, sub - discountOf(sub) - stampOf(sub) - appOf(sub) + baseNow(sub) + tipNow());
@@ -1812,6 +1823,7 @@ const farMin = () => (typeof G !== "undefined" && G.status === "ok" && document.
 const minOrder = () => Math.max(0, +S.minOrder || 0, farMin());
 const short = sub => Math.max(0, minOrder() - sub);
 function updateBar(bump) {
+  drawAppTop();
   const n = [...cart.values()].reduce((a, b) => a + b, 0), sub = subTotal(), dc = discountOf(sub);
   $("cartbar").classList.toggle("show", n > 0);
   $("cartN").textContent = n;
@@ -1819,7 +1831,8 @@ function updateBar(bump) {
   // 큰 글씨 = 결제 예정 금액(할인·배달비 반영), 작은 글씨 = 메뉴 합계와 받은 할인
   $("cartSum").textContent = n ? "결제 " + won(pay) : "";
   const nx = nextTier(S, sub), ts = tiersOf(S), sv = dc + stampOf(sub) + appOf(sub);
-  $("cartDisc").textContent = n ? (sv ? `${won(sv)} 할인 받았어요` : `메뉴 ${won(sub)}`) : "";
+  const av = appOf(sub);
+  $("cartDisc").innerHTML = !n ? "" : !sv ? `메뉴 ${won(sub)}` : !av ? `${won(sv)} 할인 받았어요` : sv > av ? `${won(sv - av)} 할인 받았어요<br>+ 앱주문 ${won(av)} 추가할인` : `앱주문 ${won(av)} 추가할인 받았어요`;
   drawPeek();
   drawDeal(sub, dc, nx, ts);
   if (bump) { const b = $("openCart"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
