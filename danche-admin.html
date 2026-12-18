@@ -66,6 +66,16 @@
   .payln span { flex: 1; }
   .payln button { padding: 5px 9px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 13px; }
   .payln .x { color: #c33; border-color: #e0a0a0; }
+  .pmode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 12px 10px; }
+  .pmode button { padding: 10px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 15px; }
+  .pmode button.on { background: #eaf1f8; border-color: #2f5d8a; color: #2f5d8a; font-weight: 700; }
+  .mtab { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  .mtab th, .mtab td { padding: 6px 4px; border-bottom: 1px solid #f0f0f0; text-align: right; }
+  .mtab th:first-child, .mtab td:first-child { text-align: left; }
+  .mtab th { color: #888; font-weight: 400; font-size: 12px; }
+  .mtab tr.go { cursor: pointer; }
+  .mtab .rest { color: #d9532b; font-weight: 700; }
+  .mtab .ok { color: #2a8a4a; }
 </style>
 </head>
 <body>
@@ -92,6 +102,7 @@
     <div id="dayList"></div>
   </div>
   <div id="vPay" style="display:none">
+    <div class="pmode"><button id="pmDay" class="on">일별 정산</button><button id="pmMon">월간 정산</button></div>
     <div class="dnav"><button id="mPrev">◀</button><input id="mTitle" readonly><button id="mNext">▶</button></div>
     <div class="sumbox" id="paySum"></div>
     <div id="payList"></div>
@@ -181,7 +192,14 @@ $("dPick").value = day;
 $("dPick").onchange = () => { day = $("dPick").value || TODAY; render(); };
 const moveDay = n => { const d = new Date(day + "T00:00"); d.setDate(d.getDate() + n); day = ymd(d); $("dPick").value = day; render(); };
 $("dPrev").onclick = () => moveDay(-1); $("dNext").onclick = () => moveDay(1);
-const moveMon = n => { const d = new Date(ym + "T00:00"); d.setDate(d.getDate() + n); ym = ymd(d); render(); };
+let payMode = "day";   // day = 일별 정산, month = 월간 정산
+const moveMon = n => {
+  const d = new Date(ym + "T00:00");
+  if (payMode === "month") { d.setDate(1); d.setMonth(d.getMonth() + n); } else d.setDate(d.getDate() + n);
+  ym = ymd(d); render();
+};
+$("pmDay").onclick = () => { payMode = "day"; render(); };
+$("pmMon").onclick = () => { payMode = "month"; render(); };
 $("mPrev").onclick = () => moveMon(-1); $("mNext").onclick = () => moveMon(1);
 $("custUrl").textContent = CUST_URL;
 $("copyUrl").onclick = async () => { try { await navigator.clipboard.writeText(CUST_URL); $("copyUrl").textContent = "복사했어요 ✓"; } catch { prompt("길게 눌러 복사해 주세요", CUST_URL); } };
@@ -240,6 +258,8 @@ function renderDay() {
 }
 
 function renderPay() {
+  $("pmDay").classList.toggle("on", payMode === "day"); $("pmMon").classList.toggle("on", payMode === "month");
+  if (payMode === "month") return renderMonth();
   const m = label(ym);
   $("mTitle").value = `${m} 결제 정산`;
   const by = {};
@@ -267,6 +287,46 @@ function renderPay() {
   </div>`).join("") || `<div class="empty">${m} 단체 주문이 없어요</div>`;
   $("payList").dataset.link = link;
 }
+
+// 월간 정산: 회사별 한 달 합계 + 날짜별 이용·결제
+function renderMonth() {
+  const mon = ym.slice(0, 7), mNum = Number(mon.slice(5));
+  $("mTitle").value = `${mon.slice(0, 4)}년 ${mNum}월 월간 정산`;
+  const by = {};
+  const get = (key, s) => by[key] = by[key] || { key, name: s.name, company: s.company || "", phone: s.phone, use: 0, n: 0, done: 0, wait: 0, days: {} };
+  const dayOf = (c, d) => c.days[d] = c.days[d] || { use: 0, done: 0 };
+  subs.forEach(s => { if (s.status !== "진행중") return; (s.orders || []).forEach(o => {
+    if (!String(o.date).startsWith(mon)) return;
+    const c = get(custKey(s), s); c.use += o.amount || 0; c.n += qtyOf(o); if (s.company) c.company = s.company; dayOf(c, o.date).use += o.amount || 0; }); });
+  pays.forEach(r => { if (!String(r.ym || "").startsWith(mon)) return;
+    const c = get(r.key, r);
+    if (r.status === "done") { c.done += r.amount || 0; dayOf(c, r.ym.length === 10 ? r.ym : mon + "-??").done += r.amount || 0; }
+    else if (r.status === "wait") c.wait += r.amount || 0; });
+  const list = Object.values(by).sort((a, b) => b.use - a.use);
+  const U = list.reduce((a, c) => a + c.use, 0), D = list.reduce((a, c) => a + c.done, 0), N = list.reduce((a, c) => a + c.n, 0);
+  $("paySum").innerHTML = `${mNum}월 이용 <b>${won(U)}</b> (${N}개) · 결제 <b>${won(D)}</b><br>남은 금액 <b style="color:#d9532b">${won(Math.max(0, U - D))}</b> · 거래처 ${list.length}곳`;
+  $("payList").innerHTML = list.map(c => {
+    const rest = Math.max(0, c.use - c.done);
+    const days = Object.keys(c.days).sort();
+    return `<div class="card">
+      <div class="top"><span class="co">${esc(c.company || c.name)}</span><span class="tag ${rest ? "wait" : "ok"}">${rest ? "결제 남음" : "결제 끝"}</span></div>
+      <div class="ln">👤 ${esc(c.name)} · ${esc(c.phone)}</div>
+      <div class="prow"><span>${mNum}월 이용 (${c.n}개)</span><b>${won(c.use)}</b></div>
+      <div class="prow"><span>결제한 금액</span><b>${won(c.done)}</b></div>
+      ${c.wait ? `<div class="prow"><span>입금 확인 대기</span><b>${won(c.wait)}</b></div>` : ""}
+      <div class="prow"><span>남은 금액</span><b style="color:${rest ? "#d9532b" : "#2a8a4a"}">${won(rest)}</b></div>
+      <table class="mtab"><tr><th>날짜</th><th>이용</th><th>결제</th><th>남음</th></tr>
+        ${days.map(d => { const x = c.days[d], r = Math.max(0, x.use - x.done);
+          return `<tr class="go" data-goday="${d.includes("?") ? "" : d}"><td>${d.includes("?") ? "날짜 없음" : label(d)}</td><td>${won(x.use)}</td><td>${won(x.done)}</td><td class="${r ? "rest" : "ok"}">${r ? won(r) : "✓"}</td></tr>`; }).join("")}
+      </table>
+      <p style="font-size:12px;color:#888;margin-top:6px">날짜를 누르면 그날 일별 정산으로 가요</p>
+    </div>`;
+  }).join("") || `<div class="empty">${mNum}월 단체 주문이 없어요</div>`;
+}
+document.addEventListener("click", e => {
+  const tr = e.target.closest("[data-goday]"); if (!tr || !tr.dataset.goday) return;
+  ym = tr.dataset.goday; payMode = "day"; render(); window.scrollTo(0, 0);
+});
 
 // ===== 버튼 =====
 const alarm = msg => ({ alarm: { at: Date.now(), msg } });
