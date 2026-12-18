@@ -254,7 +254,7 @@ function renderPay() {
   $("payList").innerHTML = list.map(c => `<div class="card">
     <div class="top"><span class="co">${esc(c.company || c.name)}</span><span class="tag ${c.done >= c.use && c.use ? "ok" : "wait"}">${c.done >= c.use && c.use ? "결제 끝" : "결제 전"}</span></div>
     <div class="ln">👤 ${esc(c.name)} · ${esc(c.phone)}</div>
-    <div class="prow"><span>이용 (${c.n}개)</span><b>${won(c.use)}</b></div>
+    <div class="prow"><span>이용 (${c.n}개)</span><span><b>${won(c.use)}</b> <button data-aedit="${esc(c.key)}" style="margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid #2f5d8a;background:#fff;color:#2f5d8a;font-size:13px;font-weight:700">✏️ 금액 수정</button></span></div>
     <div class="prow"><span>결제한 금액</span><b>${won(c.done)}</b></div>
     ${c.waits.map(r => `<div class="waitln">🏦 ${won(r.amount)} 입금했다고 함 · ${r.cashReceipt && r.cashReceipt.type !== "없음" ? `현금영수증 ${esc(r.cashReceipt.type)} ${esc(r.cashReceipt.no)}` : "현금영수증 필요 없음"}
       <button data-paid="${r.id}">입금 확인했어요</button>
@@ -295,6 +295,7 @@ document.addEventListener("click", async e => {
     }
     if (t.dataset.edit) return openOrderEdit(...t.dataset.edit.split("|"));
     if (t.dataset.cedit) return openCustEdit(t.dataset.cedit);
+    if (t.dataset.aedit) return openAmountEdit(t.dataset.aedit);
     if (t.dataset.padd) return openPayEdit(null, t.dataset.padd);
     if (t.dataset.pedit) return openPayEdit(t.dataset.pedit);
     if (t.dataset.pdel) {
@@ -384,6 +385,28 @@ function openOrderEdit(id, i) {
   sheetIn.addEventListener("input", e => { if (e.target.id === "eTotal") totalTouched = true; upd(); });
   $("eAuto").onclick = () => { totalTouched = false; upd(); };
   upd();
+}
+
+// 결제 정산에서 그날 이용 금액 바로 고치기 (식사별 주문마다)
+function openAmountEdit(key) {
+  const rows = [];
+  subs.forEach(s => { if (s.status !== "진행중" || custKey(s) !== key) return; (s.orders || []).forEach((o, i) => { if (o.date === ym) rows.push({ s, o, i }); }); });
+  if (!rows.length) return;
+  const nm = rows[0].s.company || rows[0].s.name;
+  openSheet(`<h3>✏️ ${esc(nm)} ${label(ym)} 금액 수정</h3>
+    ${rows.map((r, k) => `<label>${mealOf(r.o)} · ${esc(itemsTxt(r.o))}</label>
+      <input type="number" inputmode="numeric" min="0" data-a="${k}" value="${r.o.amount || 0}">`).join("")}
+    <div class="sum" id="aSum"></div>
+    <p style="font-size:12px;color:#888;margin-top:6px">할인·추가 금액을 넣어 최종 금액으로 고쳐 주세요. 손님 화면 결제 금액도 같이 바뀌어요.</p>`, async () => {
+    const byDoc = {};
+    rows.forEach((r, k) => { const v = num(sheetIn.querySelector(`[data-a="${k}"]`).value); (byDoc[r.s.id] = byDoc[r.s.id] || { s: r.s, ch: {} }).ch[r.i] = v; });
+    for (const { s, ch } of Object.values(byDoc)) {
+      const orders = s.orders.map((o, i) => i in ch ? { ...o, amount: ch[i] } : o);
+      await updateDoc(doc(db, "groupOrders", s.id), { orders, total: orders.reduce((a, x) => a + (x.amount || 0), 0) });
+    }
+  });
+  const upd = () => { let w = 0; sheetIn.querySelectorAll("[data-a]").forEach(el => w += num(el.value)); $("aSum").textContent = `합계 ${won(w)}`; };
+  sheetIn.addEventListener("input", upd); upd();
 }
 
 // 고객 정보 수정 (그 고객의 모든 주문에 같이 바뀜)
