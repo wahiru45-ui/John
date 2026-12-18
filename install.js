@@ -2,6 +2,7 @@
 (function () {
   var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   if (standalone) return; // 이미 앱으로 열었으면 안 보여요
+  if (/MatbapApp/.test(navigator.userAgent || "")) return; // 플레이스토어 앱 안에서는 안 보여요
 
   var KEY = "installBarClosed";
   try {
@@ -11,6 +12,8 @@
 
   var ua = navigator.userAgent || "";
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var PLAY = "https://play.google.com/store/apps/details?id=kr.matbap.order";
   var deferred = null;
 
   var bar = document.createElement("div");
@@ -34,6 +37,7 @@
   }
 
   window.addEventListener("beforeinstallprompt", function (e) {
+    if (isAndroid) return; // 안드로이드는 플레이스토어 앱으로 안내해요
     e.preventDefault();
     deferred = e;
     if (bar.style.display !== "flex") show();
@@ -46,7 +50,9 @@
       try { localStorage.setItem(KEY, String(Date.now())); } catch (er) {}
     }
     if (e.target.id === "installGo") {
-      if (deferred) {
+      if (isAndroid) {
+        location.href = PLAY;
+      } else if (deferred) {
         deferred.prompt();
         deferred.userChoice.then(function (c) { if (c.outcome === "accepted") { bar.remove(); tip.remove(); } deferred = null; });
       } else if (isIOS) {
@@ -57,8 +63,13 @@
     }
   });
 
-  // 아이폰은 설치 신호가 없어서 바로 띠를 보여줘요
-  if (isIOS) {
+  // 안드로이드는 플레이스토어 앱으로 안내해요
+  if (isAndroid) {
+    bar.querySelector("b").textContent = "플레이스토어에서 앱 받기";
+    bar.querySelector("span").textContent = "다음부터 사진 찍지 않고 바로 주문, 주문 알림도 받아요";
+  }
+  // 아이폰·안드로이드는 바로 띠를 보여줘요
+  if (isIOS || isAndroid) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show); else show();
   }
 })();
