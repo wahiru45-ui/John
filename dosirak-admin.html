@@ -231,7 +231,14 @@
   .pclab .delcust { margin: 4px 0; padding: 6px 10px; font-size: 13px; }
   .cmrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; }
   .cmrow b { font-size: 16px; } .cmrow small { display: block; color: #888; font-size: 13px; }
-  .cmrow button { padding: 8px 12px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c0392b; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .cmrow button { padding: 8px 12px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c0392b; font-size: 14px; font-weight: 700; white-space: nowrap; margin-left: 4px; }
+  .cmrow button.cmed { border-color: #9bc29b; color: #2a6a3a; }
+  .cmform { background: #f4fbf5; border: 1.5px solid #9bc29b; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
+  .cmform label { display: block; font-size: 13px; color: #555; margin: 8px 0 3px; font-weight: 700; }
+  .cmform input { width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; margin: 0; }
+  .cmform .cmb { display: grid; grid-template-columns: 1fr 2fr; gap: 6px; margin-top: 10px; }
+  .cmform .cmb button { padding: 11px; border-radius: 10px; font-size: 16px; font-weight: 800; border: 1px solid #ccc; background: #fff; }
+  .cmform .cmb .cmsave { background: #2a7a2a; border-color: #2a7a2a; color: #fff; }
   .delcust { margin: 6px 0 4px; padding: 8px 12px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c0392b; font-size: 14px; font-weight: 700; }
   .lmode { margin: 0 12px 8px; }
   .lmbtns { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -380,7 +387,7 @@ const firebaseConfig = {
 };
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const app = initializeApp(firebaseConfig);
@@ -1468,7 +1475,7 @@ function editView() {
   return `
   <div class="sub ed">
     <div class="stitle">${editing === "new" ? "➕ 직접 주문 추가" : "✏️ 신청 수정"}</div>
-    ${editing === "new" && customers().length ? `<div class="pclab"><label>기존 손님 불러오기</label><button type="button" id="custMgr" class="delcust">🗑 손님 목록 정리</button></div>
+    ${editing === "new" && customers().length ? `<div class="pclab"><label>기존 손님 불러오기</label><button type="button" id="custMgr" class="delcust">👥 손님 관리</button></div>
       <select id="pickCust"><option value="">새 손님 (직접 입력)</option>
       ${customers().map(c => `<option value="${esc(custKey(c))}">${esc(c.name)} · ${esc(c.phone)}</option>`).join("")}</select>
       <button type="button" id="delCust" class="delcust" style="display:none">🗑 이 손님 목록에서 삭제</button>` : ""}
@@ -1593,16 +1600,39 @@ document.addEventListener("change", e => {
   }
 });
 
-// 손님 목록 정리 창 (불러오기 목록에서 지우기 — 지난 주문·정산은 그대로)
+// 손님 관리 창 — 손님 정보 수정 / 불러오기 목록에서 지우기 (지난 주문·정산은 그대로)
+async function saveCust(c, nv) {
+  const oldK = custKey(c), newK = custKey(nv);
+  const mine = subs.filter(x => custKey(x) === oldK);
+  for (const x of mine) await updateDoc(doc(db, "subscriptions", x.id), { name: nv.name, phone: nv.phone, addr: nv.addr, memo: nv.memo });
+  if (oldK !== newK) {
+    // 입금 확인 표시·앱 결제 기록도 새 이름/번호로 옮겨요
+    const yms = [...new Set(mine.flatMap(x => (x.orders || []).map(o => String(o.date).slice(0, 7))))];
+    for (const ym of yms) {
+      const snap = await getDoc(doc(db, "settings", "pay-" + ym));
+      const d = snap.exists() ? snap.data() : {};
+      if (d[oldK]) await setDoc(doc(db, "settings", "pay-" + ym), { [newK]: true, [oldK]: false }, { merge: true });
+    }
+    for (const r of payList.filter(r => r.key === oldK)) await updateDoc(doc(db, "dosirakPays", r.id), { key: newK, name: nv.name, phone: nv.phone });
+  }
+}
 function openCustMgr() {
   const bg = document.createElement("div"); bg.className = "adjbg";
+  let editK = null;
   const draw = () => {
     const list = customers();
-    bg.innerHTML = `<div class="adjsh" role="dialog" aria-label="손님 목록 정리">
-      <h3>🗑 손님 목록 정리</h3>
-      <div class="asub">불러오기 목록에서만 지워져요. 지난 주문과 정산 기록은 그대로 남아요.</div>
-      ${list.map(c => `<div class="cmrow"><div><b>${esc(c.name || "-")}</b><small>${esc(c.phone || "")}${c.addr ? " · " + esc(c.addr) : ""}</small></div>
-        <button type="button" data-cmdel="${esc(custKey(c))}">삭제</button></div>`).join("") || `<div class="asub">손님이 없어요</div>`}
+    bg.innerHTML = `<div class="adjsh" role="dialog" aria-label="손님 관리">
+      <h3>👥 손님 관리</h3>
+      <div class="asub">수정하면 그 손님의 모든 신청서에 바뀐 정보가 들어가요. 삭제는 불러오기 목록에서만 지워지고 지난 주문·정산은 그대로 남아요.</div>
+      ${list.map(c => { const k = custKey(c); return `<div class="cmrow"><div><b>${esc(c.name || "-")}</b><small>${esc(c.phone || "")}${c.addr ? " · " + esc(c.addr) : ""}</small></div>
+        <div style="white-space:nowrap"><button type="button" class="cmed" data-cmed="${esc(k)}">수정</button><button type="button" data-cmdel="${esc(k)}">삭제</button></div></div>
+        ${editK === k ? `<div class="cmform">
+          <label>이름</label><input id="cmName" value="${esc(c.name || "")}">
+          <label>연락처</label><input id="cmPhone" inputmode="tel" value="${esc(c.phone || "")}">
+          <label>주소</label><input id="cmAddr" value="${esc(c.addr || "")}">
+          <label>요청사항</label><input id="cmMemo" value="${esc(c.memo || "")}">
+          <div class="cmb"><button type="button" id="cmCancel">취소</button><button type="button" class="cmsave" id="cmSave">저장</button></div>
+        </div>` : ""}`; }).join("") || `<div class="asub">손님이 없어요</div>`}
       <div class="abtns" style="grid-template-columns:1fr"><button type="button" id="cmClose">닫기</button></div>
     </div>`;
   };
@@ -1614,6 +1644,19 @@ function openCustMgr() {
   const close = () => { if (closed) return; if (history.state && history.state.dsSheet) history.back(); else shut(); };
   bg.addEventListener("click", async e => {
     if (e.target === bg || e.target.id === "cmClose") { close(); return; }
+    if (e.target.id === "cmCancel") { editK = null; draw(); return; }
+    const ed = e.target.closest("button[data-cmed]");
+    if (ed) { editK = editK === ed.dataset.cmed ? null : ed.dataset.cmed; draw(); const f = bg.querySelector("#cmName"); if (f) f.scrollIntoView({ block: "center" }); return; }
+    if (e.target.id === "cmSave") {
+      const c = customers().find(x => custKey(x) === editK); if (!c) return;
+      const v = id => bg.querySelector("#" + id).value.trim();
+      const nv = { name: v("cmName"), phone: v("cmPhone"), addr: v("cmAddr"), memo: v("cmMemo") };
+      if (!nv.name) { alert("이름을 넣어 주세요."); return; }
+      e.target.disabled = true; e.target.textContent = "저장 중…";
+      try { await saveCust(c, nv); editK = null; draw(); }
+      catch (err) { alert("저장 실패: " + err.message); e.target.disabled = false; e.target.textContent = "저장"; }
+      return;
+    }
     const b = e.target.closest("button[data-cmdel]"); if (!b) return;
     const k = b.dataset.cmdel, c = customers().find(x => custKey(x) === k); if (!c) return;
     if (!confirm(`'${c.name || ""} · ${c.phone || ""}'을(를) 목록에서 지울까요?`)) return;
