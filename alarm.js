@@ -4,6 +4,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, query, where, onSnapshot, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+// 휴대폰 가게 앱(MatbapApp)에서만 울려요. 포스기·노트북 같은 PC 크롬에서는 아무것도 안 해요.
+const IN_APP = /MatbapApp/.test(navigator.userAgent || "");
 const me = document.querySelector('script[src*="alarm.js"]');
 const SKIP = ((me && me.dataset.skip) || "").split(",").map(s => s.trim());
 const app = initializeApp({
@@ -32,8 +34,10 @@ const muted = new Set();
 // ----- 화면 띠 -----
 const bar = document.createElement("div");
 bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;display:none;flex-direction:column;gap:6px;padding:10px 12px calc(10px);background:#c0392b;color:#fff;font:700 18px 'Noto Sans KR',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
-document.addEventListener("DOMContentLoaded", () => document.body.appendChild(bar));
-if (document.body) document.body.appendChild(bar);
+if (IN_APP) {
+  document.addEventListener("DOMContentLoaded", () => document.body.appendChild(bar));
+  if (document.body) document.body.appendChild(bar);
+}
 function draw() {
   const rows = Object.keys(LIST).filter(k => LIST[k].length);
   if (!rows.length) { bar.style.display = "none"; return; }
@@ -74,7 +78,7 @@ function ringOnce() {
 }
 function check() { draw(); if (ringing().length && !timer) { ringOnce(); timer = setInterval(ringOnce, EVERY_MS); } stopIfQuiet(); }
 function stopIfQuiet() { if (!ringing().length && timer) { clearInterval(timer); timer = null; } }
-setInterval(check, 15000);
+if (IN_APP) setInterval(check, 15000);
 
 // ----- 주문 듣기 -----
 function listen() {
@@ -104,4 +108,4 @@ function listen() {
   if (here === PAGE.group) markSeen("group");
 }
 let started = false;
-onAuthStateChanged(auth, u => { if (u && !started) { started = true; listen(); } });
+if (IN_APP) onAuthStateChanged(auth, u => { if (u && !started) { started = true; listen(); } });
