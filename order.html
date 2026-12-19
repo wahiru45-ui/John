@@ -1662,7 +1662,7 @@ async function nextCode() {
 const kstNow = () => { const d = new Date(Date.now() + 9 * 3600e3); return { day: d.getUTCDay(), hm: d.toISOString().slice(11, 16) }; };
 function dayHours(day) { const h = (S.hours || {})[day]; return h || { closed: false, open: "00:00", close: "24:00" }; }
 function hoursText(h) { return h.closed ? "휴무" : (h.open === "00:00" && h.close === "24:00") ? "종일" : `${h.open}~${h.close}`; }
-const brkNow = () => { const b = S.brk; if (!b || !b.on || !(b.from < b.to)) return null; const { hm } = kstNow(); return hm >= b.from && hm < b.to ? b : null; };
+const brkNow = () => { const { day, hm } = kstNow(), a = S.brk || {}, b = a[day] || (a.on !== undefined ? a : null); if (!b || !b.on || !(b.from < b.to)) return null; return hm >= b.from && hm < b.to ? b : null; };
 function isOpen() {
   if (S.paused) return false;
   if (brkNow()) return false;
