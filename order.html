@@ -1662,8 +1662,10 @@ async function nextCode() {
 const kstNow = () => { const d = new Date(Date.now() + 9 * 3600e3); return { day: d.getUTCDay(), hm: d.toISOString().slice(11, 16) }; };
 function dayHours(day) { const h = (S.hours || {})[day]; return h || { closed: false, open: "00:00", close: "24:00" }; }
 function hoursText(h) { return h.closed ? "휴무" : (h.open === "00:00" && h.close === "24:00") ? "종일" : `${h.open}~${h.close}`; }
+const brkNow = () => { const b = S.brk; if (!b || !b.on || !(b.from < b.to)) return null; const { hm } = kstNow(); return hm >= b.from && hm < b.to ? b : null; };
 function isOpen() {
   if (S.paused) return false;
+  if (brkNow()) return false;
   const { day, hm } = kstNow(), h = dayHours(day), y = dayHours((day + 6) % 7);
   if (!y.closed && y.close <= y.open && hm < y.close) return true;   // 어제 시작한 영업이 새벽까지 이어지는 시간
   if (h.closed) return false;
@@ -1671,6 +1673,7 @@ function isOpen() {
 }
 function nextOpenText() {
   const { day, hm } = kstNow();
+  { const b = brkNow(); if (b) { const h = dayHours(day); if (!h.closed && (h.close <= h.open || b.to < h.close)) return `${b.to}부터 다시 주문할 수 있어요.`; } }
   for (let k = 0; k < 7; k++) {
     const d = (day + k) % 7, h = dayHours(d);
     if (h.closed) continue;
@@ -1685,10 +1688,11 @@ function applyHours() {
   const h = dayHours(kstNow().day);
   const ht = h.closed && open ? "" : h.closed ? "오늘 휴무" : (h.open === "00:00" && h.close === "24:00") ? "" : `오늘 ${h.open}~${h.close}`;
   $("status").classList.toggle("off", !open);
-  $("statusText").innerHTML = open ? `<b>지금 주문할 수 있어요</b>${ht ? " · " + ht : ""}` : `<b>${S.paused ? "잠시 주문을 멈췄어요" : "지금은 주문 마감"}</b>${ht && !S.paused ? " · " + ht : ""}`;
+  const bk = !S.paused && brkNow();
+  $("statusText").innerHTML = open ? `<b>지금 주문할 수 있어요</b>${ht ? " · " + ht : ""}` : bk ? `<b>지금은 휴게시간</b> · ${bk.from}~${bk.to}` : `<b>${S.paused ? "잠시 주문을 멈췄어요" : "지금은 주문 마감"}</b>${ht && !S.paused ? " · " + ht : ""}`;
   const c = $("closed");
   if (open) c.style.display = "none";
-  else { c.style.display = "block"; c.textContent = S.paused ? "가게 사정으로 지금은 주문을 잠시 받지 않아요. 잠시 후 다시 확인해 주세요." : "지금은 주문 시간이 아니에요. " + nextOpenText(); }
+  else { c.style.display = "block"; c.textContent = S.paused ? "가게 사정으로 지금은 주문을 잠시 받지 않아요. 잠시 후 다시 확인해 주세요." : (bk ? `지금은 휴게시간이에요 (${bk.from}~${bk.to}). ` : "지금은 주문 시간이 아니에요. ") + nextOpenText(); }
   updateBar(); if ($("checkout").classList.contains("on")) renderCart();
 }
 onSnapshot(doc(db, "settings", "shop"), s => { S = s.exists() ? { ...DEFAULTS, ...s.data() } : DEFAULTS; applyHours(); try { drawStamp(); } catch {} }, () => applyHours());
@@ -2449,7 +2453,7 @@ $("submit").onclick = async () => {
   }
   if (!$("agreeAll").checked) { $("err").textContent = "이용약관·개인정보 수집·이용에 동의해 주세요."; const b = document.querySelector(".agreeBox"); b.classList.add("need"); b.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   applyHours();
-  if (!open) { $("err").textContent = S.paused ? "지금은 주문을 잠시 받지 않아요." : "지금은 주문 시간이 아니에요. " + nextOpenText(); return; }
+  if (!open) { $("err").textContent = S.paused ? "지금은 주문을 잠시 받지 않아요." : (brkNow() ? "지금은 휴게시간이에요. " : "지금은 주문 시간이 아니에요. ") + nextOpenText(); return; }
   if (val("how") === "delivery" && S.kakaoKey) { checkGeo(true); if (G.status === "loading" && geoRun) { $("submit").textContent = "배달 거리 확인 중…"; await geoRun; } }
   { const ab = areaBlock(); if (ab) { $("err").textContent = areaMsg(ab).replace("⚠ ", ""); drawGeo(); return; } }
   if (val("when") !== "now" && val("how") === "delivery" && (!resvOpen(val("when")) || !resvItemsOK())) { drawWhen(); renderCart(); updateBar(); $("err").textContent = "예약 배달을 할 수 없어요 (시간이 지났거나 반찬 외 메뉴가 있어요). 배달 시간을 다시 골라 주세요."; $("whenBox").scrollIntoView({ block: "center" }); return; }

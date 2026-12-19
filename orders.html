@@ -337,6 +337,10 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <div class="box"><h4>요일별 주문 받는 시간</h4><div id="sHours"></div>
       <p style="font-size:13px;color:var(--soft);margin:8px 0 0">마감 시간이 시작보다 이르면 다음 날 새벽까지로 계산해요.</p>
     </div>
+    <div class="box"><h4>휴게시간 (주문 안 받는 시간)</h4>
+      <div class="hrow"><b>매일</b><label class="tog"><input type="checkbox" id="brkOn">사용</label><select id="brkF"></select><span>~</span><select id="brkT"></select></div>
+      <p style="font-size:13px;color:var(--soft);margin:8px 0 0">체크하면 이 시간에는 손님 앱에서 주문이 막히고 "휴게시간"이라고 보여요.</p>
+    </div>
     <div class="box"><h4>거리별 배달팁 (손님 부담)</h4>
       <p style="font-size:13px;color:var(--soft);margin:0 0 6px">손님 주소와 가게의 직선거리로 자동 계산해요. 카카오 지도 키가 있어야 작동해요.</p>
       <div id="sTips"></div>
@@ -1727,9 +1731,12 @@ $("setBtn").onclick = () => {
     return `<div class="hrow"><b>${d}</b><label class="tog"><input type="checkbox" data-day="${i}" class="sOff" ${h.closed ? "checked" : ""}>휴무</label>
       <select id="sO${i}" ${h.closed ? "disabled" : ""}>${timeOpts(op)}</select><span>~</span><select id="sC${i}" ${h.closed ? "disabled" : ""}>${timeOpts(cl)}</select></div>`;
   }).join("");
+  { const b = { on: false, from: "15:00", to: "17:00", ...(S.brk || {}) };
+    $("brkOn").checked = !!b.on; $("brkF").innerHTML = timeOpts(b.from); $("brkT").innerHTML = timeOpts(b.to); $("brkF").disabled = $("brkT").disabled = !b.on; }
   $("sErr").textContent = "";
   $("setModal").classList.add("on"); document.body.style.overflow = "hidden";
 };
+$("brkOn").addEventListener("change", () => { $("brkF").disabled = $("brkT").disabled = !$("brkOn").checked; });
 $("sHours").addEventListener("change", e => {
   const c = e.target.closest(".sOff"); if (!c) return;
   const i = c.dataset.day; $("sO" + i).disabled = $("sC" + i).disabled = c.checked;
@@ -1820,10 +1827,12 @@ $("sSave").onclick = async () => {
     if (!closed && (!open || !close || open === close)) { $("sErr").textContent = `${DAYS[i]}요일 시간을 확인해 주세요.`; return; }
     hours[i] = { closed, open: open || "10:00", close: close || "20:00" };
   }
+  const brk = { on: $("brkOn").checked, from: $("brkF").value || "15:00", to: $("brkT").value || "17:00" };
+  if (brk.on && brk.from >= brk.to) { $("sErr").textContent = "휴게시간은 끝나는 시간이 시작보다 늦어야 해요."; return; }
   const tiers = [...document.querySelectorAll("#sTiers .trow")].map(r => ({ min: Math.max(0, parseInt(r.querySelector(".tmin").value, 10) || 0), amount: Math.max(0, parseInt(r.querySelector(".tamt").value, 10) || 0) }))
     .filter(t => t.amount > 0).sort((a, b) => a.min - b.min);
   $("sSave").disabled = true; $("sSave").textContent = "저장 중…";
-  try { await setDoc(doc(db, "settings", "shop"), { hours, paused: $("sPause").checked, minOrder: Math.max(0, parseInt($("sMin").value, 10) || 0), tiers,
+  try { await setDoc(doc(db, "settings", "shop"), { hours, brk, paused: $("sPause").checked, minOrder: Math.max(0, parseInt($("sMin").value, 10) || 0), tiers,
       tips: readTips().filter(t => t.upto > 0).sort((a, b) => a.upto - b.upto), maxKm: Math.max(0, +$("sMaxKm").value || 0) || 7,
       shopAddr: $("sShop").value.trim() || DEFAULTS.shopAddr, kakaoKey: $("sKey").value.trim(),
       areaBlocks: [0, 1].map(i => ({ on: $(`ab${i}on`).checked && !!$(`ab${i}area`).value.trim(), area: $(`ab${i}area`).value.trim(), from: $(`ab${i}from`).value || "17:00", to: $(`ab${i}to`).value || "19:00", why: $(`ab${i}why`).value.trim() || "교통 혼잡" })).filter(b => b.area),
