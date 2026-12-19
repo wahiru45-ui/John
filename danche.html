@@ -158,6 +158,10 @@
     <div class="gi"><span class="gk">배송비</span><span>무료</span></div>
     <div class="gx"><b>메뉴·보온·발열 교차 선택 가능해요</b><br>예) 제육 보온 10개 + 불고기 발열 5개</div>
     <small>가격은 부가세 포함이에요 · 문의 010-6572-5152</small></div>
+  <div id="instBar" style="display:none;margin:10px 10px 0;padding:10px 12px;border-radius:12px;background:#eef5ff;border:1px solid #b9d3f5;font-size:14px;line-height:1.5;align-items:center;gap:10px">
+    <div style="flex:1">📲 <b>앱으로 설치</b>하면 다음부터<br>날짜·개수만 고르면 주문 끝!</div>
+    <button type="button" id="instBtn" style="padding:9px 14px;border:none;border-radius:10px;background:#2f6fd0;color:#fff;font-size:15px;font-weight:700;white-space:nowrap">설치하기</button>
+  </div>
   <div class="welcome" id="welcome" style="display:none"></div>
   <div id="closeNote" style="display:none;margin:12px;padding:14px 16px;border-radius:12px;background:#fdeeee;border:1.5px solid #e8a0a0;color:#a22;font-size:15px;font-weight:700;line-height:1.6"></div>
   <section id="menuBox" style="display:none">
@@ -1052,6 +1056,22 @@ function showDebug() {
 if (me.subs.length) loadMine().then(showDebug); else showDebug();
 </script>
 <script src="biz.js?v=6"></script>
+<script>
+// 앱으로 설치하기 안내 (이미 앱으로 열었으면 숨김)
+(function () {
+  var bar = document.getElementById("instBar"), btn = document.getElementById("instBtn"), ev = null;
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone || window.MatbapNative;
+  if (standalone || !bar) return;
+  bar.style.display = "flex";
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ev = e; });
+  window.addEventListener("appinstalled", function () { bar.style.display = "none"; });
+  btn.addEventListener("click", function () {
+    if (ev) { ev.prompt(); ev.userChoice.then(function (r) { if (r.outcome === "accepted") bar.style.display = "none"; ev = null; }); return; }
+    if (/iPhone|iPad/.test(navigator.userAgent)) alert("아이폰은 아래쪽 [공유] 버튼(네모에 화살표)을 누르고\n[홈 화면에 추가]를 누르면 앱처럼 설치돼요.");
+    else alert("오른쪽 위 [⋮] 메뉴를 누르고\n[앱 설치] 또는 [홈 화면에 추가]를 누르면 설치돼요.\n(카카오톡에서 열었다면 [다른 브라우저로 열기] 후 해 주세요)");
+  });
+})();
+</script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
 <script>window.INSTALL_CFG = { pkg: "kr.matbap.danche", title: "플레이스토어에서 단체도시락 앱 받기", sub: "다음부터 날짜·개수만 고르면 주문 끝", icon: "logo.png" };</script>
 <script src="install.js?v=6"></script>
