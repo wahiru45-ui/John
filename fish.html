@@ -168,4 +168,5 @@ $("lgo").onclick=doLogin;$("pw").addEventListener("keydown",function(e){if(e.key
 setInterval(function(){if(!$("app").classList.contains("hide"))draw()},20000);
 firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();fs=firebase.firestore();
 auth.onAuthStateChanged(function(u){if(u)start();else{if(unsub){unsub();unsub=null}showLogin()}});
-</script></body></html>
+</script><script type="module" src="alarm.js?v=1"></script>
+</body></html>

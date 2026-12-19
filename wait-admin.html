@@ -244,5 +244,6 @@ async function doLogin(){try{await auth.signInWithEmailAndPassword($("em").value
   setInterval(()=>{if(auth.currentUser){if(today()!==curDay)listen();else draw()}},30000);
 })();
 </script>
+<script type="module" src="alarm.js?v=1"></script>
 </body>
 </html>
