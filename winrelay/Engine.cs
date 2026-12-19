@@ -382,9 +382,9 @@ namespace Matbap
                         if (tick % 20 == 0) ReadCtrl();                 // 40초마다
                         if (Running)
                         {
+                            Jobs();                                     // 2초마다 (전화 주문·자사 배달앱·정기도시락 주문지, 빨리 나오게)
                             Table();                                    // 2초마다
                             if (tick % 2 == 0) { FlushMarks(); Receipts(); }   // 4초마다
-                            if (tick % 2 == 1) Jobs();                  // 4초마다 (자사 배달앱·정기도시락 주문지)
                             if (tick % 6 == 3) Reopen();                // 12초마다
                         }
                         if (tick % 30 == 0) Heartbeat();               // 1분마다

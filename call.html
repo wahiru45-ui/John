@@ -1468,8 +1468,10 @@ $("submit").onclick = async () => {
     };
     const late = $("noPrint").checked;
     if (late) { order.status = "done"; order.lateEntry = true; order.memo = ("[나중에 기록] " + order.memo).trim(); }
+    // 주문서 출력을 먼저 보내고(빨리 나오게) 주문 저장은 같이 진행해요
+    const printing = late ? Promise.resolve("출력 안 함(기록만)") : printOrder({ ...order, createdAt: null });
     await addDoc(collection(db, "onlineOrders"), order);
-    const where = late ? "출력 안 함(기록만)" : await printOrder({ ...order, createdAt: null });
+    const where = await printing;
     $("noPrint").checked = false;
     note(`✅ ${order.code} 주문 넣었어요 · 주문서: ${where}`);
     cart.clear(); ["cPhone", "cName", "cAddr", "memo"].forEach(id => $(id).value = ""); $("sDisc").value = 0; $("sFee").value = 0; lastPh = ""; $("phHint").textContent = "";
