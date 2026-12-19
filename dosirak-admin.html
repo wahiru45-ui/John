@@ -227,6 +227,11 @@
   .bill button { padding: 6px 8px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 12px; margin: 2px 0; white-space: nowrap; }
   .bill button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
   .paysum { display: flex; justify-content: space-between; font-weight: 700; padding: 10px 4px; font-size: 15px; }
+  .pclab { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  .pclab .delcust { margin: 4px 0; padding: 6px 10px; font-size: 13px; }
+  .cmrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; }
+  .cmrow b { font-size: 16px; } .cmrow small { display: block; color: #888; font-size: 13px; }
+  .cmrow button { padding: 8px 12px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c0392b; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .delcust { margin: 6px 0 4px; padding: 8px 12px; border-radius: 8px; border: 1px solid #e0a0a0; background: #fff; color: #c0392b; font-size: 14px; font-weight: 700; }
   .lmode { margin: 0 12px 8px; }
   .lmbtns { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -1463,7 +1468,7 @@ function editView() {
   return `
   <div class="sub ed">
     <div class="stitle">${editing === "new" ? "➕ 직접 주문 추가" : "✏️ 신청 수정"}</div>
-    ${editing === "new" && customers().length ? `<label>기존 손님 불러오기</label>
+    ${editing === "new" && customers().length ? `<div class="pclab"><label>기존 손님 불러오기</label><button type="button" id="custMgr" class="delcust">🗑 손님 목록 정리</button></div>
       <select id="pickCust"><option value="">새 손님 (직접 입력)</option>
       ${customers().map(c => `<option value="${esc(custKey(c))}">${esc(c.name)} · ${esc(c.phone)}</option>`).join("")}</select>
       <button type="button" id="delCust" class="delcust" style="display:none">🗑 이 손님 목록에서 삭제</button>` : ""}
@@ -1588,7 +1593,38 @@ document.addEventListener("change", e => {
   }
 });
 
+// 손님 목록 정리 창 (불러오기 목록에서 지우기 — 지난 주문·정산은 그대로)
+function openCustMgr() {
+  const bg = document.createElement("div"); bg.className = "adjbg";
+  const draw = () => {
+    const list = customers();
+    bg.innerHTML = `<div class="adjsh" role="dialog" aria-label="손님 목록 정리">
+      <h3>🗑 손님 목록 정리</h3>
+      <div class="asub">불러오기 목록에서만 지워져요. 지난 주문과 정산 기록은 그대로 남아요.</div>
+      ${list.map(c => `<div class="cmrow"><div><b>${esc(c.name || "-")}</b><small>${esc(c.phone || "")}${c.addr ? " · " + esc(c.addr) : ""}</small></div>
+        <button type="button" data-cmdel="${esc(custKey(c))}">삭제</button></div>`).join("") || `<div class="asub">손님이 없어요</div>`}
+      <div class="abtns" style="grid-template-columns:1fr"><button type="button" id="cmClose">닫기</button></div>
+    </div>`;
+  };
+  draw();
+  document.body.appendChild(bg);
+  let closed = false;
+  const shut = () => { if (closed) return; closed = true; bg.remove(); window.removeEventListener("popstate", shut); render(); };
+  history.pushState({ dsSheet: 1 }, ""); window.addEventListener("popstate", shut);
+  const close = () => { if (closed) return; if (history.state && history.state.dsSheet) history.back(); else shut(); };
+  bg.addEventListener("click", async e => {
+    if (e.target === bg || e.target.id === "cmClose") { close(); return; }
+    const b = e.target.closest("button[data-cmdel]"); if (!b) return;
+    const k = b.dataset.cmdel, c = customers().find(x => custKey(x) === k); if (!c) return;
+    if (!confirm(`'${c.name || ""} · ${c.phone || ""}'을(를) 목록에서 지울까요?`)) return;
+    b.disabled = true;
+    try { await setDoc(doc(db, "settings", "pay-custhide"), { [k]: true }, { merge: true }); hiddenCust[k] = true; draw(); }
+    catch (err) { alert("삭제 실패: " + err.message); b.disabled = false; }
+  });
+}
+
 document.addEventListener("click", async e => {
+  if (e.target.id === "custMgr") { openCustMgr(); return; }
   if (e.target.id === "delCust") {
     const sel = document.getElementById("pickCust"), k = sel && sel.value;
     const c = k && customers().find(x => custKey(x) === k);
