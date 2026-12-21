@@ -66,8 +66,8 @@
 
   // 안드로이드는 플레이스토어 앱으로 안내해요
   if (isAndroid) {
-    bar.querySelector("b").textContent = CFG.title || "앱으로 주문하면 2,000원 할인";
-    bar.querySelector("span").textContent = CFG.sub || "플레이스토어에서 앱 받고 주문할 때마다 할인받아요";
+    bar.querySelector("b").textContent = CFG.title || "맛있는밥집 앱으로 더 편하게 주문하세요";
+    bar.querySelector("span").textContent = CFG.sub || "플레이스토어에서 앱 받기 · 주소·전화번호 자동 입력";
   }
   // 아이폰·안드로이드는 바로 띠를 보여줘요
   if (isIOS || isAndroid) {

@@ -1550,7 +1550,7 @@ function receiptHTML(o) {
       ${o.subtotal != null ? `<tr><td>상품 금액</td><td class="r">${won(o.subtotal)}</td></tr>` : ""}
       ${o.discount ? `<tr><td>할인</td><td class="r">-${won(o.discount)}</td></tr>` : ""}
       ${o.stampDiscount ? `<tr><td>스탬프 할인</td><td class="r">-${won(o.stampDiscount)}</td></tr>` : ""}
-      ${o.appDiscount ? `<tr><td>앱 주문 할인</td><td class="r">-${won(o.appDiscount)}</td></tr>` : ""}
+      ${o.appDiscount ? `<tr><td>${o.fromApp ? "앱" : "인터넷"} 주문 할인</td><td class="r">-${won(o.appDiscount)}</td></tr>` : ""}
       ${o.creditUsed ? `<tr><td>적립금 사용</td><td class="r">-${won(o.creditUsed)}</td></tr>` : ""}
       ${o.baseFee ? `<tr><td>기본 배달비</td><td class="r">+${won(o.baseFee)}</td></tr>` : ""}
       ${o.deliveryTip ? `<tr><td>배달팁</td><td class="r">+${won(o.deliveryTip)}</td></tr>` : ""}
@@ -1650,7 +1650,7 @@ function orderBytes(o) {
   if (o.subtotal != null) text(lr("상품 금액", won(o.subtotal)));
   if (o.discount) text(lr("할인", "-" + won(o.discount)));
   if (o.stampDiscount) text(lr("스탬프 할인", "-" + won(o.stampDiscount)));
-  if (o.appDiscount) text(lr("앱 주문 할인", "-" + won(o.appDiscount)));
+  if (o.appDiscount) text(lr(o.fromApp ? "앱 주문 할인" : "인터넷 주문 할인", "-" + won(o.appDiscount)));
   if (o.creditUsed) text(lr("적립금 사용", "-" + won(o.creditUsed)));
   if (o.baseFee) text(lr("기본 배달비", "+" + won(o.baseFee)));
   if (o.deliveryTip) text(lr("배달팁", "+" + won(o.deliveryTip)));
@@ -2388,10 +2388,10 @@ function card(o) {
   const c = o.customer || {}, act = nextAction(o);
   const closed = ["done", "canceled"].includes(o.status);
   return `<div class="card ${o.status === "new" ? "new" : ""}">
-    <div class="head"><span class="code">${esc(o.code)}</span><span class="tag t-${o.type}">${TYPE[o.type] || ""}${o.type === "table" ? " " + esc(o.table) + "번" : ""}</span><span class="st">${o.source === "phone" ? "전화주문 · " : ""}${ST[o.status] || ""}</span>${o.editedAt ? `<span class="edited">수정됨</span>` : ""}<span class="time">${time}</span></div>
+    <div class="head"><span class="code">${esc(o.code)}</span><span class="tag t-${o.type}">${TYPE[o.type] || ""}${o.type === "table" ? " " + esc(o.table) + "번" : ""}</span><span class="st">${o.source === "phone" ? "전화주문 · " : o.type !== "table" && !o.source ? (o.iosHome ? "🍎 아이폰앱 · " : o.fromApp ? "📱 앱 · " : "🌐 인터넷 · ") : ""}${ST[o.status] || ""}</span>${o.editedAt ? `<span class="edited">수정됨</span>` : ""}<span class="time">${time}</span></div>
     <div class="body"><div class="cl">
     ${o.reserve ? `<div class="resvBig">📅 예약 배달 · ${esc(o.reserve.label || "")} 도착 (배달비 0원)</div>` : ""}<ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>${(() => { const ps = payShort(o); return ps ? `<div class="payBig pb-${ps.k}">${ps.t}</div>` : ""; })()}${warnLine(o)}
-    ${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed || o.baseFee || o.deliveryTip || o.tipCheck ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.appDiscount ? `<div class="line dc"><span>📱 앱 주문 할인</span><b>−${won(o.appDiscount)}</b></div>` : ""}${o.creditUsed ? `<div class="line dc"><span>💰 적립금 사용</span><b>−${won(o.creditUsed)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
+    ${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed || o.baseFee || o.deliveryTip || o.tipCheck ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.appDiscount ? `<div class="line dc"><span>${o.fromApp ? "📱 앱" : "🌐 인터넷"} 주문 할인</span><b>−${won(o.appDiscount)}</b></div>` : ""}${o.creditUsed ? `<div class="line dc"><span>💰 적립금 사용</span><b>−${won(o.creditUsed)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
     <div class="total">${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed ? "결제 " : ""}${won(o.total)}</div>
     </div><div class="cr">
     ${o.type !== "table" ? `

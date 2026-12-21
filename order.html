@@ -421,7 +421,7 @@ li.flash{animation:flash 1.2s ease}
         <div class="row"><span>상품 금액</span><span id="mSub"></span></div>
         <div class="row disc" id="mDiscRow"><span>결제 할인</span><span id="mDisc"></span></div>
         <div class="row disc hide" id="mStampRow"><span>🎟 스탬프 할인</span><span id="mStamp"></span></div>
-        <div class="row disc hide" id="mAppRow"><span>📱 앱 주문 할인</span><span id="mApp"></span></div>
+        <div class="row disc hide" id="mAppRow"><span id="mAppLbl">📱 앱 주문 할인</span><span id="mApp"></span></div>
         <div class="row hide" id="mBaseRow"><span>배달비<small class="sub" id="mBaseHint"></small></span><span id="mBase"></span></div>
         <div class="mGood hide" id="mGood"></div>
         <div class="mNudge hide" id="mNudge"></div>
@@ -1758,7 +1758,8 @@ const APP_DC_ON = true, APP_DC = 2000;
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let IS_IOS_HOME = false; try { IS_IOS_HOME = IS_IOS && (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches); } catch {}
 const IS_APP = /MatbapApp\/customer/.test(navigator.userAgent || "") || IS_IOS_HOME;   // 안드로이드 앱 + 아이폰 홈 화면 아이콘
-const appOf = sub => APP_DC_ON && IS_APP && sub > 0 ? Math.max(0, Math.min(APP_DC, sub - discountOf(sub) - stampOf(sub))) : 0;
+try { addEventListener("DOMContentLoaded", () => { const l = document.getElementById("mAppLbl"); if (l && !IS_APP) l.textContent = "🌐 인터넷 주문 할인"; }); } catch {}
+const appOf = sub => APP_DC_ON && sub > 0 ? Math.max(0, Math.min(APP_DC, sub - discountOf(sub) - stampOf(sub))) : 0;
 function drawAppTop() {
   const r = $("appTop"); if (!r) return;
   r.classList.toggle("hide", !APP_DC_ON);
@@ -1766,7 +1767,7 @@ function drawAppTop() {
   const android = /Android/i.test(navigator.userAgent || "");
   r.innerHTML = IS_APP
     ? `<b>📱 앱 주문</b><span>앱 주문이라 <em class="rvPt">${won(APP_DC)}</em> 추가 할인 중</span>`
-    : `<b>📱 앱 주문</b><span>앱 설치 후 주문하면 <em class="rvPt">${won(APP_DC)}</em> 추가 할인${android ? ` <a href="https://play.google.com/store/apps/details?id=kr.matbap.order" style="color:var(--red);font-weight:700;white-space:nowrap">앱 받기 ›</a>` : IS_IOS ? `<br><small style="color:var(--soft)">아이폰: 사파리 공유 버튼(□↑) → 홈 화면에 추가 → 아이콘으로 주문</small>` : ""}</span>`;
+    : `<b>🌐 인터넷 주문</b><span>인터넷 주문도 <em class="rvPt">${won(APP_DC)}</em> 추가 할인 중</span>`;
 }
 // ===== 적립금: 가게가 손님 관리 화면에서 준 금액 (전화번호 기준, 기한 없음, 다른 할인과 같이 써요) =====
 let crBal = null, crPhone = "";
@@ -1833,7 +1834,7 @@ function updateBar(bump) {
   $("cartSum").textContent = n ? "결제 " + won(pay) : "";
   const nx = nextTier(S, sub), ts = tiersOf(S), sv = dc + stampOf(sub) + appOf(sub);
   const av = appOf(sub);
-  $("cartDisc").innerHTML = !n ? "" : !sv ? `메뉴 ${won(sub)}` : !av ? `${won(sv)} 할인 받았어요` : sv > av ? `${won(sv - av)} 할인 받았어요<br>+ 앱주문 ${won(av)} 추가할인` : `앱주문 ${won(av)} 추가할인 받았어요`;
+  $("cartDisc").innerHTML = !n ? "" : !sv ? `메뉴 ${won(sub)}` : !av ? `${won(sv)} 할인 받았어요` : sv > av ? `${won(sv - av)} 할인 받았어요<br>+ ${IS_APP ? "앱주문" : "인터넷 주문"} ${won(av)} 추가할인` : `${IS_APP ? "앱주문" : "인터넷 주문"} ${won(av)} 추가할인 받았어요`;
   drawPeek();
   drawDeal(sub, dc, nx, ts);
   if (bump) { const b = $("openCart"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
@@ -2462,7 +2463,7 @@ $("submit").onclick = async () => {
     table: null,
     items: cartLines().map(l => ({ name: l.name, price: l.price, qty: l.qty })),
     subtotal: sub, discount: dc, deliveryTip: tip, total: sub - dc - sdc - adc + base + tip - cr,
-    ...(adc ? { appDiscount: adc, fromApp: true } : IS_APP ? { fromApp: true } : {}), ...(IS_IOS_HOME ? { iosHome: true } : {}),
+    ...(adc ? { appDiscount: adc } : {}), ...(IS_APP ? { fromApp: true } : {}), ...(IS_IOS_HOME ? { iosHome: true } : {}), channel: IS_IOS_HOME ? "ios" : IS_APP ? "app" : "web",
     ...(cr ? { creditUsed: cr } : {}),
     ...(val("how") === "delivery" ? { baseFee: base } : {}),
     ...(sdc ? { stampDiscount: sdc } : {}),
@@ -2699,7 +2700,7 @@ function showDone(id, order) {
   swapLayer("checkout", "done"); cart.clear(); ids.forEach(updateRow); updateBar();
   $("doneCode").textContent = order.code;
   $("doneStatus").textContent = TRACK.new; $("doneStatus").classList.remove("ok");
-  $("doneInfo").textContent = `${order.type === "delivery" ? "배달" : "포장"} · 결제 금액 ${won(order.total)}${order.discount || order.stampDiscount || order.appDiscount ? ` (${won((order.discount || 0) + (order.stampDiscount || 0) + (order.appDiscount || 0))} 할인${order.stampDiscount ? " · 스탬프 포함" : ""}${order.appDiscount ? " · 앱 할인 포함" : ""})` : ""}${order.baseFee ? ` · 기본 배달비 ${won(order.baseFee)}` : ""}${order.deliveryTip ? ` · 배달팁 ${won(order.deliveryTip)}` : ""}${order.tipCheck ? " · 배달팁은 가게에서 안내" : ""}${order.creditUsed ? ` · 적립금 ${won(order.creditUsed)} 사용` : ""}${order.reserve ? ` · 📅 예약 배달 ${order.reserve.label}` : ""} · ${order.total ? PAYNAME[order.payment.method] : "낼 돈 없음"}${order.payment.receipt ? " · 현금영수증 신청" : ""}`;
+  $("doneInfo").textContent = `${order.type === "delivery" ? "배달" : "포장"} · 결제 금액 ${won(order.total)}${order.discount || order.stampDiscount || order.appDiscount ? ` (${won((order.discount || 0) + (order.stampDiscount || 0) + (order.appDiscount || 0))} 할인${order.stampDiscount ? " · 스탬프 포함" : ""}${order.appDiscount ? (IS_APP ? " · 앱 할인 포함" : " · 인터넷 주문 할인 포함") : ""})` : ""}${order.baseFee ? ` · 기본 배달비 ${won(order.baseFee)}` : ""}${order.deliveryTip ? ` · 배달팁 ${won(order.deliveryTip)}` : ""}${order.tipCheck ? " · 배달팁은 가게에서 안내" : ""}${order.creditUsed ? ` · 적립금 ${won(order.creditUsed)} 사용` : ""}${order.reserve ? ` · 📅 예약 배달 ${order.reserve.label}` : ""} · ${order.total ? PAYNAME[order.payment.method] : "낼 돈 없음"}${order.payment.receipt ? " · 현금영수증 신청" : ""}`;
   const db_ = $("doneBank");
   if (order.payment.method === "transfer") {
     db_.classList.remove("hide");
@@ -2746,6 +2747,6 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
 </script>
 <script src="biz.js?v=6"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
-<script src="install.js?v=6"></script>
+<script src="install.js?v=7"></script>
 </body>
 </html>
