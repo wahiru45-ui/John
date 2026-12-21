@@ -40,16 +40,16 @@ def frame(t):
         else: bubble(d,[('리뷰 쓰면',60,BR),('적립금 500원 팍팍!',76,RED),('맛있게 먹고 리뷰도 넉넉하게~',44,(90,70,50))])
         place(im,C(mouth,arm,blink and mouth==0,0,620),540,880+bob*0.5)
     elif kind=='q':
-        bubble(d,[('배민 · 쿠팡이츠 · 요기요',56,BR),('2만원 미만 주문은?',76,RED)])
+        bubble(d,[('배달 시킬 땐?',84,RED)])
         place(im,C(0,0.2,False,0.2,620),540,880+bob)
         if int(t*2)%2==0: d.text((800,600),'?',font=font(BLACK,150),fill=RED)
     elif kind=='a':
-        bubble(d,[('맛있는밥집 앱으로 시키면',56,BR),('손님이 이득!',86,RED),('2만원 미만도 OK · 13,000원부터',46,(90,70,50))])
+        bubble(d,[('맛있는밥집 자사앱으로 시키면',54,BR),('손님이 이득!',86,RED),('플레이스토어 "맛있는밥집"',44,(90,70,50))])
         w=0.5+0.5*math.sin(t*2*math.pi*2)
         place(im,C(1 if (t*3)%1<0.5 else 0,0,False,w,600),540,900+bob)
     elif kind=='list':
         d.rounded_rectangle((60,200,1020,800),44,fill='white',outline=(230,215,195),width=5)
-        centered(d,225,'배달앱보다 더 싸요!',font(BLACK,76),RED)
+        centered(d,225,'자사앱으로 시키면 이득!',font(BLACK,76),RED)
         items=[('앱 주문','2,000원 추가 할인'),('많이 담으면','최대 7,000원 할인'),('서비스 메뉴','1개 무료'),('도장 모으면','3,000원 할인')]
         for i,(a,b) in enumerate(items):
             if t-15 < 0.6+i*0.9: continue
@@ -60,9 +60,9 @@ def frame(t):
     elif kind=='qr':
         centered(d,230,'QR 찍고 앱 받기!',font(BLACK,84),RED)
         d.rounded_rectangle((260,360,820,920),30,fill='white',outline=(230,215,195),width=5); im.paste(qr,(290,390))
-        centered(d,940,'배달·포장 주문 앱 (안드로이드)',font(BOLD,46),BR)
-        centered(d,1010,'앱으로 시키면 손님이 이득!',font(BLACK,56),RED)
-        sp=C(0,0,blink,0.5+0.5*math.sin(t*6),230); place(im,sp,960,1060+bob*0.4)
+        centered(d,940,'맛있는밥집 자사앱 (안드로이드)',font(BOLD,46),BR)
+        centered(d,1010,'자사앱으로 시키면 손님이 이득!',font(BLACK,50),RED)
+        sp=C(0,0,blink,0.5+0.5*math.sin(t*6),180); place(im,sp,985,1140+bob*0.3)
     cta(d)
     return im
 p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-crf','20','-pix_fmt','yuv420p','anim.mp4'],stdin=subprocess.PIPE)

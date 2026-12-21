@@ -2,7 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
-| 2026-12-21 밥돌이 캐릭터 앱 홍보 — 앱으로 시키면 손님이 이득 (주문앱 QR) | babdori-app-1221/ | https://youtube.com/shorts/a3mKrzz2mLA |
+| 2026-12-21 밥돌이 캐릭터 — 맛있는밥집 자사앱으로 시키면 손님이 이득 (주문앱 QR) | babdori-app-1221/ | https://youtube.com/shorts/YB59QwYb1vY (이전판 a3mKrzz2mLA·1gd6fC2Af_E) |
 | 2026-12-21 맛있는밥집 앱 홍보 (주문앱·정기도시락 QR) — 사장님 요청으로 유튜브에서 삭제 | app-promo-1221/ | (삭제됨) oFkul2r5xEE |
 | 2026-12-21 배달 최소주문금액 15,000원→20,000원 변경 이유 (수수료 계산, 재료비 추가판) | min-order-1221/ | https://youtube.com/shorts/gVfGLIedJtw (이전판 gfD3hTPsPks) |
 | 2026-12-18 나는 배달 가고 호박나이트는 손님 구하러 (국밥 vs 치킨 투표) | pumpkin-1218/ | https://youtube.com/shorts/EPr5mgsUt2M |
