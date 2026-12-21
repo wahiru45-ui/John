@@ -1893,7 +1893,11 @@ async function bankMatch() {
       if (same.length === 1) hit = same[0];
       else if (named.length === 1) hit = named[0];
       else if (same.length) why = "같은 금액 주문이 여러 건";
-      else why = "맞는 금액의 주문이 없어요";
+      else {
+        why = "맞는 금액의 주문이 없어요";
+        const lateO = orders.find(o => o.status === "canceled" && o.cancelReason === "입금 시간 초과" && +o.total === p.amount && Date.now() - msOf(o.createdAt) < 60 * 60000);
+        if (lateO && !b._late) { b._late = 1; why = `늦은 입금 같아요 (취소된 ${lateO.code || ""})`; printNote(`💰 ${won(p.amount)} 입금됐는데 ${lateO.code || ""} 주문은 시간 초과로 취소됐어요. 손님(${fmtPhone(lateO.customer?.phone || "")})에게 전화해 주세요`, true); }
+      }
     }
     const old = Date.now() - bankSeen.get(b.id) > 10 * 60000;
     if (!p) { await bankClaim(b, null, null); continue; }              // 입금 문자가 아니면 정리만
@@ -1957,8 +1961,35 @@ function priceWarn(o) {
   const sub = its.reduce((a, i) => a + n(i.price) * n(i.qty), 0); if (sub !== n(o.subtotal)) return "상품 합계가 안 맞아요";
   const top = Math.max(0, ...tiersOf(S).map(t => t.amount), ...DEFAULTS.tiers.map(t => t.amount)), st = Math.max(n(S.stamp?.amount), DEFAULTS.stamp.amount);
   if (n(o.discount) > top || n(o.stampDiscount) > st || n(o.appDiscount) > 2000 || n(o.baseFee) < 0 || n(o.deliveryTip) < 0) return "할인 금액이 너무 커요";
+  if (n(o.discount) > tierDiscount(S, sub) && n(o.discount) > tierDiscount(DEFAULTS, sub)) return "할인이 주문 금액 구간보다 커요";
+  if (n(o.stampDiscount) > 0 && STN[o.id] === false) return "도장이 모자란데 스탬프 할인을 썼어요";
+  { const p = o.payment || {}; if (p.method === "transfer" && p.paid && !o.payOkBy && !o.payAuto && o.status === "new") return "가게가 확인하지 않은 '입금 완료' 주문이에요"; }
   if (n(o.total) < sub - n(o.discount) - n(o.stampDiscount) - n(o.appDiscount) - n(o.creditUsed) + n(o.baseFee) + n(o.deliveryTip)) return "결제 금액이 계산보다 적어요";
   return "";
+}
+// 스탬프 할인을 쓴 새 주문: 그 전화번호에 도장이 정말 충분한지 확인 (모자라면 경고하고 자동 접수 안 함)
+const STN = {};
+function stampWho() {
+  orders.filter(o => o.stampDiscount && o.status === "new" && STN[o.id] === undefined).forEach(async o => {
+    STN[o.id] = null;
+    try {
+      const ph = String(o.customer?.phone || "").replace(/\D/g, ""), st = { ...DEFAULTS.stamp, ...(S.stamp || {}) };
+      const d = ph.length >= 10 ? await getDoc(doc(db, "stamps", ph)) : null, cnt = d && d.exists() ? +d.data().count || 0 : 0;
+      STN[o.id] = cnt >= (+st.need || 3);
+      if (!STN[o.id]) render(); else autoPrintNew();
+    } catch (e) { console.error("stamp who", e); STN[o.id] = true; }
+  });
+}
+// 외부 기사가 완료한 주문도 도장을 주고(스탬프 할인을 썼으면 깎고), 화면이 여러 대여도 한 번만 해요
+const stTried = new Set();
+function stampSync() {
+  orders.filter(o => o.status === "done" && !o.stamped && !o.lateEntry && o.customer?.phone && String(o.doneBy || "").startsWith("외부기사") && !stTried.has(o.id)).forEach(async o => {
+    stTried.add(o.id);
+    try {
+      const ok = await runTransaction(db, async t => { const r = doc(db, "onlineOrders", o.id), d = await t.get(r); if (!d.exists() || d.data().stamped || d.data().status !== "done") return false; t.update(r, { stamped: true }); return true; });
+      if (ok) await giveStamp(o);
+    } catch (e) { console.error("stamp sync", e); stTried.delete(o.id); }
+  });
 }
 // 적립금: 예전 주문들과 주소가 전혀 다르면 주인이 맞는지 확인하라고 알려줘요
 const CRW = {};
@@ -2091,6 +2122,8 @@ function listenOrders() {
     checkSync();
     creditWho();
     creditSync();
+    stampWho();
+    stampSync();
   }, e => { console.error(e); $("newList").innerHTML = `<p class="empty">주문을 불러오지 못했어요. Firestore 규칙을 확인해 주세요.</p>`; });
 }
 
@@ -2201,7 +2234,7 @@ async function autoPrintNew() {
     if (tossBad(o)) continue;   // 토스에 없는 결제는 자동 접수·출력 안 함
     if (needCheck(o) && !checkOff && Date.now() - msOf(o.createdAt) < 15000) continue;   // 토스 확인이 끝날 때까지 잠깐 기다림
     const isNew = o.status === "new", autoAcc = o.status === "accepted" && o.autoAccepted;
-    const wantAcc = AA && isNew && !priceWarn(o) && o.tossCheck !== "diff";   // 금액이 이상하면 직접 보고 접수
+    const wantAcc = AA && isNew && !priceWarn(o) && o.tossCheck !== "diff" && !(o.stampDiscount && STN[o.id] == null);   // 금액이 이상하면 직접 보고 접수
     const wantPrint = P.auto && ptReady && !o.autoPrinted && !autoTried.has(o.id + "#printed") && (isNew || autoAcc);
     if (!wantAcc && !wantPrint) continue;
     const key = o.id + (wantAcc ? "a" : "") + (wantPrint ? "p" : "");
@@ -2451,7 +2484,7 @@ document.addEventListener("click", async e => {
   if (pok) {
     if (!confirmTap(pok, "은행 앱에서 입금 확인했나요?")) return;
     pok.disabled = true;
-    try { await updateDoc(doc(db, "onlineOrders", pok.dataset.payok), { payWait: false, "payment.paid": true, paidAt: serverTimestamp() }); } catch (err) { console.error(err); pok.disabled = false; pok.textContent = "다시 눌러주세요"; }
+    try { await updateDoc(doc(db, "onlineOrders", pok.dataset.payok), { payWait: false, "payment.paid": true, paidAt: serverTimestamp(), payOkBy: "store" }); } catch (err) { console.error(err); pok.disabled = false; pok.textContent = "다시 눌러주세요"; }
     return;
   }
   const pno = e.target.closest("[data-payno]");
@@ -2465,7 +2498,7 @@ document.addEventListener("click", async e => {
   if (pd) {
     if (!confirmTap(pd, "입금 확인했나요?")) return;
     pd.disabled = true;
-    try { await updateDoc(doc(db, "onlineOrders", pd.dataset.paid), { "payment.paid": true }); } catch (err) { console.error(err); pd.disabled = false; }
+    try { await updateDoc(doc(db, "onlineOrders", pd.dataset.paid), { "payment.paid": true, payOkBy: "store" }); } catch (err) { console.error(err); pd.disabled = false; }
     return;
   }
   const ed = e.target.closest("[data-edit]");

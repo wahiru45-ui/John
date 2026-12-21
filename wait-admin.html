@@ -193,7 +193,7 @@ function draw(){
     <div class="h"><span class="no">${d.no}번</span><b>${d.size?d.size+"명":""}</b></div>
     <div class="meta">${esc(d.name)} ${d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:""} · ${mins(d.time)}분 대기 · ${d.by==="staff"?"직원등록":"QR등록"}</div>
     ${d.status==="called"?`<div style="color:#d62828;font-weight:700">호출 중 (${mins(d.calledAt||Date.now())}분 경과)</div>`:""}
-    <div class="it">${d.items&&d.items.length?d.items.map(i=>esc(i.name)+" "+i.qty).join("<br>")+`<br><b>${won(d.total)}</b>`:"미리 주문 없음"}</div>
+    <div class="it">${d.items&&d.items.length?d.items.map(i=>esc(i.name)+" "+esc(i.qty)).join("<br>")+`<br><b>${won(Number(d.total)||0)}</b>`:"미리 주문 없음"}</div>
     ${d.memo?`<div class="meta">📝 ${esc(d.memo)}</div>`:""}
     ${d.items&&d.items.length?`<div class="k">${d.kitchenSent?"✔ 주방 전송됨":"주방 전송 중…"}</div>`:""}
     <div class="acts">

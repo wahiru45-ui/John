@@ -267,7 +267,7 @@ const firebaseConfig = {
 };
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db = getFirestore(initializeApp(firebaseConfig));
 
 // ===== 설정 =====
@@ -744,14 +744,17 @@ document.getElementById("submit").addEventListener("click", async () => {
         if (!orders.length) me.subs = me.subs.filter(x => x !== L.id);
       } else {
         // 지난 주문(이미 확인·배달된 것)은 그대로 두고, 바뀐 것만 새 신청으로 다시 확인받기
-        await updateDoc(doc(db, "subscriptions", L.id), { orders: keepOld, total: sum(keepOld), status: L.status });
-        me.subs = me.subs.filter(x => x !== L.id);
-        if (future.length) {
-          const ref = await addDoc(collection(db, "subscriptions"), {
+        // 옛 신청서 고치기와 새 신청서 만들기를 한 번에 저장해요 (중간에 끊겨도 한쪽만 되는 일이 없게)
+        const bt = writeBatch(db), nref = future.length ? doc(collection(db, "subscriptions")) : null;
+        bt.update(doc(db, "subscriptions", L.id), { orders: keepOld, total: sum(keepOld), status: L.status });
+        if (nref) bt.set(nref, {
             orders: future, phone: L.phone || v("phone"), ...info, total: sum(future),
             status: NEW, editedAt: serverTimestamp(), createdAt: serverTimestamp(), ...autoTag, ...pushField()
           });
-          me.subs.push(ref.id);
+        await bt.commit();
+        me.subs = me.subs.filter(x => x !== L.id);
+        if (nref) {
+          me.subs.push(nref.id);
         }
       }
     }
@@ -931,6 +934,23 @@ $p("tossGo").addEventListener("click", async () => {
 });
 function payWait(t) { let w = $p("payWait"); if (!w) { w = document.createElement("div"); w.id = "payWait"; w.style.cssText = "position:fixed;inset:0;z-index:99;background:rgba(255,255,255,.93);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;text-align:center;padding:20px"; document.body.appendChild(w); } w.textContent = t; }
 function payWaitOff() { const w = $p("payWait"); if (w) w.remove(); }
+async function sendPaidRec(first) {
+  let q = null; try { q = JSON.parse(localStorage.getItem("dsrPaidRec") || "null"); } catch {}
+  if (!q) return;
+  const ref = doc(db, "dosirakPays", q.id);
+  try {
+    try { await Promise.race([setDoc(ref, { ...q.rec, at: serverTimestamp(), ...pushField() }), new Promise((_, no) => setTimeout(() => no(new Error("시간 초과")), 15000))]); }
+    catch (e) { const d = await Promise.race([getDoc(ref), new Promise((_, no) => setTimeout(() => no(e), 8000))]); if (!d.exists()) throw e; }   // 이미 저장돼 있으면 성공
+    localStorage.removeItem("dsrPaidRec");
+    if (!me.pays.includes(q.id)) { me.pays.push(q.id); saveMe(); watchPayRec(q.id); }
+    payWaitOff(); if (first) alert(`${won(q.amount)} 결제됐어요. 감사합니다 😊`);
+  } catch (e) {
+    payWaitOff(); console.error(e);
+    if (first) alert("결제는 됐어요. 기록은 자동으로 다시 보내고 있으니 다시 결제하지 마세요.\n계속 안 되면 가게로 전화해 주세요 (010-6572-5152).");
+    setTimeout(() => sendPaidRec(false), 10000);
+  }
+  renderPay();
+}
 async function tossBack() {
   const t = PQ.get("dtoss"); if (!t) return;
   let p = null; try { p = JSON.parse(localStorage.getItem("dsrTossPend") || "null"); } catch {}
@@ -947,19 +967,15 @@ async function tossBack() {
     conf = await r.json();
     if (!r.ok || conf.status !== "DONE") throw new Error(conf.message || "결제 승인이 안 됐어요");
   } catch (e) { payWaitOff(); console.error(e); alert(`결제가 완료되지 않았어요 (${e.message}).\n결제 문자가 왔다면 다시 결제하지 마시고 가게로 전화해 주세요 (010-6572-5152).`); return; }
-  try {
-    await setDoc(doc(db, "dosirakPays", orderId), {
-      key: myKey(), name: me.name || "", phone: me.phone || "", ym: p.ym, amount, method: "toss", status: "done",
-      paymentKey, tossMethod: conf.easyPay || conf.method || "", approvedAt: conf.approvedAt || "", receipt: conf.receipt || "",
-      at: serverTimestamp(), ...pushField()
-    });
-    me.pays.push(orderId); saveMe(); watchPayRec(orderId);
-    localStorage.removeItem("dsrTossPend");
-    payWaitOff(); alert(`${won(amount)} 결제됐어요. 감사합니다 😊`);
-  } catch (e) { payWaitOff(); console.error(e); alert("결제는 됐는데 기록이 저장되지 않았어요. 가게로 전화해 주세요 (010-6572-5152)."); }
+  // 결제된 기록은 저장될 때까지 폰에 보관해 두고, 실패하면 자동으로 다시 보내요
+  try { localStorage.setItem("dsrPaidRec", JSON.stringify({ id: orderId, amount, rec: { key: myKey(), name: me.name || "", phone: me.phone || "", ym: p.ym, amount, method: "toss", status: "done",
+    paymentKey, tossMethod: conf.easyPay || conf.method || "", approvedAt: conf.approvedAt || "", receipt: conf.receipt || "" } })); } catch {}
+  localStorage.removeItem("dsrTossPend");
+  await sendPaidRec(true);
   renderPay();
 }
 tossBack();
+sendPaidRec(false);
 if (payOpen) setTimeout(() => { $p("payCard").scrollIntoView({ behavior: "smooth", block: "start" }); if (payWay === "toss") tossInit(); }, 800);
 renderPay();
 
