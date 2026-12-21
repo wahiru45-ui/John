@@ -5,7 +5,7 @@ from scipy.io import wavfile
 SR = 44100
 BPM = 116
 BEAT = 60 / BPM
-DUR = 33
+DUR = 42
 rng = np.random.default_rng(1221)
 
 

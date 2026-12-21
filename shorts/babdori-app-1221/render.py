@@ -1,5 +1,5 @@
 import sys, math, subprocess
-sys.path.insert(0,'/home/claude/shorts')
+sys.path.insert(0,'/home/claude/john/shorts')
 from PIL import Image, ImageDraw
 from make_cards_safe import font, BLACK, BOLD, RED, centered
 from sprite import char
@@ -23,9 +23,10 @@ def bubble(d,lines,y0=250):
 def place(im,sp,cx,cy):
     im.paste(sp,(int(cx-sp.width/2),int(cy-sp.height/2)),sp)
 qr=Image.open('qr_order.png').resize((500,500),Image.NEAREST)
+qri=Image.open('qr_ios.png').convert('RGB').resize((420,420),Image.NEAREST)
 SC=[  # (start,end,kind)
- (0,4,'hi'),(4,9,'eat'),(9,11.5,'q'),(11.5,15,'a'),(15,22,'list'),(22,26,'review'),(26,33,'qr')]
-T=33.0
+ (0,4,'hi'),(4,9,'eat'),(9,11.5,'q'),(11.5,15,'a'),(15,22,'list'),(22,26,'review'),(26,33,'qr'),(33,42,'ios')]
+T=42.0
 def frame(t):
     im=base.copy(); d=ImageDraw.Draw(im)
     kind=[k for s,e,k in SC if s<=t<e][0]
@@ -58,16 +59,25 @@ def frame(t):
         ph=(t*1.4)%1; arm=max(0,math.sin(ph*math.pi)); mouth=1 if 0.35<ph<0.6 else 0
         place(im,C(mouth,arm,False,0,440),540,1010+bob*0.4)
     elif kind=='qr':
-        centered(d,230,'QR 찍고 앱 받기!',font(BLACK,84),RED)
+        centered(d,230,'안드로이드: QR 찍고 앱 받기!',font(BLACK,70),RED)
         d.rounded_rectangle((260,360,820,920),30,fill='white',outline=(230,215,195),width=5); im.paste(qr,(290,390))
-        centered(d,940,'맛있는밥집 자사앱 (안드로이드)',font(BOLD,46),BR)
+        centered(d,940,'플레이스토어 "맛있는밥집 쌍촌본점"',font(BOLD,46),BR)
         centered(d,1010,'자사앱으로 시키면 손님이 이득!',font(BLACK,50),RED)
         sp=C(0,0,blink,0.5+0.5*math.sin(t*6),180); place(im,sp,985,1140+bob*0.3)
+    elif kind=='ios':
+        centered(d,200,'아이폰은 이렇게!',font(BLACK,84),RED)
+        d.rounded_rectangle((310,320,770,780),30,fill='white',outline=(230,215,195),width=5); im.paste(qri,(330,340))
+        steps=['① QR 찍고 사파리로 열기','② 아래 공유 버튼(□↑) 누르기','③ [홈 화면에 추가] → [추가]','④ 생긴 아이콘으로 주문!']
+        for i,txt in enumerate(steps):
+            if t-33 < 0.5+i*1.0: continue
+            y=810+i*78; d.rounded_rectangle((90,y,990,y+66),33,fill='white'); centered(d,y+6,txt,font(BOLD,46),BR)
+        if t-33 > 4.6: centered(d,1135,'아이폰도 2,000원 추가 할인!',font(BLACK,56),RED)
+        sp=C(0,0,blink,0.5+0.5*math.sin(t*6),170); place(im,sp,985,1420+bob*0.3)
     cta(d)
     return im
 p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-crf','20','-pix_fmt','yuv420p','anim.mp4'],stdin=subprocess.PIPE)
 N=int(T*FPS)
 for i in range(N):
     t=i/FPS; f=frame(t); p.stdin.write(f.tobytes())
-    if i in (60,200,300,400,600,700,900): f.resize((270,480)).save(f'pv{i}.jpg')
+    if i in (900,1050,1200): f.resize((270,480)).save(f'pv{i}.jpg')
 p.stdin.close(); p.wait(); print(N, len(cache))
