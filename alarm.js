@@ -38,13 +38,28 @@ if (IN_APP) {
   document.addEventListener("DOMContentLoaded", () => document.body.appendChild(bar));
   if (document.body) document.body.appendChild(bar);
 }
+// 띠가 떠 있는 동안 화면 내용과 위에 붙는 머리말을 띠 높이만큼 내려서 버튼이 가려지지 않게 해요
+function fit() {
+  if (!document.body) return;
+  const h = bar.style.display === "none" ? 0 : bar.offsetHeight;
+  document.body.style.paddingTop = h ? h + "px" : "";
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el === bar || bar.contains(el)) continue;
+    if (el.dataset.alTop === undefined) {
+      const s = getComputedStyle(el);
+      if (s.position !== "sticky" || parseFloat(s.top) !== 0) continue;
+      el.dataset.alTop = el.style.top || "";
+    }
+    el.style.top = h ? h + "px" : el.dataset.alTop;
+  }
+}
 function draw() {
   const rows = Object.keys(LIST).filter(k => LIST[k].length);
-  if (!rows.length) { bar.style.display = "none"; return; }
+  if (!rows.length) { if (bar.style.display !== "none") { bar.style.display = "none"; fit(); } return; }
   bar.innerHTML = rows.map(k => `<div style="display:flex;align-items:center;gap:8px">
     <a href="${PAGE[k]}" data-k="${k}" style="flex:1;color:#fff;text-decoration:none">🔔 새 ${NAME[k]} ${LIST[k].length}건 <span style="font-weight:400;font-size:15px">· 눌러서 보기</span></a>
     <button data-x="${k}" style="border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font:700 15px sans-serif;padding:8px 12px">확인</button></div>`).join("");
-  bar.style.display = "flex";
+  bar.style.display = "flex"; fit();
 }
 bar.addEventListener("click", e => {
   const x = e.target.closest("[data-x]"), a = e.target.closest("[data-k]");

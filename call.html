@@ -1446,8 +1446,22 @@ async function printOrder(o) {
 }
 
 // ===== 주문 넣기: 바로 '접수됨'으로 =====
+// 주문서는 나갔는데 저장만 안 된 주문 (다시 누르면 출력 없이 저장만 해요)
+let unsaved = null;
+const saveOrder = async o => { for (let k = 0; ; k++) { try { return await addDoc(collection(db, "onlineOrders"), o); } catch (e) { if (k >= 2) throw e; await new Promise(r => setTimeout(r, 1500)); } } };
 $("submit").onclick = async () => {
   $("err").textContent = "";
+  if (unsaved) {
+    $("submit").disabled = true; $("submit").textContent = "저장 중…";
+    try {
+      await saveOrder(unsaved);
+      note(`✅ ${unsaved.code} 주문 저장했어요 (주문서는 아까 나갔어요)`); unsaved = null;
+      cart.clear(); ["cPhone", "cName", "cAddr", "memo"].forEach(id => $(id).value = ""); $("sDisc").value = 0; $("sFee").value = 0; lastPh = ""; $("phHint").textContent = "";
+      drawTiles(); drawCart();
+    } catch (e) { console.error(e); $("err").textContent = "⚠ 아직 저장이 안 됐어요. 인터넷을 확인하고 다시 눌러 주세요. (주문서는 다시 안 나와요)"; }
+    finally { $("submit").textContent = "주문 넣기 · 주문서 출력"; $("submit").disabled = !cart.size; }
+    return;
+  }
   const type = val("how"), phone = digits($("cPhone").value);
   if (!cart.size) return;
   if (phone && (phone.length < 10 || phone.length > 11)) { $("err").textContent = "전화번호를 확인해 주세요."; return; }
@@ -1470,7 +1484,13 @@ $("submit").onclick = async () => {
     if (late) { order.status = "done"; order.lateEntry = true; order.memo = ("[나중에 기록] " + order.memo).trim(); }
     // 주문서 출력을 먼저 보내고(빨리 나오게) 주문 저장은 같이 진행해요
     const printing = late ? Promise.resolve("출력 안 함(기록만)") : printOrder({ ...order, createdAt: null });
-    await addDoc(collection(db, "onlineOrders"), order);
+    try { await saveOrder(order); }
+    catch (e) {
+      if (late) throw e;
+      await printing; unsaved = order;
+      $("err").textContent = `⚠ ${order.code} 주문서는 나갔는데 저장이 안 됐어요. [주문 넣기]를 다시 누르면 출력 없이 저장만 해요.`;
+      return;
+    }
     const where = await printing;
     $("noPrint").checked = false;
     note(`✅ ${order.code} 주문 넣었어요 · 주문서: ${where}`);
@@ -1497,6 +1517,6 @@ drawTiles(); drawCart();
 })();
 
 </script>
-<script type="module" src="alarm.js?v=2"></script>
+<script type="module" src="alarm.js?v=3"></script>
 </body>
 </html>
