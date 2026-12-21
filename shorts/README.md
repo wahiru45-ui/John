@@ -2,7 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
-| 2026-12-21 배달 최소주문금액 15,000원→20,000원 변경 이유 (수수료 계산) | min-order-1221/ | https://youtube.com/shorts/gfD3hTPsPks |
+| 2026-12-21 배달 최소주문금액 15,000원→20,000원 변경 이유 (수수료 계산, 재료비 추가판) | min-order-1221/ | https://youtube.com/shorts/gVfGLIedJtw (이전판 gfD3hTPsPks) |
 | 2026-12-18 나는 배달 가고 호박나이트는 손님 구하러 (국밥 vs 치킨 투표) | pumpkin-1218/ | https://youtube.com/shorts/EPr5mgsUt2M |
 | 2026-12-15 타이어 수리 현장 중계 (고기 vs 국물 투표) | tire-repair-1215/ | https://youtube.com/shorts/kMnWwvkTB_k |
 | 2026-12-15 타이어에 못, 수리비 3만원 (고기 vs 국물 투표) | tire-1215/ | https://youtube.com/shorts/EmUBwyR8Cl4 |
