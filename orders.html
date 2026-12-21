@@ -2343,9 +2343,9 @@ function payText(o) {
 }
 function nextAction(o) {
   if (o.status === "new") return ["accepted", "접수하기"];
-  if (o.status === "accepted") return o.type === "delivery" ? ["out", "배달 출발 ▶"] : ["ready", "포장 준비 완료"];
+  if (o.status === "accepted") return o.type === "delivery" ? ["done", "배달 완료 ✔"] : ["ready", "포장 준비 완료"];   // 배달은 출발 단계 없이 바로 완료
   if (o.status === "out") return ["done", "배달 완료 ✔"];
-  if (o.status === "ready") return o.type === "delivery" ? ["out", "배달 출발 ▶"] : ["done", "픽업 완료 ✔"];
+  if (o.status === "ready") return o.type === "delivery" ? ["done", "배달 완료 ✔"] : ["done", "픽업 완료 ✔"];
   return null;
 }
 function payWaitCard(o) {
