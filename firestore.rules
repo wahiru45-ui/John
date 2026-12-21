@@ -178,6 +178,10 @@ service cloud.firestore {
     match /receipts/{id} {
       allow read, write: if staff();
     }
+    // 포스 프로그램 새 버전 (예비 업데이트 길): 직원 로그인한 프로그램만 읽고, 올리는 건 서버만
+    match /updates/{id} {
+      allow read: if staff();
+    }
     // 관리자 화면 → 영수증 중계기 출력 대기열
     match /printJobs/{id} {
       allow read, write: if staff();

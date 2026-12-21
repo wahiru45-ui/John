@@ -185,7 +185,12 @@ namespace Matbap
             tray.MouseClick += delegate (object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowMe(); };
 
             Shown += delegate { FirstRun(); };
-            Updater.Start("matbap-relay.exe", () => E.Idle);
+            Updater.Start("matbap-relay.exe", () => E.Idle, delegate ()
+            {
+                if (!E.Fire.LoggedIn) return null;
+                Doc d = E.Fire.Get("updates/relay"); if (d == null) return null;
+                return new string[] { Fs.Long(d.F, "ver").ToString(), Fs.Str(d.F, "sha"), Fs.Str(d.F, "b64") };
+            });
             System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 3000 }; t.Tick += delegate { DrawPorts(); }; t.Start();
             LoadGrids(); Draw();
         }

@@ -255,6 +255,21 @@ namespace Matbap
         }
         public void Logout() { refresh = null; idToken = null; try { File.Delete(DataFile); } catch { } }
 
+        // 예비 업데이트 길: 구글 서버(Firestore)에 올려 둔 새 프로그램 { 버전, 지문, 파일 }
+        public string[] Update(string name)
+        {
+            HttpWebRequest r = (HttpWebRequest)WebRequest.Create("https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/updates/" + name);
+            r.Method = "GET"; r.Timeout = 60000; r.ReadWriteTimeout = 60000; r.Referer = "https://wahiru45-ui.github.io/";
+            r.Headers["Authorization"] = "Bearer " + Token();
+            string json;
+            using (HttpWebResponse res = (HttpWebResponse)r.GetResponse())
+            using (StreamReader sr = new StreamReader(res.GetResponseStream(), Encoding.UTF8)) json = sr.ReadToEnd();
+            Dictionary<string, object> d = J.Deserialize<Dictionary<string, object>>(json);
+            if (d == null || !d.ContainsKey("fields")) return null;
+            Dictionary<string, object> f = (Dictionary<string, object>)d["fields"];
+            return new string[] { Str(f, "ver", "integerValue"), Str(f, "sha", "stringValue"), Str(f, "b64", "stringValue") };
+        }
+
         static string Post(string url, string body, string type, string bearer)
         {
             HttpWebRequest r = (HttpWebRequest)WebRequest.Create(url);
@@ -420,7 +435,7 @@ namespace Matbap
             blinkT.Interval = 600; blinkT.Tick += delegate { Blink(); }; blinkT.Start();
             ringT.Interval = 10000; ringT.Tick += delegate { Ring(); };
             Shown += delegate { if (!fire.LoggedIn) ShowLogin(); Poll(); };
-            Updater.Start("matbap-banner.exe", () => newCnt == 0 && payCnt == 0);
+            Updater.Start("matbap-banner.exe", () => newCnt == 0 && payCnt == 0, () => fire.LoggedIn ? fire.Update("banner") : null);
         }
 
         protected override CreateParams CreateParams

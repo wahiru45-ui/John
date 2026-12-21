@@ -57,3 +57,9 @@ jobs:
             winrelay/matbap-relay.exe
             matbap-exe-version.txt
           make_latest: false
+      - name: 구글 서버에도 올리기 (깃허브 연결이 안 되는 오래된 포스용 예비 길)
+        working-directory: .
+        env:
+          SA: ${{ secrets.FIREBASE_SA_KEY }}
+          VER: ${{ github.run_number }}
+        run: node .github/upload-exe.mjs
