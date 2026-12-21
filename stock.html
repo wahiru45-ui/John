@@ -167,7 +167,7 @@ fetch("stock-manual.json?t=" + Date.now()).then(r => r.json()).then(j => { manua
 function start() {
   subs.push(onSnapshot(doc(db, "stock", "config"), s => { cfg = Object.assign({ items: [], recipes: {}, alias: {}, menus: [] }, s.data() || {}); cfgLoaded = true; render(); }, err));
   subs.push(onSnapshot(query(collection(db, "sales"), where("time", ">=", FROM)), s => { hall = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
-  subs.push(onSnapshot(collection(db, "orders"), s => { kitchen = s.docs.filter(d => d.id !== "seq").map(d => ({ id: d.id, ...d.data() })); render(); }, err));
+  subs.push(onSnapshot(query(collection(db, "orders"), where("time", ">=", FROM)), s => { kitchen = s.docs.filter(d => d.id !== "seq").map(d => ({ id: d.id, ...d.data() })); render(); }, err));
   subs.push(onSnapshot(query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromMillis(FROM))), s => { online = s.docs.map(d => d.data()); render(); }, err));
   subs.push(onSnapshot(collection(db, "subscriptions"), s => { subsDos = s.docs.map(d => d.data()); render(); }, err));
   subs.push(onSnapshot(collection(db, "groupOrders"), s => { groups = s.docs.map(d => d.data()); render(); }, err));

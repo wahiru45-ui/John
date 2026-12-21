@@ -155,16 +155,22 @@ function listen(){
 // 예약 주문을 주방(orders)으로 자동 전송 / 취소 시 주방 주문 삭제
 async function relay(d){
   const active=["waiting","called","seated"].includes(d.status);
-  if(active&&d.items&&d.items.length&&!d.kitchenSent){
+  if(active&&d.items&&d.items.length&&!d.kitchenSent&&!d.held){
     const wref=db.collection("waitlist").doc(d.id),oref=db.collection("orders").doc("wait-"+d.id);
-    try{await db.runTransaction(async tx=>{
+    try{const sent=await db.runTransaction(async tx=>{
       const w=await tx.get(wref);if(!w.exists||w.data().kitchenSent)return;
       const x=w.data();
+      // 메뉴판에 있는 메뉴·정가·알맞은 개수일 때만 주방으로 보내요 (장난·가짜 주문 막기). 아니면 직원이 보고 판단
+      const PM=new Map(MENU),raw=Array.isArray(x.items)?x.items:[];
+      const good=raw.length<=20&&raw.every(i=>i&&PM.has(i.name)&&Number.isInteger(i.qty)&&i.qty>0&&i.qty<=20)&&raw.reduce((a,i)=>a+i.qty,0)<=30;
+      if(!good){tx.update(wref,{held:true});return false}
+      x.items=raw.map(i=>({name:i.name,qty:i.qty,price:PM.get(i.name)}));
       tx.set(oref,{id:"wait-"+d.id,table:"",waitNo:x.no,items:x.items,time:Date.now(),status:"new",
         memo:`[대기 ${x.no}번${x.size?" · "+x.size+"명":""}]`+(x.memo?" "+x.memo:""),closed:false,wait:true});
       tx.update(wref,{kitchenSent:true,orderId:"wait-"+d.id,sentAt:Date.now()});
+      return true;
     });
-    db.collection("sales").doc("wait-"+d.id).set({src:"홀",wait:true,items:(d.items||[]).map(i=>({name:i.name,qty:i.qty})),time:Date.now()}).catch(()=>{});
+    if(sent)db.collection("sales").doc("wait-"+d.id).set({src:"홀",wait:true,items:(d.items||[]).map(i=>({name:i.name,qty:i.qty})),time:Date.now()}).catch(()=>{});
     }catch(e){console.log(e)}
   }
   if(d.status==="cancel"&&d.kitchenSent&&d.orderId&&!d.orderRemoved){
@@ -195,7 +201,7 @@ function draw(){
     ${d.status==="called"?`<div style="color:#d62828;font-weight:700">호출 중 (${mins(d.calledAt||Date.now())}분 경과)</div>`:""}
     <div class="it">${d.items&&d.items.length?d.items.map(i=>esc(i.name)+" "+esc(i.qty)).join("<br>")+`<br><b>${won(Number(d.total)||0)}</b>`:"미리 주문 없음"}</div>
     ${d.memo?`<div class="meta">📝 ${esc(d.memo)}</div>`:""}
-    ${d.items&&d.items.length?`<div class="k">${d.kitchenSent?"✔ 주방 전송됨":"주방 전송 중…"}</div>`:""}
+    ${d.items&&d.items.length?`<div class="k">${d.held?"⚠ 메뉴나 개수가 이상해서 주방에 안 보냈어요. 손님께 확인해 주세요":d.kitchenSent?"✔ 주방 전송됨":"주방 전송 중…"}</div>`:""}
     <div class="acts">
      ${d.status==="waiting"?`<button class="b-call" onclick="setSt('${d.id}','called')">호출</button>`:`<button class="b-call" onclick="setSt('${d.id}','called')">다시 호출</button>`}
      <button class="b-seat" onclick="setSt('${d.id}','seated')">입장</button>

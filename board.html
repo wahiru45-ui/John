@@ -528,7 +528,7 @@ function printHtml(list){
     var tm=new Date(o.time).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
     return '<div class="pj"><div class="pt">'+tm+'</div>'+(o.no?'<div class="pt">'+o.no+'번</div>':'')+'<div class="pm">주문</div>'+
       (o.resv?'<div class="pr">예약 '+o.resv+'</div>':'')+
-      o.items.map(function(i){return '<div class="pi"><span>'+esc(i.name)+'</span><span>× '+i.qty+'</span></div>'}).join("")+
+      o.items.map(function(i){return '<div class="pi"><span>'+esc(i.name)+'</span><span>× '+(+i.qty||0)+'</span></div>'}).join("")+
       (o.memo?'<div class="pn">요청: '+esc(o.memo)+'</div>':'')+'<div class="pe"></div></div>';
   }).join("");
   setTimeout(function(){try{window.print()}catch(err){}},150);
@@ -610,7 +610,7 @@ function renderBoard(){
       if(o.time<old)old=o.time;
       o.items.forEach(function(i){
         var k=(o.status==="new"?"n":"c")+i.name;
-        if(!lines[k]){lines[k]={n:i.name,q:0,s:o.status};keys.push(k)}
+        if(!lines[k]){lines[k]={n:esc(i.name),q:0,s:o.status};keys.push(k)}
         lines[k].q+=i.qty;qn+=i.qty;
       });
       if(o.memo)memos.push(o.memo);
@@ -619,9 +619,9 @@ function renderBoard(){
     keys.sort(function(a,b){return a[0]===b[0]?0:a[0]==="n"?-1:1});
     var mins=pend.length?Math.floor((Date.now()-old)/60000):0;
     var body=st==="blank"?'<div class="cn">빈 테이블</div>':st==="eat"?'<div class="cn">서빙 완료</div>':
-      '<ul>'+keys.map(function(k){var l=lines[k];return '<li class="'+(l.s==="new"?"n":"")+'"><span>'+l.n+'</span><span class="q">× '+l.q+'</span></li>'}).join("")+'</ul>'+(memos.length?'<div class="mm">📝 '+esc(memos.join(" / "))+'</div>':'');
+      '<ul>'+keys.map(function(k){var l=lines[k];return '<li class="'+(l.s==="new"?"n":"")+'"><span>'+l.n+'</span><span class="q">× '+(+l.q||0)+'</span></li>'}).join("")+'</ul>'+(memos.length?'<div class="mm">📝 '+esc(memos.join(" / "))+'</div>':'');
     var btn='';
-    h+='<div class="cell '+st+'"><div class="ch"><b>'+t+'번</b><span>'+(pend.length?(mins<1?"방금":mins+"분")+" · "+qn+"개":"")+'</span></div>'+(rv?'<div class="rv rvl">🕒 '+rv+' 예약</div>':'')+body+btn+'</div>';
+    h+='<div class="cell '+st+'"><div class="ch"><b>'+t+'번</b><span>'+(pend.length?(mins<1?"방금":mins+"분")+" · "+qn+"개":"")+'</span></div>'+(rv?'<div class="rv rvl">🕒 '+esc(rv)+' 예약</div>':'')+body+btn+'</div>';
   }
   $("tickets").innerHTML=h;
 }
@@ -637,8 +637,8 @@ function renderKitchen(){
     var mins=Math.floor((Date.now()-o.time)/60000),qn=0;
     o.items.forEach(function(i){qn+=i.qty});
     return '<div class="cell '+(o.status==="new"?"new":"cook")+'" data-id="'+o.id+'"><div class="ch"><b>'+(o.no?o.no+'번 · ':'')+new Date(o.time).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</b><span>'+(mins<1?"방금":mins+"분")+" · "+qn+"개"+'</span></div>'+
-      (o.resv?'<div class="rv rvl">🕒 '+o.resv+' 예약</div>':'')+
-      '<ul>'+o.items.map(function(i){return '<li class="'+(o.status==="new"?"n":"")+'"><span>'+i.name+'</span><span class="q">× '+i.qty+'</span></li>'}).join("")+'</ul>'+
+      (o.resv?'<div class="rv rvl">🕒 '+esc(o.resv)+' 예약</div>':'')+
+      '<ul>'+o.items.map(function(i){return '<li class="'+(o.status==="new"?"n":"")+'"><span>'+esc(i.name)+'</span><span class="q">× '+(+i.qty||0)+'</span></li>'}).join("")+'</ul>'+
       (o.memo?'<div class="mm">📝 '+esc(o.memo)+'</div>':'')+
       '</div>';
   }).join("");
@@ -699,17 +699,33 @@ function fishStart(){
   fishDraw({})
 }
 
+/* 45일 넘은 홀 주문 정리: 판매 기록(sales)에 남긴 뒤 지워요. 켤 때마다 200건씩 (수요 예측은 최근 45일만 써요) */
+function pruneOld(){
+  fs.collection("orders").where("time","<",Date.now()-45*86400000).limit(200).get().then(function(q){
+    if(q.empty)return;
+    var b=fs.batch();
+    q.forEach(function(d){
+      if(d.id==="seq"||d.id==="fish_state")return;
+      var v=d.data(),its=(v.items||[]).filter(function(i){return i&&i.name}).map(function(i){return{name:String(i.name),qty:+i.qty||1}});
+      if(its.length)b.set(fs.collection("sales").doc(d.id),{src:"홀",items:its,time:v.time},{merge:true});
+      b.delete(d.ref);
+    });
+    return b.commit();
+  }).catch(function(e){console.log("정리 실패",e)});
+}
 function start(){
   $("login").classList.add("hide");$("app").classList.remove("hide");
   first=true;route();renderMenu();renderKitchen();net("off");fishStart();
-  unsub=fs.collection("orders").onSnapshot(function(snap){
+  fs.collection("orders").doc("fish_state").onSnapshot(function(d){fishDraw(d.exists?d.data():{})},function(){});
+  /* 쌓인 옛 주문까지 매번 다 읽지 않게 최근 이틀 것만 읽어요 */
+  unsub=fs.collection("orders").where("time",">=",Date.now()-172800000).onSnapshot(function(snap){
     var freshN=0,freshL=[];
     if(!first){snap.docChanges().forEach(function(c){if(c.type==="added"&&c.doc.id!=="fish_state"&&c.doc.id!=="seq"&&!snap.metadata.hasPendingWrites&&!c.doc.data().closed){freshN++;var fv=c.doc.data();fv.id=c.doc.id;freshL.push(fv)}})}
     first=false;
     var fd=null;
     orders=snap.docs.filter(function(x){if(x.id==="fish_state"){fd=x.data();return false}if(x.id==="seq")return false;return true}).map(function(x){var v=x.data();v.id=x.id;return v}).sort(function(a,b){return a.time-b.time});
-    fishDraw(fd||{});
-    if(!pruned&&!snap.metadata.fromCache){pruned=true;orders.forEach(function(o){if(o.closed&&Date.now()-o.time>172800000)drop(o)})}
+    if(fd)fishDraw(fd);
+    if(!pruned&&!snap.metadata.fromCache){pruned=true;pruneOld()}
     net(snap.metadata.fromCache?"off":"ok");
     renderKitchen();
     if(freshN&&!$("kitchen").classList.contains("hide"))beep();

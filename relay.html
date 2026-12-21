@@ -140,7 +140,7 @@
 <script>if (!("serial" in navigator)) document.getElementById("setupBox").style.display = "none";</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, doc, setDoc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, setDoc, updateDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const app = initializeApp({
@@ -964,7 +964,7 @@ function watchTable() {
     if (was !== TPpause) log(TPpause ? "⏸ 테이블 오더 출력 일시중지" : "▶ 테이블 오더 출력 다시 시작");
     drawTP();
   }, () => {});
-  onSnapshot(collection(db, "orders"), snap => { tableDocs = snap.docs || []; processTable(); }, e => log("테이블 오더 연결 오류: " + e.message));
+  onSnapshot(query(collection(db, "orders"), where("time", ">=", Date.now() - 86400000)), snap => { tableDocs = snap.docs || []; processTable(); }, e => log("테이블 오더 연결 오류: " + e.message));
 }
 // ---------- 홍보 큐알 쪽지 (항상 1번 포스로) ----------
 let PROMO_IMG = null;
