@@ -48,7 +48,7 @@ jobs:
           APP_VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-          gradle assembleRelease bundleCustomerRelease bundleDosirakRelease bundleDancheRelease --no-daemon 2>&1 | tee build.log || {
+          gradle assembleRelease bundleCustomerRelease bundleDosirakRelease bundleDancheRelease bundleFreeriderRelease --no-daemon 2>&1 | tee build.log || {
             { grep -nE "error|Error|ERROR|failed|What went wrong" build.log | grep -v "Task :" | head -30; tail -25 build.log | grep -v "Task :"; } | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
@@ -66,6 +66,7 @@ jobs:
           cp app/build/outputs/bundle/dosirakRelease/app-dosirak-release.aab ../apk/playstore-matbap-dosirak.aab
           cp app/build/outputs/apk/danche/release/app-danche-release.apk ../apk/matbap-danche.apk
           cp app/build/outputs/bundle/dancheRelease/app-danche-release.aab ../apk/playstore-matbap-danche.aab
+          cp app/build/outputs/bundle/freeriderRelease/app-freerider-release.aab ../apk/playstore-matbap-freerider.aab
           ls -l ../apk
 
       - name: 다운로드 페이지에 올리기

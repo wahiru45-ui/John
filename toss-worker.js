@@ -122,7 +122,7 @@ async function push(req, env) {
       const riders = await fsList(tok, "freeRiders");
       let n = 0;
       for (const r of riders) {
-        if (r.f.approved !== true || !r.f.pushToken) continue;
+        if (r.f.approved !== true || r.f.demo === true || !r.f.pushToken) continue;
         const res = await fcm(tok, { token: r.f.pushToken }, "🛵 새 배달 콜", `${f.area || "배달"} · ${f.fee ? Number(f.fee).toLocaleString() + "원" : "배달료 가게 문의"} · 먼저 누르면 배정돼요`, SITE + "freerider.html");
         if (res.ok) n++;
       }
@@ -209,7 +209,9 @@ async function rider(req, env) {
     if (b.agree !== true) throw Object.assign(new Error("확인 항목에 모두 동의해 주세요"), { status: 400 });
     const key = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, "0")).join("");
     const id = await sha(key);
-    await fsSet(tok, "freeRiders/" + id, { name, phone, insurer, policy, approved: false, agreedAt: new Date().toISOString(), createdAt: new Date().toISOString() });
+    // 구글 플레이 심사용: 보험사 DEMO + 증권번호 MATBAP-REVIEW-2026 이면 예시 콜만 보이는 시험 기사로 등록 (진짜 주문은 못 봐요)
+    const demo = insurer === "DEMO" && policy === "MATBAP-REVIEW-2026";
+    await fsSet(tok, "freeRiders/" + id, { name, phone, insurer, policy, approved: demo, demo, agreedAt: new Date().toISOString(), createdAt: new Date().toISOString() });
     return { ok: true, key };
   }
 
@@ -226,6 +228,7 @@ async function rider(req, env) {
     return { ok: true };
   }
   if (b.act === "me") return { ok: true, me: profile };
+  if (me.demo === true) return demoRider(tok, rid, me, b, profile);
   if (!profile.approved || profile.blocked) return { ok: true, me: profile, open: [], mine: [] };
 
   if (b.act === "jobs") {
@@ -262,6 +265,30 @@ async function rider(req, env) {
     }
     return { ok: true };
   }
+  throw Object.assign(new Error("잘못된 요청"), { status: 400 });
+}
+
+// ===== 심사용 시험 기사: 예시 콜 2개만 보이고, 진짜 주문·손님 정보에는 닿지 않아요 =====
+const DEMO_JOBS = [
+  { id: "DEMOJOB000000001", code: "예시-1", area: "쌍촌동", items: 2, fee: 4000, ready: false,
+    priv: { address: "광주 서구 예시로 1, 101동 101호 (시험용 주소)", phone: "01000000000", door: "#0000", memo: "시험용 예시 주문이에요" } },
+  { id: "DEMOJOB000000002", code: "예시-2", area: "치평동", items: 3, fee: 4500, ready: true,
+    priv: { address: "광주 서구 예시대로 2, 2층 (시험용 주소)", phone: "01000000000", collect: "현장 결제 예시 15,000원", memo: "" } }
+];
+async function demoRider(tok, rid, me, b, profile) {
+  let st = {}; try { st = JSON.parse(me.demoState || "{}"); } catch {}
+  if (DEMO_JOBS.every(j => st[j.id] === "done")) st = {};   // 다 끝나면 처음부터 다시
+  const save = () => fsPatch(tok, "freeRiders/" + rid, { demoState: JSON.stringify(st) });
+  const now = new Date(Date.now() - 2 * 60000).toISOString();
+  if (b.act === "jobs") {
+    return { ok: true, me: profile,
+      open: DEMO_JOBS.filter(j => !st[j.id]).map(j => ({ id: j.id, area: j.area, items: j.items, fee: j.fee, created: now, ready: j.ready })),
+      mine: DEMO_JOBS.filter(j => ["taken", "out"].includes(st[j.id])).map(j => ({ id: j.id, status: st[j.id], code: j.code, area: j.area, fee: j.fee, ready: j.ready, items: j.items, priv: j.priv })) };
+  }
+  const j = DEMO_JOBS.find(x => x.id === String(b.job || ""));
+  if (!j) throw Object.assign(new Error("없는 콜이에요"), { status: 404 });
+  if (b.act === "take") { if (st[j.id]) return { ok: false, message: "다른 기사님이 먼저 가져갔어요" }; st[j.id] = "taken"; await save(); return { ok: true }; }
+  if (b.act === "out" || b.act === "done") { st[j.id] = b.act === "out" ? "out" : "done"; await save(); return { ok: true }; }
   throw Object.assign(new Error("잘못된 요청"), { status: 400 });
 }
 
