@@ -1996,16 +1996,19 @@ const CRW = {};
 const aKey = a => String(a || "").replace(/[(),]/g, " ").split(/\s+/).filter(x => x && !/^(광주|광주광역시|서구|남구|북구|동구|광산구)$/.test(x)).slice(0, 2).join(" ");
 function creditWho() {
   orders.filter(o => o.creditUsed && o.type === "delivery" && CRW[o.id] === undefined).forEach(async o => {
-    CRW[o.id] = false;
+    CRW[o.id] = null;   // 확인 중
     try {
       const s = await getDocs(query(collection(db, "onlineOrders"), where("customer.phone", "==", o.customer?.phone || "-"), limit(50)));
       const keys = c => [c?.address, c?.jibunAddr, c?.roadAddr].map(aKey).filter(Boolean), mine = keys(o.customer);
       const old = s.docs.filter(d => d.id !== o.id).map(d => d.data()).filter(x => x.type === "delivery" && x.status !== "canceled" && x.customer?.address);
       if (old.length && !old.some(x => keys(x.customer).some(k => mine.includes(k)))) { CRW[o.id] = true; render(); }
-    } catch (e) { console.error("credit who", e); }
+      else { CRW[o.id] = false; autoPrintNew(); }
+    } catch (e) { console.error("credit who", e); CRW[o.id] = false; autoPrintNew(); }
   });
 }
-const warnLine = o => [priceWarn(o) && `⚠ 금액 확인: ${esc(priceWarn(o))}`, CRW[o.id] && "⚠ 적립금을 쓴 주문인데 예전 주문과 주소가 달라요. 본인이 맞는지 전화로 확인해 주세요"].filter(Boolean)
+const warnLine = o => [priceWarn(o) && `⚠ 금액 확인: ${esc(priceWarn(o))}`, CRW[o.id] && "⚠ 적립금을 쓴 주문인데 예전 주문과 주소가 달라요. 본인이 맞는지 전화로 확인해 주세요",
+  o.creditUsed && o.type === "pickup" && !["done", "canceled"].includes(o.status) && `💰 적립금 ${won(o.creditUsed)} 사용 · 찾으러 온 손님 전화번호 뒷자리(${esc(String(o.customer?.phone || "").slice(-4))})를 확인해 주세요`,
+  o.creditShort > 0 && `⚠ 적립금이 ${won(o.creditShort)} 모자라요 (다른 주문에 먼저 썼어요). 손님에게 ${won(o.creditShort)} 더 받아 주세요`].filter(Boolean)
   .map(t => `<div class="memo" style="background:#fde8e4;color:#a3271a;font-weight:800">${t}</div>`).join("");
 
 // ===== 단체도시락 새 주문·변경 알림 (확인을 누르면 모든 기기에서 사라져요) =====
@@ -2146,9 +2149,10 @@ function creditSync() {
       const log = cd.exists() && Array.isArray(cd.data().log) ? cd.data().log.slice(-49) : [];
       if (take && !d.creditTaken) {
         tx.set(cRef, { balance: Math.max(0, bal - used), log: [...log, { at: Date.now(), amt: -used, why: `${d.code || ""} 주문에 사용` }], updatedAt: serverTimestamp() }, { merge: true });
-        tx.update(oRef, { creditTaken: true });
+        tx.update(oRef, { creditTaken: true, ...(bal < used ? { creditShort: used - bal } : {}) });
       } else if (back && d.creditTaken && !d.creditBack) {
-        tx.set(cRef, { balance: bal + used, log: [...log, { at: Date.now(), amt: used, why: `${d.code || ""} 주문 취소로 되돌림` }], updatedAt: serverTimestamp() }, { merge: true });
+        const real = Math.max(0, used - Math.floor(+d.creditShort || 0));
+        tx.set(cRef, { balance: bal + real, log: [...log, { at: Date.now(), amt: real, why: `${d.code || ""} 주문 취소로 되돌림` }], updatedAt: serverTimestamp() }, { merge: true });
         tx.update(oRef, { creditBack: true });
       }
     }).catch(e => console.error("credit", e)).finally(() => setTimeout(() => crBusy.delete(o.id), 3000));
@@ -2234,7 +2238,7 @@ async function autoPrintNew() {
     if (tossBad(o)) continue;   // 토스에 없는 결제는 자동 접수·출력 안 함
     if (needCheck(o) && !checkOff && Date.now() - msOf(o.createdAt) < 15000) continue;   // 토스 확인이 끝날 때까지 잠깐 기다림
     const isNew = o.status === "new", autoAcc = o.status === "accepted" && o.autoAccepted;
-    const wantAcc = AA && isNew && !priceWarn(o) && o.tossCheck !== "diff" && !(o.stampDiscount && STN[o.id] == null);   // 금액이 이상하면 직접 보고 접수
+    const wantAcc = AA && isNew && !priceWarn(o) && o.tossCheck !== "diff" && !(o.stampDiscount && STN[o.id] == null) && !(o.creditUsed && o.type === "delivery" && CRW[o.id] !== false);   // 금액이 이상하면 직접 보고 접수
     const wantPrint = P.auto && ptReady && !o.autoPrinted && !autoTried.has(o.id + "#printed") && (isNew || autoAcc);
     if (!wantAcc && !wantPrint) continue;
     const key = o.id + (wantAcc ? "a" : "") + (wantPrint ? "p" : "");

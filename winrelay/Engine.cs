@@ -425,7 +425,7 @@ namespace Matbap
             {
                 Dictionary<string, object> d = new Dictionary<string, object>();
                 d["at"] = Fs.NowMs(); d["running"] = Running; d["printers"] = (long)KOuts.Count();
-                d["names"] = KOuts.Select(o => (object)o.C.Name).ToList(); d["hasIn"] = ins.Count > 0; d["exe"] = true; d["ver"] = (long)Ver.BUILD;   // 몇 번째 버전인지 (휴대폰 화면에 표시)
+                d["names"] = KOuts.Select(o => (object)o.C.Name).ToList(); d["hasIn"] = ins.Count > 0; d["exe"] = true; d["ver"] = (long)Ver.BUILD; d["upd"] = Updater.Last;   // 몇 번째 버전인지 (휴대폰 화면에 표시)
                 Fire.Patch("settings/relay-" + Me, d);
             }
             catch (Exception e) { Program.Log("상태 보고 실패: " + Short(e.Message)); }
@@ -489,7 +489,8 @@ namespace Matbap
         void Jobs()
         {
             string me = Me;
-            long since = jobSince > 0 ? Math.Max(jobSince - 60000, Fs.NowMs() - 30 * 60000) : Fs.NowMs() - 30 * 60000;
+            // 기기마다 시계가 조금씩 달라도 주문서가 빠지지 않게 5분 여유를 두고 봐요 (이미 뽑은 건 doneJobs·doneBy 로 걸러요)
+            long since = jobSince > 0 ? Math.Max(Math.Min(jobSince, Fs.NowMs()) - 5 * 60000, Fs.NowMs() - 30 * 60000) : Fs.NowMs() - 30 * 60000;
             List<Doc> jobs = Fire.Query("printJobs", "at", 60, "at", "GREATER_THAN", since);
             jobs.Reverse();
             foreach (Doc d in jobs) jobSince = Math.Max(jobSince, Fs.Long(d.F, "at"));
@@ -545,7 +546,7 @@ namespace Matbap
             string me = Me;
             List<OutPort> mine = TP.Contains(me) ? KOuts.ToList() : KOuts.Where(x => TP.Contains(me + ":" + x.C.Name)).ToList();
             if (mine.Count == 0) return;
-            long since = tableSince > 0 ? Math.Max(tableSince - 60000, Fs.NowMs() - 10 * 60000) : Fs.NowMs() - 10 * 60000;
+            long since = tableSince > 0 ? Math.Max(Math.Min(tableSince, Fs.NowMs()) - 5 * 60000, Fs.NowMs() - 10 * 60000) : Fs.NowMs() - 10 * 60000;
             List<Doc> docs = Fire.Query("orders", null, 0, "time", "GREATER_THAN", since);
             foreach (Doc d in docs) tableSince = Math.Max(tableSince, Fs.Long(d.F, "time"));
             if (tableSince == 0) tableSince = Fs.NowMs() - 5 * 60000;
