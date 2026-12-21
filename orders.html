@@ -2281,7 +2281,7 @@ function ringOnce() {
   const n = pendingRing().length, pn = payRing().length, gn = gaRing().length; if (!n && !pn && !gn) return stopRing();
   if (soundOn) { dingdong(); setTimeout(() => n ? sayOrder(n) : speak(pn ? "입금 확인해 주세요" : "단체 도시락 주문을 확인해 주세요"), 700); }
   try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
-  document.title = document.title.startsWith("🔔") ? "배달·포장 주문 접수" : (n || pn ? `🔔 새 주문 ${n}건!` : "🔔 단체도시락 주문!");
+  document.title = document.title.startsWith("🔔") ? "배달·포장 주문 접수" : (n || pn ? `🔔 새 주문 ${n}건! · 배달·포장 주문 접수` : "🔔 단체도시락 주문! · 배달·포장 주문 접수");   // 가게 컴퓨터 알림 프로그램이 이 창을 찾을 수 있게 이름을 항상 넣어요
 }
 function ringCheck() {
   const n = pendingRing().length + payRing().length + gaRing().length;

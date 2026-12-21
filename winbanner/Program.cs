@@ -116,7 +116,7 @@ namespace Matbap
 
         static string[] TitlesFor(string page)
         {
-            if (page.StartsWith("orders")) return new string[] { "배달·포장 주문 접수", "새 주문", "입금 확인" };
+            if (page.StartsWith("orders")) return new string[] { "배달·포장 주문 접수", "주문 접수", "새 주문", "단체도시락 주문", "입금 확인" };
             if (page.StartsWith("relay")) return new string[] { "주방 주문지 공유" };
             if (page.StartsWith("staff")) return new string[] { "맛있는밥집 가게 메뉴" };
             return new string[0];
