@@ -1582,6 +1582,7 @@ async function saveEdit() {
     .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : MEALS.indexOf(mealOf(a)) - MEALS.indexOf(mealOf(b)));
   if (!orders.length) { alert(editing === "new" ? "날짜를 추가하고 도시락 개수를 골라 주세요." : "도시락이 하나도 없어요. 신청을 지우려면 '삭제'를 눌러 주세요."); return; }
   if (editing === "new") {
+    if (vA.mode && avDup().length) { alert("이 손님에게 이미 들어 있는 날짜·식사가 있어요. 두 번 들어가지 않게 막았어요."); return; }
     if (!draft.name.trim() || !draft.phone.trim()) { alert("이름과 연락처를 입력해 주세요."); return; }
     try {
       await addDoc(collection(db, "subscriptions"), {
@@ -1860,7 +1861,16 @@ let parseDsr = null;
 import("./dsr-voice.js?v=1").then(m => { parseDsr = m.parseDsrVoice; }).catch(() => {});
 const AV_ID = { heat: "발열도시락", warm: "보온도시락", salad: "샐러드도시락", special: "5찬+국+특식" };
 const avLong = d => { const x = new Date(d + "T00:00"); return `${x.getMonth() + 1}월 ${x.getDate()}일 (${WD[x.getDay()]})`; };
+// 이 손님에게 이미 들어 있는 날짜·식사 (말로 다시 넣어서 신청이 두 번 생기는 것을 막아요)
+function avDup() {
+  if (!draft || !draft.name) return [];
+  const k = custKey(draft);
+  const taken = new Set();
+  subs.forEach(s => { if (s.status !== "종료" && custKey(s) === k) s.orders.forEach(o => taken.add(o.date + "|" + mealOf(o))); });
+  return draft.orders.filter(o => MENUS.some(m => o.q[m.name] > 0) && taken.has(o.date + "|" + (o.meal || "점심")));
+}
 function voiceView(days, total) {
+  const dup = avDup();
   const t = new Date(addDays(ymd(new Date()), 1) + "T00:00");
   const filled = days.filter(o => MENUS.some(m => o.q[m.name] > 0));
   return `
@@ -1881,10 +1891,12 @@ function voiceView(days, total) {
       ${filled.length ? `<div class="vh">담은 도시락</div>` + filled.map(o => `<div class="vg"><div class="vd">${avLong(o.date)} ${o.meal || "점심"}</div>`
           + MENUS.filter(m => o.q[m.name] > 0).map(m => `<div class="vi"><span>${m.name} × ${o.q[m.name]}</span><b>${won(m.price * o.q[m.name])}</b></div>`).join("") + `</div>`).join("")
           + `<div class="vsum"><span>합계</span><b>${won(total)}</b></div>` : ""}
+      ${dup.length ? `<div class="vw">이미 들어 있는 신청이에요: ${dup.map(o => avLong(o.date) + " " + (o.meal || "점심")).join(", ")}<br>두 번 들어가지 않게 막았어요. 개수를 바꾸려면 주문 목록에서 이 손님의 [수정]을 눌러 주세요.</div>
+        <div class="vb"><button type="button" id="avDropDup">겹치는 날짜 빼기</button></div>` : ""}
       ${vA.ask ? `<div class="vq">${esc(vA.ask).replace("\n", "<br>")}</div>` : ""}
       ${vA.msgs.map(x => `<div class="vw">${esc(x)}</div>`).join("")}
       <div class="vb"><button type="button" id="avMore">🎤 이어서 말하기</button><button type="button" id="avClear">처음부터 다시</button></div>
-      ${draft.name && filled.length ? `<button type="button" class="vsave" data-save="1">이대로 신청 넣기</button>` : ""}
+      ${draft.name && filled.length && !dup.length ? `<button type="button" class="vsave" data-save="1">이대로 신청 넣기</button>` : ""}
     </div>` : ""}`;
 }
 function avSay(text, then) {
@@ -1973,6 +1985,7 @@ function avApply(text) {
   if (askSay) { avSay(askSay, () => { if (vA.loop) avListen(); }); return; }
   if (r.fin) {
     vA.loop = false;
+    if (avDup().length) { render(); return; }
     if (!draft.name || !has || vA.msgs.length) { vA.msgs.push("확인할 것이 있어서 아직 넣지 않았어요. 고친 뒤 [이대로 신청 넣기]를 눌러 주세요."); render(); return; }
     saveEdit(); return;
   }
@@ -1986,6 +1999,7 @@ document.addEventListener("click", e => {
   if (t.id === "avHand") { vA.mode = false; vA.loop = false; render(); }
   if (t.id === "avVoice") { vA.mode = true; render(); }
   if (t.id === "avGo" || t.id === "avMore") { vA.loop = true; avListen(); }
+  if (t.id === "avDropDup") { const d = avDup(); draft.orders = draft.orders.filter(o => !d.includes(o)); render(); }
   if (t.id === "avClear") { avReset(); vA.mode = true; draft = { name: "", phone: "", addr: "", memo: "", orders: [] }; render(); }
 });
 </script>
