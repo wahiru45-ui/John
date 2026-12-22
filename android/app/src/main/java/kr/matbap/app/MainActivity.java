@@ -164,7 +164,10 @@ public class MainActivity extends Activity {
                     i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ko-KR");
                     i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ko-KR");
                     i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "주문을 말해 주세요 (메뉴·개수·주소)");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "주문을 말하고 끝에 '주문 완료'");
+                    // 말하다 잠깐 쉬어도 바로 끊기지 않게 (폰에 따라 무시될 수 있어요)
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
                     startActivityForResult(i, REQ_VOICE);
                 } catch (Exception e) {
                     web.evaluateJavascript("window.onMatbapVoiceError&&window.onMatbapVoiceError('이 폰에 구글 음성 인식이 없어요. 구글 앱을 설치하거나 켜 주세요.')", null);
@@ -383,6 +386,8 @@ public class MainActivity extends Activity {
                     ? data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;
             if (rs != null && !rs.isEmpty() && rs.get(0) != null) {
                 web.evaluateJavascript("window.onMatbapVoice&&window.onMatbapVoice(" + org.json.JSONObject.quote(rs.get(0)) + ")", null);
+            } else {
+                web.evaluateJavascript("window.onMatbapVoiceEnd&&window.onMatbapVoiceEnd()", null);   // 창을 닫았거나 말이 없었음
             }
             return;
         }

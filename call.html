@@ -103,7 +103,7 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
   <div class="top"><h1>가게 주문 입력 (전화 주문)</h1><a href="orders.html">주문 접수 화면</a><button id="logout">로그아웃</button></div>
   <div class="wrap">
     <div class="menu">
-      <button type="button" id="voiceBtn" class="voiceBtn">🎤 말로 주문</button>
+      <button type="button" id="voiceBtn" class="voiceBtn">🎤 말로 주문 · 끝에 "주문 완료"</button>
       <div id="voiceBox" class="voiceBox hide"></div>
       <div class="qrow"><input id="q" type="text" enterkeyhint="search" placeholder="메뉴 이름으로 찾기" autocomplete="off" autocorrect="off" spellcheck="false"></div>
       <nav class="cats" id="cats"></nav>
@@ -1357,8 +1357,11 @@ function parseVoice(raw) {
 }
 
 let vLast = null;
+let vLoop = false;   // 🎤를 누른 뒤 "주문 완료"라고 할 때까지 계속 들어요
+const VDONE = /주문\s*완료|주문\s*끝|주문\s*넣어/;
 function applyVoice(text) {
-  const r = parseVoice(text); vLast = r;
+  const fin = VDONE.test(text);
+  const r = parseVoice(String(text).replace(new RegExp(VDONE.source, "g"), " ")); vLast = r;
   r.items.forEach(x => cart.set(x.id, (cart.get(x.id) || 0) + x.qty));
   if (r.how) { const rd = document.querySelector(`input[name=how][value="${r.how}"]`); if (rd && !rd.checked) { rd.checked = true; rd.dispatchEvent(new Event("change", { bubbles: true })); } }
   if (r.phone) { $("cPhone").value = r.phone; $("cPhone").dispatchEvent(new Event("input", { bubbles: true })); }
@@ -1371,6 +1374,18 @@ function applyVoice(text) {
     + (r.phone ? `<div class="vh">전화번호</div><div class="vt">${esc(fmtPhone(r.phone))}</div>` : "")
     + (r.miss.length ? `<div class="vw">못 알아들은 말: ${esc(r.miss.join(" / "))}</div>` : "")
     + `<div class="vb"><button type="button" id="voiceMore">🎤 이어서 말하기</button>${r.items.length ? `<button type="button" id="voiceUndo">방금 담은 메뉴 빼기</button>` : ""}</div>`;
+  if (fin) {
+    vLoop = false;
+    // "주문 완료": 못 알아들은 말이 없고 메뉴가 담겨 있으면 바로 주문을 넣어요
+    if (!cart.size) { note("담긴 메뉴가 없어서 주문을 넣지 않았어요. 메뉴를 다시 말해 주세요.", true); return; }
+    if (r.miss.length) { note("못 알아들은 말이 있어요. 확인하고 [주문 넣기]를 눌러 주세요.", true); return; }
+    box.insertAdjacentHTML("afterbegin", `<div class="vw" style="margin:0 0 6px;color:#1a7f4b">✔ "주문 완료" · 주문을 넣고 있어요</div>`);
+    $("submit").click();
+    if ($("err").textContent) note("주문을 넣지 못했어요: " + $("err").textContent, true);
+    else setTimeout(() => { if (!cart.size) $("voiceBox").classList.add("hide"); }, 2500);
+    return;
+  }
+  if (vLoop) setTimeout(startVoice, 500);   // 아직 "주문 완료"가 아니면 이어서 들어요
 }
 const VSR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function startVoice() {
@@ -1378,17 +1393,18 @@ function startVoice() {
   if (!VSR) { note("이 기기에서는 말로 주문을 쓸 수 없어요. 가게 앱을 새로 설치해 주세요.", true); return; }
   const r = new VSR(), b = $("voiceBtn"); r.lang = "ko-KR"; r.interimResults = false; r.maxAlternatives = 1;
   b.textContent = "🎤 듣는 중… 말해 주세요"; b.disabled = true;
-  const done = () => { b.textContent = "🎤 말로 주문"; b.disabled = false; };
+  const done = () => { b.textContent = '🎤 말로 주문 · 끝에 "주문 완료"'; b.disabled = false; };
   r.onresult = e => applyVoice(e.results[0][0].transcript);
-  r.onerror = e => note(e.error === "no-speech" ? "말소리를 못 들었어요. 다시 눌러 주세요." : "음성 인식 오류: " + e.error, true);
+  r.onerror = e => { vLoop = false; note(e.error === "no-speech" ? "말소리를 못 들었어요. 다시 눌러 주세요." : "음성 인식 오류: " + e.error, true); };
   r.onend = done;
   try { r.start(); } catch (e) { done(); }
 }
 window.onMatbapVoice = t => { if (t) applyVoice(t); };
-window.onMatbapVoiceError = m => note(m || "말소리를 못 들었어요. 다시 눌러 주세요.", true);
-$("voiceBtn").addEventListener("click", startVoice);
+window.onMatbapVoiceError = m => { vLoop = false; note(m || "말소리를 못 들었어요. 다시 눌러 주세요.", true); };
+window.onMatbapVoiceEnd = () => { vLoop = false; };   // 음성 창을 닫았거나 아무 말도 안 했을 때: 듣기를 멈춰요
+$("voiceBtn").addEventListener("click", () => { vLoop = true; startVoice(); });
 $("voiceBox").addEventListener("click", e => {
-  if (e.target.id === "voiceMore") startVoice();
+  if (e.target.id === "voiceMore") { vLoop = true; startVoice(); }
   if (e.target.id === "voiceUndo" && vLast) {
     vLast.items.forEach(x => { const q = (cart.get(x.id) || 0) - x.qty; if (q > 0) cart.set(x.id, q); else cart.delete(x.id); });
     vLast = null; drawTiles(); drawCart(); $("voiceBox").classList.add("hide");
