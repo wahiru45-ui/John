@@ -2656,7 +2656,7 @@ let REVIEWS = [], rvF = "all";
 const starTxt = n => "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>`;
 function rvRender() {
   const all = REVIEWS, n = all.length, avg = n ? all.reduce((t, r) => t + r.stars, 0) / n : 0;
-  $("rvOpen").textContent = n >= 3 ? `⭐ 리뷰 ${avg.toFixed(1)}` : "⭐ 리뷰";
+  $("rvOpen").textContent = n ? `⭐ 리뷰 ${n}` : "⭐ 리뷰";   // 리뷰가 있으면 개수를 보여 줘요 (평균 별점은 리뷰 창 안에)
   if (!$("rvPanel").classList.contains("on")) return;
   $("rvSum").innerHTML = n ? `<b>${avg.toFixed(1)}</b><div><div class="rvst" style="font-size:20px">${starTxt(Math.round(avg))}</div><div style="font-size:13px;color:var(--soft)">리뷰 ${n}개 · 주문한 손님만 쓸 수 있어요</div></div>` : `<div style="font-size:15px;color:var(--soft)">아직 리뷰가 없어요. 주문하고 첫 리뷰를 남겨 주세요!</div>`;
   const list = all.filter(r => rvF === "all" || r.shop === rvF || r.shop === "ab");
