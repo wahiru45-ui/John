@@ -259,6 +259,19 @@ function render() {
       ${(s.orders || []).map(o => `<div class="items">${label(o.date)} <span class="tag meal">${mealOf(o)}</span> ${itemsTxt(o)} · ${won(o.amount)}</div>`).join("")}
       <div class="btns"><button class="pri" data-ok="${s.id}">✅ 주문 확인</button><button class="red" data-end="${s.id}">거절·취소</button></div>
     </div>`).join("") : "";
+  // 최근 24시간 안에 들어오거나 바뀐 주문 (알람이 울렸는데 오늘 날짜에 안 보일 때 여기서 찾아요)
+  const tms = v => v && v.toMillis ? v.toMillis() : 0, since = Date.now() - 24 * 3600e3;
+  const recent = subs.filter(s => s.status !== "신청" && Math.max(tms(s.createdAt), tms(s.editedAt)) > since)
+    .sort((x, y) => Math.max(tms(y.createdAt), tms(y.editedAt)) - Math.max(tms(x.createdAt), tms(x.editedAt)));
+  $("newBox").innerHTML += recent.length ? `<div class="h3">🆕 최근 하루 동안 들어오거나 바뀐 주문 ${recent.length}건</div>` + recent.map(s => {
+    const at = new Date(Math.max(tms(s.createdAt), tms(s.editedAt))), ends = s.status === "종료", edited = tms(s.editedAt) > tms(s.createdAt) + 60000;
+    const first = (s.orders || []).map(o => o.date).sort()[0];
+    return `<div class="card">
+      <div class="top"><span class="co">${esc(s.company || s.name)}</span><span class="tag ${ends ? "wait" : "ok"}">${ends ? "손님이 취소" : edited ? "손님이 바꿈" : "새 주문 · 확인됨"}</span></div>
+      <div class="items">받은 때 ${at.getMonth() + 1}/${at.getDate()} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}</div>
+      ${(s.orders || []).map(o => `<div class="items">${label(o.date)} <span class="tag meal">${mealOf(o)}</span> ${itemsTxt(o)} · ${won(o.amount)}</div>`).join("") || `<div class="items">남은 주문이 없어요</div>`}
+      ${first ? `<div class="btns"><button class="blue" data-seeday="${first}">📅 ${label(first)} 주문 보기</button></div>` : ""}
+    </div>`; }).join("") : "";
   if (tab === "day") renderDay();
   if (tab === "pay") renderPay();
   $("swAuto").textContent = setting.autoAccept ? "켬" : "끔"; $("swAuto").classList.toggle("on", !!setting.autoAccept);
@@ -369,6 +382,7 @@ const alarm = msg => ({ alarm: { at: Date.now(), msg } });
 document.addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return;
   try {
+    if (t.dataset.seeday) { tab = "day"; day = t.dataset.seeday; $("dPick").value = day; render(); $("daySum").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (t.dataset.ok) {
       const s = subs.find(x => x.id === t.dataset.ok);
       await updateDoc(doc(db, "groupOrders", s.id), { status: "진행중", okAt: serverTimestamp(), shopSeenAt: Date.now(), ...alarm(`${s.company || s.name}, 단체 주문이 확인됐어요 ✅`) });
