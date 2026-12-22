@@ -1329,7 +1329,7 @@ function vBestTail(chunk) {
 }
 function parseVoice(raw) {
   let t = " " + String(raw || "").replace(/곱배기/g, "곱빼기").replace(/[,.!?]/g, " ").replace(/\s+/g, " ").trim() + " ";
-  const out = { items: [], phone: "", addr: "", how: "", heard: t.trim(), miss: [] };
+  const out = { items: [], phone: "", addr: "", memo: "", how: "", heard: t.trim(), miss: [] };
   // 1) 전화번호
   t = t.replace(/01[016789][\s-]?\d{3,4}[\s-]?\d{4}/, m => { out.phone = m.replace(/\D/g, ""); return " "; });
   // 2) "~ 두 개 / 2개 / 하나" 앞의 말을 메뉴로
@@ -1339,18 +1339,43 @@ function parseVoice(raw) {
   while ((m = QRE.exec(t))) {
     const chunk = t.slice(last, m.index), q = m[1] ? (VNUM[m[1]] || +m[1]) : VNUM[m[3]];
     const b = chunk.trim().length >= 2 ? vBestTail(chunk) : null;
-    if (b && q > 0 && q <= 30) { rest += chunk.slice(0, b.cut) + " "; add(b.id, q); last = m.index + m[0].length; }
+    if (b && q > 0 && q <= 30) { rest += chunk.slice(0, b.cut) + " \u0001 "; add(b.id, q); last = m.index + m[0].length; }   // \u0001 = 메뉴가 있던 자리(말 덩어리 경계)
   }
   rest += t.slice(last);
   // 3) 개수를 말하지 않은 메뉴 (이름이 정확히 나온 것만) → 1개
   const exact = [...vIndex()].filter(e => e.k.length >= 3).sort((a, b) => b.k.length - a.k.length);
   for (const e of exact) {
     const re = new RegExp("(^|\\s)" + [...e.k].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*") + "(?=\\s|$)", "i");
-    if (re.test(rest)) { rest = rest.replace(re, " "); add(e.id, 1); }
+    if (re.test(rest)) { rest = rest.replace(re, " \u0001 "); add(e.id, 1); }
   }
-  // 4) 남은 말 = 배달·포장, 주소
+  // 4) 남은 말 → 요청사항(공동현관 비밀번호·문 앞에 두기 등) / 주소
   if (/(^|\s)(포장|픽업|찾으러|가지러)/.test(rest)) out.how = "pickup";
-  rest = rest.replace(/(^|\s)(추가|추가요|주세요|해\s*주세요|이요|요|그리고|하고|랑|이랑|배달|배달이요|배달로|포장|포장이요|포장으로|픽업|주문|주문이요|입니다|이에요|예요)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+  const DOORT = /^(공동|공동현관|현관|현관문|출입문|출입구|비밀번호|비밀|번호|비번|은|는|이|가|번|[\d#*]+번?|샵|별|별표|우물정|우물정자|열쇠|종|호출|누르고|누르면|눌러|누르시면|입니다|이에요|예요|이요)$/;
+  const DOORK = /(공동현관|현관|출입문|출입구|비밀번호|비번)/;
+  const REQK = /(문\s*앞|벨|노크|초인종|수저|젓가락|덜\s*맵|안\s*맵|맵게|빨리|경비실|도착하면|도착\s*전|전화\s*주|전화\s*해|조심|두고\s*가|놓고\s*가|빼\s*주|빼고|많이\s*주|넉넉)/;
+  const FILL = /^(추가|추가요|주세요|해주세요|이요|요|그리고|하고|랑|이랑|배달|배달이요|배달로|포장|포장이요|포장으로|픽업|주문|주문이요|입니다|이에요|예요)$/;
+  const memo = [], addrP = [];
+  rest.split("\u0001").forEach(piece => {
+    let tk = piece.trim().split(/\s+/).filter(Boolean); if (!tk.length) return;
+    // 주소가 시작되는 낱말인지: "~동/로/길/아파트"로 끝나고 바로 뒤에 숫자가 나옴
+    const isAddr = i => !DOORT.test(tk[i]) && /[가-힣](동|로|길|아파트|빌라|오피스텔)$/.test(tk[i]) && tk.slice(i + 1, i + 3).some(x => /\d/.test(x));
+    // (가) 공동현관 비밀번호: 열쇠말부터 번호·열쇠·샵 같은 말이 이어지는 데까지
+    let a = tk.findIndex(x => DOORK.test(x));
+    if (a > 0 && tk[a - 1] === "공동") a--;
+    if (a >= 0) { let b = a; while (b < tk.length && (DOORT.test(tk[b]) || DOORK.test(tk[b]))) b++; memo.push(tk.slice(a, b).join(" ")); tk.splice(a, b - a); }
+    // (나) 그 밖의 요청 (문 앞에 두세요, 수저 빼 주세요 등): 그 말부터 덩어리 끝이나 주소가 나오기 전까지
+    const joined = tk.join(" "), mm = REQK.exec(joined);
+    if (mm) {
+      let pos = 0, st = 0; for (let k = 0; k < tk.length; k++) { if (mm.index < pos + tk[k].length + 1) { st = k; break; } pos += tk[k].length + 1; }
+      let en = tk.length; for (let k = st + 1; k < tk.length; k++) if (isAddr(k)) { en = k; break; }
+      let me = en; while (me > st + 1 && /^(포장|포장이요|포장으로|배달|배달이요|배달로|픽업|주문|주문이요)$/.test(tk[me - 1])) me--;   // 끝에 붙은 "포장·배달"은 요청사항이 아니에요
+      memo.push(tk.slice(st, me).join(" ")); tk.splice(st, en - st);
+    }
+    tk = tk.filter(x => !FILL.test(x));
+    if (tk.length) addrP.push(tk.join(" "));
+  });
+  out.memo = memo.filter(Boolean).join(" / ");
+  rest = addrP.join(" ").replace(/\s+/g, " ").trim();
   if (rest.length >= 4 && /(동|로|길|번지|호|층|아파트|빌라|오피스텔|원룸|\d)/.test(rest)) { out.addr = rest; if (!out.how) out.how = "delivery"; }
   else if (rest) out.miss.push(rest);
   return out;
@@ -1366,11 +1391,13 @@ function applyVoice(text) {
   if (r.how) { const rd = document.querySelector(`input[name=how][value="${r.how}"]`); if (rd && !rd.checked) { rd.checked = true; rd.dispatchEvent(new Event("change", { bubbles: true })); } }
   if (r.phone) { $("cPhone").value = r.phone; $("cPhone").dispatchEvent(new Event("input", { bubbles: true })); }
   if (r.addr) $("cAddr").value = r.addr;
+  if (r.memo) $("memo").value = [$("memo").value.trim(), r.memo].filter(Boolean).join(" / ").slice(0, 300);
   drawTiles(); drawCart();
   const box = $("voiceBox"); box.classList.remove("hide");
   box.innerHTML = `<div class="vh">들은 말</div><div class="vt">“${esc(r.heard)}”</div>`
     + (r.items.length ? `<div class="vh">담은 메뉴</div>` + r.items.map(x => `<div class="vi"><span>${esc(items[x.id].name)}</span><b>× ${x.qty}</b></div>`).join("") : `<div class="vw">메뉴를 못 찾았어요. 메뉴 이름과 개수를 같이 말해 주세요 (예: 제육도시락 두 개)</div>`)
     + (r.addr ? `<div class="vh">주소</div><div class="vt">${esc(r.addr)}</div>` : "")
+    + (r.memo ? `<div class="vh">요청사항</div><div class="vt">${esc(r.memo)}</div>` : "")
     + (r.phone ? `<div class="vh">전화번호</div><div class="vt">${esc(fmtPhone(r.phone))}</div>` : "")
     + (r.miss.length ? `<div class="vw">못 알아들은 말: ${esc(r.miss.join(" / "))}</div>` : "")
     + `<div class="vb"><button type="button" id="voiceMore">🎤 이어서 말하기</button>${r.items.length ? `<button type="button" id="voiceUndo">방금 담은 메뉴 빼기</button>` : ""}</div>`;
