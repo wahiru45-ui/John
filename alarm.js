@@ -22,6 +22,7 @@ const ms = t => t?.toMillis ? t.toMillis() : 0;
 const PAGE = { order: "orders.html", dosirak: "dosirak-admin.html", group: "danche-admin.html" };
 const NAME = { order: "배달·포장 주문", dosirak: "정기도시락 신청", group: "단체도시락 주문" };
 const SAY = { order: "배달 포장 주문이 들어왔어요", dosirak: "정기 도시락 신청이 들어왔어요", group: "단체 도시락 주문이 들어왔어요" };
+const COLOR = { order: "#c0392b", dosirak: "#b8610f", group: "#2f5d8a" }, ICON = { order: "🛵", dosirak: "🍱", group: "🏢" };
 const here = location.pathname.split("/").pop() || "index.html";
 
 // 기기마다 "확인한 시각"을 기억해요 (처음 쓰는 기기는 지금부터)
@@ -33,7 +34,7 @@ const muted = new Set();
 
 // ----- 화면 띠 -----
 const bar = document.createElement("div");
-bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;display:none;flex-direction:column;gap:6px;padding:10px 12px calc(10px);background:#c0392b;color:#fff;font:700 18px 'Noto Sans KR',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
+bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;display:none;flex-direction:column;gap:6px;padding:10px 12px calc(10px);background:#1f1a15;color:#fff;font:700 18px 'Noto Sans KR',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
 if (IN_APP) {
   document.addEventListener("DOMContentLoaded", () => document.body.appendChild(bar));
   if (document.body) document.body.appendChild(bar);
@@ -56,8 +57,9 @@ function fit() {
 function draw() {
   const rows = Object.keys(LIST).filter(k => LIST[k].length);
   if (!rows.length) { if (bar.style.display !== "none") { bar.style.display = "none"; fit(); } return; }
-  bar.innerHTML = rows.map(k => `<div style="display:flex;align-items:center;gap:8px">
-    <a href="${PAGE[k]}" data-k="${k}" style="flex:1;color:#fff;text-decoration:none">🔔 새 ${NAME[k]} ${LIST[k].length}건 <span style="font-weight:400;font-size:15px">· 눌러서 보기</span></a>
+  const now = ringing();
+  bar.innerHTML = rows.map(k => `<div style="display:flex;align-items:center;gap:8px;background:${COLOR[k]};border-radius:12px;padding:8px 10px;border:3px solid ${now.includes(k) ? "#fff" : "transparent"}">
+    <a href="${PAGE[k]}" data-k="${k}" style="flex:1;color:#fff;text-decoration:none">${ICON[k]} ${now.includes(k) ? "지금 울림 · " : ""}새 ${NAME[k]} ${LIST[k].length}건 <span style="font-weight:400;font-size:15px">· 눌러서 보기</span></a>
     <button data-x="${k}" style="border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font:700 15px sans-serif;padding:8px 12px">확인</button></div>`).join("");
   bar.style.display = "flex"; fit();
 }
@@ -74,10 +76,12 @@ bar.addEventListener("click", e => {
 let ac = null; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
 const unlock = () => { try { ac && ac.resume(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {} };
 ["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true, once: true }));
-function ding() {
+// 종류마다 소리가 달라요: 배달·포장 = 높은 "딩동" / 정기도시락 = 올라가는 세 음 "도미솔" / 단체도시락 = 낮고 긴 두 번 "뚜— 뚜—"
+const TONE = { order: [[0, 988], [0.28, 784]], dosirak: [[0, 523], [0.22, 659], [0.44, 784]], group: [[0, 330], [0.5, 330]] };
+function ding(k) {
   if (!ac) return;
   try { ac.resume(); } catch {}
-  [[0, 988], [0.28, 784]].forEach(([t, f]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.5, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.6); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.6); });
+  (TONE[k] || TONE.order).forEach(([t, f]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.5, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.6); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.6); });
 }
 function say(t) {
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; u.rate = 0.95;
@@ -88,7 +92,7 @@ const ringing = () => Object.keys(LIST).filter(k => LIST[k].some(i => !muted.has
 let timer = null;
 function ringOnce() {
   const ks = ringing(); if (!ks.length) return stopIfQuiet();
-  ding(); setTimeout(() => say(SAY[ks[0]]), 700);
+  ding(ks[0]); setTimeout(() => say(SAY[ks[0]]), 900);
   try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
 }
 function check() { draw(); if (ringing().length && !timer) { ringOnce(); timer = setInterval(ringOnce, EVERY_MS); } stopIfQuiet(); }
