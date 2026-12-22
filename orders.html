@@ -1763,6 +1763,7 @@ function rvListen() {
     const before = new Set(RVS.map(r => r.id));
     RVS = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.toMillis ? b.at.toMillis() : 0) - (a.at && a.at.toMillis ? a.at.toMillis() : 0)));
     if (!rvFirst) RVS.filter(r => !before.has(r.id)).forEach(r => printNote(`⭐ 새 리뷰 ${r.stars}점 (주문 ${r.code || ""}) ${r.text ? "— " + r.text.slice(0, 30) : ""}`, r.stars <= 2));
+    if (rvFirst && location.hash === "#review") { $("rvModal").classList.add("on"); document.body.style.overflow = "hidden"; }   // 가게 메뉴의 [리뷰 보기·작성]으로 들어오면 리뷰 창을 바로 열어요
     rvFirst = false; rvDrawM();
     rvCredit();
   }, e => console.error(e));
@@ -1809,7 +1810,7 @@ function rvDrawM() {
   }).join("");
 }
 $("rvBtn").onclick = () => { $("rvModal").classList.add("on"); document.body.style.overflow = "hidden"; rvDrawM(); };
-const closeRv = () => { $("rvModal").classList.remove("on"); document.body.style.overflow = ""; };
+const closeRv = () => { $("rvModal").classList.remove("on"); document.body.style.overflow = ""; if (location.hash === "#review") { if (history.length > 1) history.back(); else location.href = "staff.html"; } };   // 메뉴에서 들어왔으면 닫을 때 메뉴로 돌아가요
 $("rvMClose").onclick = closeRv;
 $("rvModal").addEventListener("click", async e => {
   if (e.target === $("rvModal")) return closeRv();
