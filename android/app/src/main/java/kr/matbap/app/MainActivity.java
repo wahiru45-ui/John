@@ -31,6 +31,7 @@ import java.util.List;
 public class MainActivity extends Activity {
 
     private static final int REQ_FILE = 101;
+    private static final int REQ_VOICE = 104;
     private static final int REQ_PERM_WEB = 102;
     private static final int REQ_PERM_START = 103;
 
@@ -151,6 +152,24 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface
         public String getPushToken() {
             return Push.token();
+        }
+
+        // 말로 주문: 구글 음성 인식 창을 띄우고, 알아들은 말을 화면(window.onMatbapVoice)으로 돌려줘요
+        @android.webkit.JavascriptInterface
+        public void startVoice() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ko-KR");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ko-KR");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "주문을 말해 주세요 (메뉴·개수·주소)");
+                    startActivityForResult(i, REQ_VOICE);
+                } catch (Exception e) {
+                    web.evaluateJavascript("window.onMatbapVoiceError&&window.onMatbapVoiceError('이 폰에 구글 음성 인식이 없어요. 구글 앱을 설치하거나 켜 주세요.')", null);
+                }
+            });
         }
 
         @android.webkit.JavascriptInterface
@@ -359,6 +378,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_VOICE) {
+            java.util.ArrayList<String> rs = resultCode == RESULT_OK && data != null
+                    ? data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;
+            if (rs != null && !rs.isEmpty() && rs.get(0) != null) {
+                web.evaluateJavascript("window.onMatbapVoice&&window.onMatbapVoice(" + org.json.JSONObject.quote(rs.get(0)) + ")", null);
+            }
+            return;
+        }
         if (requestCode == REQ_FILE && fileCallback != null) {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
             fileCallback = null;

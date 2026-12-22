@@ -78,6 +78,15 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
 .note{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;padding:12px 18px;border-radius:14px;font-weight:700;color:#fff;background:var(--ok);box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;max-width:92vw;text-align:center}
 .note.bad{background:var(--red)}
 @media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);height:auto}.menu{max-height:none;overflow:visible;min-width:0}.side{min-width:0}.qrow{position:static}#tiles{max-height:440px;overflow-y:auto;overscroll-behavior:contain}}
+.voiceBtn{display:block;width:100%;min-height:52px;margin:0 0 8px;border:0;border-radius:12px;background:#1a7f4b;color:#fff;font:700 18px inherit;font-family:inherit}
+.voiceBtn:disabled{opacity:.8}
+.voiceBox{background:#fff;border:2px solid #1a7f4b;border-radius:12px;padding:10px 12px;margin:0 0 8px;font-size:15px}
+.voiceBox .vh{font-size:12px;color:#6f6358;margin-top:6px}.voiceBox .vh:first-child{margin-top:0}
+.voiceBox .vt{font-weight:700;word-break:keep-all}
+.voiceBox .vi{display:flex;justify-content:space-between;gap:8px;font-weight:700;padding:2px 0}
+.voiceBox .vw{margin-top:6px;color:#a3271a;font-weight:700}
+.voiceBox .vb{display:flex;gap:8px;margin-top:10px}
+.voiceBox .vb button{flex:1;min-height:44px;border:1px solid #cfc3b0;border-radius:10px;background:#f6f1e8;font:700 14px inherit;font-family:inherit}
 </style>
 </head>
 <body>
@@ -94,6 +103,8 @@ h3{margin:10px 0 6px;font-size:15px;color:var(--soft)}
   <div class="top"><h1>가게 주문 입력 (전화 주문)</h1><a href="orders.html">주문 접수 화면</a><button id="logout">로그아웃</button></div>
   <div class="wrap">
     <div class="menu">
+      <button type="button" id="voiceBtn" class="voiceBtn">🎤 말로 주문</button>
+      <div id="voiceBox" class="voiceBox hide"></div>
       <div class="qrow"><input id="q" type="text" enterkeyhint="search" placeholder="메뉴 이름으로 찾기" autocomplete="off" autocorrect="off" spellcheck="false"></div>
       <nav class="cats" id="cats"></nav>
       <p class="swipeHint">← 메뉴 칸을 옆으로 밀면 다음 분류로 넘어가요 →</p>
@@ -1278,6 +1289,111 @@ $("mbar").addEventListener("click", () => $("cartHead").scrollIntoView({ behavio
 document.querySelectorAll("input[name=how]").forEach(r => r.addEventListener("change", () => {
   const d = val("how") === "delivery"; $("addrBox").classList.toggle("hide", !d); $("feeRow").classList.toggle("hide", !d); drawCart();
 }));
+
+// ===== 말로 주문: 한 번 말하면 메뉴·개수·주소·전화번호를 알아서 나눠 담아요 =====
+const VNUM = { 한: 1, 하나: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10 };
+const vNorm = s => String(s).replace(/곱배기/g, "곱빼기").replace(/\[반찬\]/g, "").replace(/\([^)]*\)/g, "").replace(/[\s·.,~\-_/]/g, "").toLowerCase();
+let VIDX = null;
+function vIndex() {
+  if (VIDX) return VIDX;
+  VIDX = [];
+  items.forEach(it => {
+    const a = vNorm(it.name), set = new Set([a, a.replace(/\d+(개|장|마리|인분|봉|알|g|ml)$/, "")]);
+    set.forEach(k => { if (k.length >= 2) VIDX.push({ k, id: it.id }); });
+  });
+  return VIDX;
+}
+const vSubseq = (s, m) => { let i = 0; for (const ch of m) if (ch === s[i]) i++; return i === s.length; };
+const vDice = (a, b) => { if (a.length < 2 || b.length < 2) return 0; const g = x => { const m = new Map(); for (let i = 0; i < x.length - 1; i++) { const k = x.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const A = g(a), B = g(b); let n = 0; A.forEach((v, k) => { n += Math.min(v, B.get(k) || 0); }); return 2 * n / (a.length - 1 + b.length - 1); };
+function vScore(s, m) {
+  if (s === m) return 1;
+  if (s.length >= 3 && vSubseq(s, m)) return 0.62 + 0.38 * s.length / m.length;          // "제육도시락" → "제육볶음도시락"
+  if (s.length >= 3 && m.length >= 3 && vSubseq(m, s) && m.length / s.length >= 0.75) return 0.6 + 0.3 * m.length / s.length;
+  return vDice(s, m) * 0.9;
+}
+// 글 끝부분(메뉴 이름)과 가장 잘 맞는 메뉴 찾기 → { id, cut: 메뉴가 시작하는 자리, score }
+function vBestTail(chunk) {
+  const pos = []; let flat = "";
+  for (let i = 0; i < chunk.length; i++) if (!/[\s·.,~\-_/]/.test(chunk[i])) { pos.push(i); flat += chunk[i].toLowerCase(); }
+  flat = flat.replace(/곱배기/g, "곱빼기");
+  let best = null;
+  for (let len = Math.min(flat.length, 16); len >= 2; len--) {
+    const s = flat.slice(flat.length - len);
+    for (const e of vIndex()) {
+      const sc = vScore(s, e.k) + 0.012 * len;   // 같은 점수면 더 길게 맞은 쪽
+      if (sc - 0.012 * len >= 0.74 && (!best || sc > best.score + 1e-9)) best = { id: e.id, cut: pos[flat.length - len], score: sc };
+    }
+  }
+  return best;
+}
+function parseVoice(raw) {
+  let t = " " + String(raw || "").replace(/곱배기/g, "곱빼기").replace(/[,.!?]/g, " ").replace(/\s+/g, " ").trim() + " ";
+  const out = { items: [], phone: "", addr: "", how: "", heard: t.trim(), miss: [] };
+  // 1) 전화번호
+  t = t.replace(/01[016789][\s-]?\d{3,4}[\s-]?\d{4}/, m => { out.phone = m.replace(/\D/g, ""); return " "; });
+  // 2) "~ 두 개 / 2개 / 하나" 앞의 말을 메뉴로
+  const QRE = /(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(개|인분|그릇|마리|장|병|공기|팩|줄|판|세트|봉지|봉|캔)(?=\s|$)|(?<=\s|[가-힣])(하나|둘|셋|넷)(?=\s|$)/g;
+  let rest = "", last = 0, m;
+  const add = (id, q) => { const ex = out.items.find(x => x.id === id); if (ex) ex.qty += q; else out.items.push({ id, qty: q }); };
+  while ((m = QRE.exec(t))) {
+    const chunk = t.slice(last, m.index), q = m[1] ? (VNUM[m[1]] || +m[1]) : VNUM[m[3]];
+    const b = chunk.trim().length >= 2 ? vBestTail(chunk) : null;
+    if (b && q > 0 && q <= 30) { rest += chunk.slice(0, b.cut) + " "; add(b.id, q); last = m.index + m[0].length; }
+  }
+  rest += t.slice(last);
+  // 3) 개수를 말하지 않은 메뉴 (이름이 정확히 나온 것만) → 1개
+  const exact = [...vIndex()].filter(e => e.k.length >= 3).sort((a, b) => b.k.length - a.k.length);
+  for (const e of exact) {
+    const re = new RegExp("(^|\\s)" + [...e.k].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*") + "(?=\\s|$)", "i");
+    if (re.test(rest)) { rest = rest.replace(re, " "); add(e.id, 1); }
+  }
+  // 4) 남은 말 = 배달·포장, 주소
+  if (/(^|\s)(포장|픽업|찾으러|가지러)/.test(rest)) out.how = "pickup";
+  rest = rest.replace(/(^|\s)(추가|추가요|주세요|해\s*주세요|이요|요|그리고|하고|랑|이랑|배달|배달이요|배달로|포장|포장이요|포장으로|픽업|주문|주문이요|입니다|이에요|예요)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+  if (rest.length >= 4 && /(동|로|길|번지|호|층|아파트|빌라|오피스텔|원룸|\d)/.test(rest)) { out.addr = rest; if (!out.how) out.how = "delivery"; }
+  else if (rest) out.miss.push(rest);
+  return out;
+}
+
+let vLast = null;
+function applyVoice(text) {
+  const r = parseVoice(text); vLast = r;
+  r.items.forEach(x => cart.set(x.id, (cart.get(x.id) || 0) + x.qty));
+  if (r.how) { const rd = document.querySelector(`input[name=how][value="${r.how}"]`); if (rd && !rd.checked) { rd.checked = true; rd.dispatchEvent(new Event("change", { bubbles: true })); } }
+  if (r.phone) { $("cPhone").value = r.phone; $("cPhone").dispatchEvent(new Event("input", { bubbles: true })); }
+  if (r.addr) $("cAddr").value = r.addr;
+  drawTiles(); drawCart();
+  const box = $("voiceBox"); box.classList.remove("hide");
+  box.innerHTML = `<div class="vh">들은 말</div><div class="vt">“${esc(r.heard)}”</div>`
+    + (r.items.length ? `<div class="vh">담은 메뉴</div>` + r.items.map(x => `<div class="vi"><span>${esc(items[x.id].name)}</span><b>× ${x.qty}</b></div>`).join("") : `<div class="vw">메뉴를 못 찾았어요. 메뉴 이름과 개수를 같이 말해 주세요 (예: 제육도시락 두 개)</div>`)
+    + (r.addr ? `<div class="vh">주소</div><div class="vt">${esc(r.addr)}</div>` : "")
+    + (r.phone ? `<div class="vh">전화번호</div><div class="vt">${esc(fmtPhone(r.phone))}</div>` : "")
+    + (r.miss.length ? `<div class="vw">못 알아들은 말: ${esc(r.miss.join(" / "))}</div>` : "")
+    + `<div class="vb"><button type="button" id="voiceMore">🎤 이어서 말하기</button>${r.items.length ? `<button type="button" id="voiceUndo">방금 담은 메뉴 빼기</button>` : ""}</div>`;
+}
+const VSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function startVoice() {
+  if (window.MatbapNative && window.MatbapNative.startVoice) { try { window.MatbapNative.startVoice(); } catch (e) { note("마이크를 켜지 못했어요", true); } return; }
+  if (!VSR) { note("이 기기에서는 말로 주문을 쓸 수 없어요. 가게 앱을 새로 설치해 주세요.", true); return; }
+  const r = new VSR(), b = $("voiceBtn"); r.lang = "ko-KR"; r.interimResults = false; r.maxAlternatives = 1;
+  b.textContent = "🎤 듣는 중… 말해 주세요"; b.disabled = true;
+  const done = () => { b.textContent = "🎤 말로 주문"; b.disabled = false; };
+  r.onresult = e => applyVoice(e.results[0][0].transcript);
+  r.onerror = e => note(e.error === "no-speech" ? "말소리를 못 들었어요. 다시 눌러 주세요." : "음성 인식 오류: " + e.error, true);
+  r.onend = done;
+  try { r.start(); } catch (e) { done(); }
+}
+window.onMatbapVoice = t => { if (t) applyVoice(t); };
+window.onMatbapVoiceError = m => note(m || "말소리를 못 들었어요. 다시 눌러 주세요.", true);
+$("voiceBtn").addEventListener("click", startVoice);
+$("voiceBox").addEventListener("click", e => {
+  if (e.target.id === "voiceMore") startVoice();
+  if (e.target.id === "voiceUndo" && vLast) {
+    vLast.items.forEach(x => { const q = (cart.get(x.id) || 0) - x.qty; if (q > 0) cart.set(x.id, q); else cart.delete(x.id); });
+    vLast = null; drawTiles(); drawCart(); $("voiceBox").classList.add("hide");
+  }
+});
 
 // ===== 전화번호로 예전 손님 찾기 (이름·주소 자동 채우기) =====
 let lastPh = "";
