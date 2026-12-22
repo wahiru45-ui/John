@@ -318,7 +318,15 @@ namespace Matbap
             B.AddRange(new byte[] { 0x1D, 0x21, 0x12, 0x1C, 0x21, 0x0C });
             foreach (string x in items) { line(x); B.AddRange(new byte[] { 0x1B, 0x4A, 0x10 }); }
             B.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00 });
-            if (reqs.Count > 0) { line("--------------------------------"); line("요청: " + string.Join(" ", reqs)); }
+            if (reqs.Count > 0)   // 요청사항: 검은 띠 "★ 요청사항 ★" + 글씨 가로·세로 두 배 (주방 뒤쪽에서도 보이게)
+            {
+                line("--------------------------------");
+                B.AddRange(new byte[] { 0x1D, 0x21, 0x11, 0x1C, 0x21, 0x0C, 0x1D, 0x42, 0x01 });
+                line("     ★ 요청사항 ★     ");
+                B.AddRange(new byte[] { 0x1D, 0x42, 0x00, 0x1B, 0x4A, 0x10 });
+                line(string.Join(" ", reqs));
+                B.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00 });
+            }
             B.AddRange(new byte[] { 0x1B, 0x45, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00 });
             return B.ToArray();
         }
