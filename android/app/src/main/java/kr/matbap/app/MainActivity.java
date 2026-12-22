@@ -112,8 +112,8 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
-            // 앱을 켤 때마다 저장된 화면을 지우고 깃허브에 올라간 최신 화면을 불러옴
-            web.clearCache(true);
+            // 저장된 화면은 지우지 않아요 (매번 처음부터 다시 받아서 느렸음).
+            // 첫 화면은 주소에 시각을 붙여 항상 새로 받고, 나머지는 서버에 '바뀌었는지'만 물어보고 바뀐 것만 받아요.
             String fromPush = getIntent() == null ? null : getIntent().getStringExtra("url");
             web.loadUrl(safeUrl(fromPush) != null ? safeUrl(fromPush)
                     : BuildConfig.START_URL + "?v=" + System.currentTimeMillis());
@@ -410,8 +410,7 @@ public class MainActivity extends Activity {
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > REFRESH_AFTER
                 && now != null && now.startsWith("https://wahiru45-ui.github.io/John/")
                 && !now.contains("toss")) {
-            web.clearCache(true);
-            web.reload();
+            web.reload();   // 저장된 건 그대로 두고, 바뀐 화면만 새로 받아요
         }
         pausedAt = 0;
     }
