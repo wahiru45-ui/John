@@ -108,6 +108,32 @@
   .done h2 { font-size: 22px; margin-bottom: 10px; }
   .done button { margin-top: 24px; padding: 14px 24px; border-radius: 12px; border: none; background: #d9532b; color: #fff; font-size: 16px; }
   .hint { font-size: 13px; color: #999; margin-top: 8px; }
+  .vsw { display: none; margin: 8px 10px; background: #e6ddd0; border-radius: 12px; padding: 4px; gap: 4px; }
+  .vsw button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; font-size: 15px; font-weight: 500; color: #4d4640; font-family: inherit; }
+  .vsw button.on { background: #fff; font-weight: 700; color: #a8401f; }
+  .vgo { display: block; width: 100%; min-height: 60px; border: 0; border-radius: 14px; background: #1a7f4b; color: #fff; font-size: 19px; font-weight: 700; font-family: inherit; }
+  .vgo:disabled { opacity: .8; }
+  .vaddr { font-size: 13px; color: #6b6259; margin-bottom: 10px; line-height: 1.5; }
+  .vaddr b { display: block; font-size: 16px; color: #2b2b2b; }
+  .vguide { background: #eef7f1; border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+  .vguide h3 { font-size: 17px; color: #14633a; margin-bottom: 8px; }
+  .vguide .vst { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .vguide .vst span { background: #fff; border: 1px solid #b9dcc8; border-radius: 999px; padding: 4px 8px; font-size: 13px; font-weight: 700; color: #14633a; white-space: nowrap; }
+  .vguide .vex { background: #fff; border-radius: 10px; padding: 10px 12px; font-size: 16px; font-weight: 700; word-break: keep-all; margin-top: 6px; line-height: 1.45; }
+  .vguide p { font-size: 13px; color: #3f4a43; margin-top: 8px; word-break: keep-all; }
+  .vguide p b { font-size: 14px; color: #2b2b2b; }
+  .vbox { border: 2px solid #1a7f4b; border-radius: 14px; padding: 12px 14px; margin-top: 10px; font-size: 15px; }
+  .vbox .vh { font-size: 12px; color: #6b6259; margin-top: 8px; }
+  .vbox .vh:first-child { margin-top: 0; }
+  .vbox .vt { font-weight: 700; word-break: keep-all; }
+  .vbox .vg { background: #fff6ef; border-radius: 10px; padding: 10px 12px; margin-top: 6px; }
+  .vbox .vg .vd { font-size: 16px; font-weight: 700; color: #a8401f; margin-bottom: 4px; }
+  .vbox .vg .vi { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+  .vbox .vq { margin-top: 8px; background: #fff8dc; border: 1.5px solid #e2c34a; border-radius: 10px; padding: 10px 12px; font-size: 16px; font-weight: 700; word-break: keep-all; }
+  .vbox .vw { margin-top: 8px; color: #a3271a; font-weight: 700; word-break: keep-all; }
+  .vbox .vok { color: #14633a; font-weight: 700; margin-bottom: 6px; }
+  .vbox .vb { display: flex; gap: 8px; margin-top: 10px; }
+  .vbox .vb button { flex: 1; min-height: 46px; border: 1px solid #cfc3b0; border-radius: 10px; background: #f6f1e8; font-size: 14px; font-weight: 700; color: #2b2b2b; font-family: inherit; }
   .paycard { border: 1.5px solid #3182f6; padding: 0; overflow: hidden; }
   .paycard .pchead { display: flex; justify-content: space-between; align-items: center; padding: 16px; cursor: pointer; }
   .paycard .pchead h2 { margin: 0; }
@@ -160,6 +186,26 @@
   <section id="myBox" style="display:none">
     <h2>📋 내 신청 내역</h2>
     <div id="myList"></div>
+  </section>
+
+  <div class="vsw" id="vSwitch">
+    <button type="button" id="vmHand" class="on">손으로 고르기</button>
+    <button type="button" id="vmVoice">🎤 말로 신청</button>
+  </div>
+
+  <section id="voiceSec" style="display:none">
+    <div class="vaddr" id="vAddr"></div>
+    <button type="button" class="vgo" id="vGo">🎤 누르고 말하기</button>
+    <div class="vguide">
+      <h3>이렇게 말해 보세요</h3>
+      <div class="vst"><span>1. 날짜</span><span>2. 아침·점심·저녁</span><span>3. 도시락</span><span>4. 개수</span></div>
+      <p style="margin-top:0">아래 문장을 그대로 따라 읽으면 돼요</p>
+      <div class="vex" id="vEx1"></div>
+      <div class="vex">“내일 저녁 샐러드도시락 3개”</div>
+      <p><b>다 말했으면 “신청 완료”라고 말하세요.</b></p>
+      <p>도시락 이름<br>발열도시락 · 보온도시락 · 샐러드도시락 · 특식</p>
+    </div>
+    <div class="vbox" id="vBox" style="display:none"></div>
   </section>
 
   <section id="pickSec">
@@ -1003,6 +1049,140 @@ function showDebug() {
   b.textContent = `[점검]\n이름: ${me.name || "-"} / 전화: ${me.phone || "-"}\n저장된 신청번호: ${me.subs.length}개\n` + (dbg.join("\n") || "(불러온 것 없음)");
 }
 if (me.subs.length) loadMine().then(showDebug); else showDebug();
+// ===== 말로 신청 =====
+// 맨 위 [손으로 고르기 / 말로 신청] 버튼으로 바꿔요. 말로 담은 것도 같은 장바구니에 들어가요.
+// "12월 25일 점심 발열도시락 2개 보온도시락 2개" … 다 말하고 "신청 완료"라고 하면 신청돼요.
+{
+  const $ = id => document.getElementById(id);
+  const VSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const hasNative = () => { try { return !!(window.MatbapNative && window.MatbapNative.startVoice); } catch { return false; } };
+  let parse = null, vLoop = false, vCtx = { dates: null, meal: null }, vPend = null, vUndo = null, vBusy = false;
+  const vEsc = x => String(x ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const menuById = Object.fromEntries(MENUS.map(m => [m.id, m]));
+  const longDate = d => { const x = new Date(d + "T00:00"); return `${x.getMonth() + 1}월 ${x.getDate()}일 (${WD[x.getDay()]})`; };
+
+  function setMode(voice) {
+    $("vmHand").classList.toggle("on", !voice); $("vmVoice").classList.toggle("on", voice);
+    $("pickSec").style.display = voice ? "none" : "";
+    $("voiceSec").style.display = voice ? "" : "none";
+    if (voice) {
+      $("vAddr").innerHTML = me.phone && me.addr
+        ? `받는 곳 (저장된 주소)<b>${vEsc(me.addr)}</b>${vEsc(me.name || "")} · ${vEsc(me.phone)}`
+        : `처음이시면 아래 <b style="display:inline;font-size:14px">‘받는 분 정보’</b>를 먼저 적어 주세요. 한 번만 적으면 다음부터는 말만 하면 돼요.`;
+      const t = new Date(FIRST + "T00:00");
+      $("vEx1").innerHTML = `“${t.getMonth() + 1}월 ${t.getDate()}일 점심<br>발열도시락 2개 보온도시락 2개”`;
+    } else { vLoop = false; render(); }
+  }
+  $("vmHand").addEventListener("click", () => setMode(false));
+  $("vmVoice").addEventListener("click", () => setMode(true));
+
+  // 소리로 물어보기 (끝나면 다시 들어요)
+  function say(text, then) {
+    let done = false; const go = () => { if (done) return; done = true; then && then(); };
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 1;
+      const v = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); if (v.length) u.voice = v[0];
+      u.onend = go; u.onerror = go; speechSynthesis.speak(u);
+      setTimeout(go, 3500);
+    } catch { go(); }
+  }
+
+  function listen() {
+    if (hasNative()) { try { window.MatbapNative.startVoice(); } catch { warn("마이크를 켜지 못했어요."); } return; }
+    if (!VSR) { warn("이 기기에서는 말로 신청을 쓸 수 없어요."); return; }
+    if (vBusy) return;
+    const r = new VSR(), b = $("vGo"); r.lang = "ko-KR"; r.interimResults = false; r.maxAlternatives = 1;
+    vBusy = true; b.textContent = "🎤 듣는 중… 말해 주세요"; b.disabled = true;
+    r.onresult = e => apply(e.results[0][0].transcript);
+    r.onerror = e => { vLoop = false; warn(e.error === "no-speech" ? "말소리를 못 들었어요. 다시 눌러 주세요." : e.error === "not-allowed" ? "마이크 사용을 허용해 주세요." : "잘 못 들었어요. 다시 눌러 주세요."); };
+    r.onend = () => { vBusy = false; b.textContent = "🎤 누르고 말하기"; b.disabled = false; };
+    try { r.start(); } catch { vBusy = false; b.textContent = "🎤 누르고 말하기"; b.disabled = false; }
+  }
+  function warn(msg) {
+    const box = $("vBox"); box.style.display = "";
+    box.insertAdjacentHTML("beforeend", `<div class="vw">${vEsc(msg)}</div>`);
+  }
+
+  // (날짜들, 식사, 도시락들)을 장바구니에 담기. 말한 개수로 맞춰요.
+  function put(dates, meal, items, out) {
+    dates.forEach(d => {
+      if (!ALL.includes(d) || !canSlot(d, meal)) { out.bad.push(`${longDate(d)} ${meal}`); return; }
+      const k = slot(d, meal);
+      if (!(k in vUndo)) vUndo[k] = cart[k] ? { ...cart[k] } : null;
+      cart[k] = cart[k] || {};
+      items.forEach(x => { cart[k][x.id] = x.qty; });
+      lastPicked = k;
+      out.done.push({ d, meal, items });
+    });
+    const d0 = dates.find(d => ALL.includes(d) && canSlot(d, meal));
+    if (d0) {   // 손으로 고르기로 돌아가면 그 날짜가 보이게
+      const w = Math.floor((new Date(d0 + "T00:00") - baseMon) / (7 * 86400000));
+      if (w >= 0 && w <= MAX_WEEK && w !== weekIdx) { weekIdx = w; buildWeek(); }
+      pickDate(d0, meal);
+    }
+  }
+
+  function apply(text) {
+    if (!parse) return;
+    const r = parse(text, { today: TODAY_STR, menus: MENUS });
+    const out = { done: [], bad: [], ask: "", note: "" };
+    vUndo = {};
+    const onlyMeal = r.groups.length === 1 && !r.groups[0].dates && !r.groups[0].items.length && r.groups[0].meal;
+    if (vPend && onlyMeal) {   // "아침·점심·저녁 중 언제인가요?"에 대한 대답
+      vPend.forEach(p => put(p.dates, onlyMeal, p.items, out));
+      vCtx = { dates: vPend[0].dates, meal: onlyMeal }; vPend = null;
+    } else {
+      if (r.groups.some(g => g.items.length)) vPend = null;
+      r.groups.forEach(g => {
+        const dates = g.dates || vCtx.dates;
+        const meal = g.meal || (!g.dates ? vCtx.meal : null);
+        if (!g.items.length) { if (dates) vCtx = { dates, meal: meal || null }; return; }   // 날짜·식사만 말함 → 다음 말에 이어서 써요
+        if (!dates) { out.note = "날짜를 못 들었어요. “12월 25일 점심 발열도시락 2개”처럼 날짜부터 말해 주세요."; return; }
+        if (!meal) { (vPend = vPend || []).push({ dates, items: g.items }); return; }
+        put(dates, meal, g.items, out); vCtx = { dates, meal };
+      });
+    }
+    if (vPend) out.ask = `${vPend.map(p => p.dates.length > 1 ? `${longDate(p.dates[0])}~${longDate(p.dates[p.dates.length - 1])}` : longDate(p.dates[0])).join(", ")}\n아침, 점심, 저녁 중 언제인가요?`;
+    render();
+    const box = $("vBox"); box.style.display = "";
+    box.innerHTML = `<div class="vh">들은 말</div><div class="vt">“${vEsc(r.heard)}”</div>`
+      + (out.done.length ? `<div class="vh">담은 도시락</div>` + out.done.map(x => `<div class="vg"><div class="vd">${longDate(x.d)} ${x.meal}</div>`
+          + x.items.map(i => `<div class="vi"><span>${menuById[i.id].name} × ${i.qty}</span><b>${won(menuById[i.id].price * i.qty)}</b></div>`).join("") + `</div>`).join("") : "")
+      + (out.ask ? `<div class="vq">${vEsc(out.ask).replace("\n", "<br>")}<br><span style="font-size:13px;font-weight:400">“점심”처럼 말해 주세요</span></div>` : "")
+      + (out.bad.length ? `<div class="vw">신청할 수 없는 날이에요 (마감됐거나 너무 먼 날짜): ${vEsc(out.bad.join(", "))}</div>` : "")
+      + (out.note ? `<div class="vw">${vEsc(out.note)}</div>` : "")
+      + (!out.done.length && !out.ask && !out.note && !out.bad.length && !r.fin ? `<div class="vw">도시락을 못 찾았어요. 위 예시처럼 다시 말해 주세요.</div>` : "")
+      + (r.miss.length ? `<div class="vw">못 알아들은 말: ${vEsc(r.miss.join(" / "))}</div>` : "")
+      + `<div class="vb"><button type="button" id="vMore">🎤 이어서 말하기</button>${out.done.length ? `<button type="button" id="vUndoBtn">방금 담은 것 빼기</button>` : ""}</div>`
+      + `<div class="vh" style="text-align:center">개수는 ‘손으로 고르기’에서 고칠 수 있어요</div>`;
+    try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch {}
+    if (out.ask) { say("아침, 점심, 저녁 중 언제인가요?", () => { if (vLoop) listen(); }); return; }
+    if (r.fin) {
+      vLoop = false;
+      if (r.miss.length || out.bad.length || out.note) { warn("확인할 것이 있어서 아직 신청하지 않았어요. 고친 뒤 아래 [신청하기]를 눌러 주세요."); return; }
+      const btn = $("submit");
+      if (btn.disabled) { warn(pickedSlots().length ? "바뀐 내용이 없어서 신청하지 않았어요." : "담긴 도시락이 없어서 신청하지 않았어요. 날짜와 도시락을 말해 주세요."); return; }
+      box.insertAdjacentHTML("afterbegin", `<div class="vok">✔ “신청 완료” · 신청을 넣고 있어요</div>`);
+      btn.click();
+      return;
+    }
+    if (vLoop) setTimeout(listen, 600);   // "신청 완료"라고 할 때까지 이어서 들어요
+  }
+  window.onMatbapVoice = t => { if (t) apply(t); };
+  window.onMatbapVoiceError = m => { vLoop = false; warn(m || "말소리를 못 들었어요. 다시 눌러 주세요."); };
+  window.onMatbapVoiceEnd = () => { vLoop = false; };
+  $("vGo").addEventListener("click", () => { vLoop = true; listen(); });
+  $("vBox").addEventListener("click", e => {
+    if (e.target.id === "vMore") { vLoop = true; listen(); }
+    if (e.target.id === "vUndoBtn" && vUndo) {
+      Object.entries(vUndo).forEach(([k, prev]) => { if (prev) cart[k] = prev; else delete cart[k]; });
+      vUndo = null; vPend = null; render(); $("vBox").style.display = "none";
+    }
+  });
+  // 말로 신청을 쓸 수 있는 기기에서만 전환 버튼을 보여 줘요 (옛 버전 앱에는 안 보여요)
+  if (hasNative() || VSR) import("./dsr-voice.js?v=1").then(m => { parse = m.parseDsrVoice; $("vSwitch").style.display = "flex"; }).catch(() => {});
+}
 </script>
 <script src="biz.js?v=6"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>

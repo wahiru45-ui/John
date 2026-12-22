@@ -65,6 +65,33 @@
   tr.tot td { font-weight: 700; border-top: 2px solid #b9c9e0; border-bottom: none; }
   .gap { height: 14px; }
   .ed { background: #fffbe8; border-color: #f0d98a; }
+  .vsw { display: flex; margin: 0 0 10px; background: #e6ddd0; border-radius: 12px; padding: 4px; gap: 4px; }
+  .vsw button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; font-size: 15px; font-weight: 500; color: #4d4640; font-family: inherit; }
+  .vsw button.on { background: #fff; font-weight: 700; color: #a8401f; }
+  .vgo { display: block; width: 100%; min-height: 60px; border: 0; border-radius: 14px; background: #1a7f4b; color: #fff; font-size: 19px; font-weight: 700; font-family: inherit; }
+  .vgo:disabled { opacity: .8; }
+  .vguide { background: #eef7f1; border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+  .vguide h3 { font-size: 17px; color: #14633a; margin: 0 0 8px; }
+  .vguide .vst { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .vguide .vst span { background: #fff; border: 1px solid #b9dcc8; border-radius: 999px; padding: 4px 8px; font-size: 13px; font-weight: 700; color: #14633a; white-space: nowrap; }
+  .vguide .vex { background: #fff; border-radius: 10px; padding: 10px 12px; font-size: 16px; font-weight: 700; word-break: keep-all; margin-top: 6px; line-height: 1.45; }
+  .vguide p { font-size: 13px; color: #3f4a43; margin: 8px 0 0; word-break: keep-all; }
+  .vguide p b { font-size: 14px; color: #2b2b2b; }
+  .vbox { border: 2px solid #1a7f4b; border-radius: 14px; padding: 12px 14px; margin-top: 10px; font-size: 15px; background: #fff; }
+  .vbox .vh { font-size: 12px; color: #6b6259; margin-top: 8px; }
+  .vbox .vh:first-child { margin-top: 0; }
+  .vbox .vt { font-weight: 700; word-break: keep-all; }
+  .vbox .vc { background: #f1f9f4; border: 1px solid #cfe5d8; border-radius: 10px; padding: 10px 12px; margin-top: 6px; line-height: 1.5; word-break: keep-all; }
+  .vbox .vc b { font-size: 16px; }
+  .vbox .vg { background: #fff6ef; border-radius: 10px; padding: 10px 12px; margin-top: 6px; }
+  .vbox .vg .vd { font-size: 16px; font-weight: 700; color: #a8401f; margin-bottom: 4px; }
+  .vbox .vg .vi { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+  .vbox .vsum { display: flex; justify-content: space-between; font-weight: 700; margin-top: 8px; }
+  .vbox .vq { margin-top: 8px; background: #fff8dc; border: 1.5px solid #e2c34a; border-radius: 10px; padding: 10px 12px; font-size: 16px; font-weight: 700; word-break: keep-all; }
+  .vbox .vw { margin-top: 8px; color: #a3271a; font-weight: 700; word-break: keep-all; }
+  .vbox .vb { display: flex; gap: 8px; margin-top: 10px; }
+  .vbox .vb button { flex: 1; min-height: 46px; border: 1px solid #cfc3b0; border-radius: 10px; background: #f6f1e8; font-size: 14px; font-weight: 700; color: #2b2b2b; font-family: inherit; }
+  .vsave { display: block; width: 100%; min-height: 54px; margin-top: 10px; border: 0; border-radius: 12px; background: #d9532b; color: #fff; font-size: 18px; font-weight: 700; font-family: inherit; }
   .ed label { display: block; font-size: 13px; color: #777; margin: 8px 0 4px; }
   .ed input { width: 100%; padding: 9px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; font-family: inherit; }
   .edday { border-top: 1px dashed #e6d48f; margin-top: 10px; padding-top: 8px; }
@@ -1477,6 +1504,8 @@ function editView() {
   return `
   <div class="sub ed">
     <div class="stitle">${editing === "new" ? "➕ 직접 주문 추가" : "✏️ 신청 수정"}</div>
+    ${editing === "new" ? `<div class="vsw"><button type="button" id="avHand" class="${vA.mode ? "" : "on"}">손으로 넣기</button><button type="button" id="avVoice" class="${vA.mode ? "on" : ""}">🎤 말로 넣기</button></div>` : ""}
+    ${editing === "new" && vA.mode ? voiceView(days, total) + `<div class="btns"><button data-cancel="1">닫기</button></div></div>` : `
     ${editing === "new" && customers().length ? `<div class="pclab"><label>기존 손님 불러오기</label><button type="button" id="custMgr" class="delcust">👥 손님 관리</button></div>
       <select id="pickCust"><option value="">새 손님 (직접 입력)</option>
       ${customers().map(c => `<option value="${esc(custKey(c))}">${esc(c.name)} · ${esc(c.phone)}</option>`).join("")}</select>
@@ -1501,7 +1530,7 @@ function editView() {
       <button data-cancel="1">닫기</button>
       <button class="save" data-save="1">저장</button>
     </div>
-  </div>`;
+  </div>`}`;
 }
 
 // 날짜 칸 기본값: 내일부터 시작해서 아직 빈 식사가 있는 첫 날
@@ -1528,6 +1557,7 @@ function customers() {
   return Object.values(m);
 }
 function startNew() {
+  avReset();
   draft = { name: "", phone: "", addr: "", memo: "", orders: [{ uid: String(++uidSeq), date: addDays(ymd(new Date()), 1), meal: "점심", q: {} }] };
   editing = "new"; view = "list"; render();
   document.getElementById("newBox").scrollIntoView({ behavior: "smooth" });
@@ -1820,6 +1850,143 @@ document.addEventListener("click", async e => {
     try { await deleteDoc(doc(db, "subscriptions", t.dataset.del)); }
     catch (err) { alert("삭제 실패: Firebase 규칙에 delete 권한이 있는지 확인해 주세요."); }
   }
+});
+// ===== 말로 넣기 (직접 주문 추가) =====
+// [손으로 넣기 / 말로 넣기] 버튼으로 바꿔요. "홍길동 12월 25일 점심 발열도시락 2개 보온도시락 2개" … "신청 완료"라고 하면 저장돼요.
+// 손님은 등록된 손님 목록에서 이름(또는 전화번호 뒷자리 4자리)으로 찾아요.
+var vA = { mode: false, heard: "", msgs: [], ask: "", pend: null, ctx: { dates: null, meal: null }, loop: false, cands: null, busy: false, found: false };
+function avReset() { Object.assign(vA, { heard: "", msgs: [], ask: "", pend: null, ctx: { dates: null, meal: null }, loop: false, cands: null, busy: false, found: false }); }
+let parseDsr = null;
+import("./dsr-voice.js?v=1").then(m => { parseDsr = m.parseDsrVoice; }).catch(() => {});
+const AV_ID = { heat: "발열도시락", warm: "보온도시락", salad: "샐러드도시락", special: "5찬+국+특식" };
+const avLong = d => { const x = new Date(d + "T00:00"); return `${x.getMonth() + 1}월 ${x.getDate()}일 (${WD[x.getDay()]})`; };
+function voiceView(days, total) {
+  const t = new Date(addDays(ymd(new Date()), 1) + "T00:00");
+  const filled = days.filter(o => MENUS.some(m => o.q[m.name] > 0));
+  return `
+    <button type="button" class="vgo" id="avGo" ${vA.busy ? "disabled" : ""}>${vA.busy ? "🎤 듣는 중… 말해 주세요" : "🎤 누르고 말하기"}</button>
+    <div class="vguide">
+      <h3>이렇게 말해 보세요</h3>
+      <div class="vst"><span>1. 손님 이름</span><span>2. 날짜</span><span>3. 아침·점심·저녁</span><span>4. 도시락</span><span>5. 개수</span></div>
+      <p style="margin-top:0">아래 문장을 그대로 따라 읽으면 돼요</p>
+      <div class="vex">“홍길동 ${t.getMonth() + 1}월 ${t.getDate()}일 점심<br>발열도시락 2개 보온도시락 2개”</div>
+      <div class="vex">“홍길동 내일 저녁 샐러드도시락 3개”</div>
+      <p><b>다 말했으면 “신청 완료”라고 말하세요.</b></p>
+      <p>이름 대신 전화번호 뒷자리 네 자리를 말해도 돼요.<br>도시락 이름<br>발열도시락 · 보온도시락 · 샐러드도시락 · 특식</p>
+    </div>
+    ${vA.heard || vA.found || filled.length ? `<div class="vbox" id="avBox">
+      ${vA.heard ? `<div class="vh">들은 말</div><div class="vt">“${esc(vA.heard)}”</div>` : ""}
+      <div class="vh">찾은 손님 (등록된 손님 목록에서)</div>
+      ${draft.name ? `<div class="vc"><b>${esc(draft.name)}</b><br>${esc(draft.phone)}<br>${esc(draft.addr)}</div>` : `<div class="vw" style="margin-top:4px">아직 손님을 못 찾았어요</div>`}
+      ${filled.length ? `<div class="vh">담은 도시락</div>` + filled.map(o => `<div class="vg"><div class="vd">${avLong(o.date)} ${o.meal || "점심"}</div>`
+          + MENUS.filter(m => o.q[m.name] > 0).map(m => `<div class="vi"><span>${m.name} × ${o.q[m.name]}</span><b>${won(m.price * o.q[m.name])}</b></div>`).join("") + `</div>`).join("")
+          + `<div class="vsum"><span>합계</span><b>${won(total)}</b></div>` : ""}
+      ${vA.ask ? `<div class="vq">${esc(vA.ask).replace("\n", "<br>")}</div>` : ""}
+      ${vA.msgs.map(x => `<div class="vw">${esc(x)}</div>`).join("")}
+      <div class="vb"><button type="button" id="avMore">🎤 이어서 말하기</button><button type="button" id="avClear">처음부터 다시</button></div>
+      ${draft.name && filled.length ? `<button type="button" class="vsave" data-save="1">이대로 신청 넣기</button>` : ""}
+    </div>` : ""}`;
+}
+function avSay(text, then) {
+  let done = false; const go = () => { if (done) return; done = true; then && then(); };
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR";
+    const v = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); if (v.length) u.voice = v[0];
+    u.onend = go; u.onerror = go; speechSynthesis.speak(u);
+    setTimeout(go, 4000);
+  } catch { go(); }
+}
+function avListen() {
+  if (!draft || editing !== "new" || !vA.mode) return;
+  if (window.MatbapNative && window.MatbapNative.startVoice) { try { window.MatbapNative.startVoice(); } catch { vA.msgs = ["마이크를 켜지 못했어요."]; render(); } return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { vA.loop = false; vA.msgs = ["이 기기에서는 말로 넣기를 쓸 수 없어요. 가게 앱을 새로 설치해 주세요."]; vA.heard = vA.heard || " "; render(); return; }
+  if (vA.busy) return;
+  const r = new SR(); r.lang = "ko-KR"; r.interimResults = false; r.maxAlternatives = 1;
+  vA.busy = true; render();
+  r.onresult = e => { vA.busy = false; avApply(e.results[0][0].transcript); };
+  r.onerror = e => { vA.loop = false; vA.msgs = [e.error === "not-allowed" ? "마이크 사용을 허용해 주세요." : "말소리를 못 들었어요. 다시 눌러 주세요."]; };
+  r.onend = () => { if (vA.busy) { vA.busy = false; render(); } };
+  try { r.start(); } catch { vA.busy = false; render(); }
+}
+function avPut(dates, meal, items) {
+  draft.orders = draft.orders.filter(o => MENUS.some(m => o.q[m.name] > 0));   // 빈 칸은 지우고
+  dates.forEach(d => {
+    let o = draft.orders.find(x => x.date === d && (x.meal || "점심") === meal);
+    if (!o) { o = { uid: String(++uidSeq), date: d, meal, q: {} }; draft.orders.push(o); }
+    items.forEach(x => { if (AV_ID[x.id]) o.q[AV_ID[x.id]] = x.qty; });
+  });
+}
+function avApply(text) {
+  if (!parseDsr || !draft || editing !== "new") return;
+  vA.msgs = []; vA.ask = "";
+  let t = " " + String(text || "") + " ";
+  const cs = customers(), nm = x => String(x || "").replace(/\s/g, ""), dg = x => String(x || "").replace(/[^0-9]/g, "");
+  const pick = c => { Object.assign(draft, { name: c.name || "", phone: c.phone || "", addr: c.addr || "", memo: c.memo || "" }); vA.found = true; vA.cands = null; };
+  const tails = t.match(/(?<!\d)\d{4}(?!\d)/g) || [];
+  // 1) 같은 이름이 여럿이라 뒷자리를 물어본 뒤의 대답
+  if (vA.cands) {
+    const hit = tails.map(x => vA.cands.filter(c => dg(c.phone).endsWith(x))).find(l => l.length === 1);
+    if (hit) { pick(hit[0]); tails.forEach(x => { t = t.split(x).join(" "); }); }
+  }
+  // 2) 이름으로 찾기 (말 속에 등록된 손님 이름이 들어 있나)
+  const nt = nm(t);
+  let named = cs.filter(c => nm(c.name).length >= 2 && nt.includes(nm(c.name)));
+  if (named.length) {
+    const L = Math.max(...named.map(c => nm(c.name).length)); named = named.filter(c => nm(c.name).length === L);
+    const re = new RegExp([...nm(named[0].name)].map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*") + "\\s*(?:손님|님|씨)?", "g");
+    t = t.replace(re, " ");
+    if (named.length === 1) pick(named[0]);
+    else {
+      const byTail = tails.map(x => named.filter(c => dg(c.phone).endsWith(x))).find(l => l.length === 1);
+      if (byTail) { pick(byTail[0]); tails.forEach(x => { t = t.split(x).join(" "); }); }
+      else { vA.cands = named; vA.ask = `‘${named[0].name}’ 손님이 ${named.length}명 있어요.\n전화번호 뒷자리 네 자리를 말해 주세요.`; }
+    }
+  } else if (!vA.found && !vA.cands) {
+    // 3) 전화번호 뒷자리 네 자리로 찾기
+    const hit = tails.map(x => ({ x, l: cs.filter(c => dg(c.phone).endsWith(x)) })).find(o => o.l.length === 1);
+    if (hit) { pick(hit.l[0]); t = t.split(hit.x).join(" "); }
+  }
+  const r = parseDsr(t, { today: ymd(new Date()) });
+  vA.heard = String(text || "").trim();
+  const onlyMeal = r.groups.length === 1 && !r.groups[0].dates && !r.groups[0].items.length && r.groups[0].meal;
+  if (vA.pend && onlyMeal) { vA.pend.forEach(p => avPut(p.dates, onlyMeal, p.items)); vA.ctx = { dates: vA.pend[0].dates, meal: onlyMeal }; vA.pend = null; }
+  else {
+    if (r.groups.some(g => g.items.length)) vA.pend = null;
+    r.groups.forEach(g => {
+      const dates = g.dates || vA.ctx.dates, meal = g.meal || (!g.dates ? vA.ctx.meal : null);
+      if (!g.items.length) { if (dates) vA.ctx = { dates, meal: meal || null }; return; }
+      if (!dates) { vA.msgs.push("날짜를 못 들었어요. 날짜부터 다시 말해 주세요."); return; }
+      if (!meal) { (vA.pend = vA.pend || []).push({ dates, items: g.items }); return; }
+      avPut(dates, meal, g.items); vA.ctx = { dates, meal };
+    });
+  }
+  let askSay = "";
+  if (vA.cands) askSay = "전화번호 뒷자리 네 자리를 말해 주세요.";
+  else if (vA.pend) { vA.ask = `${vA.pend.map(p => avLong(p.dates[0]) + (p.dates.length > 1 ? "~" + avLong(p.dates[p.dates.length - 1]) : "")).join(", ")}\n아침, 점심, 저녁 중 언제인가요?`; askSay = "아침, 점심, 저녁 중 언제인가요?"; }
+  if (!draft.name && !vA.cands) vA.msgs.push("등록된 손님을 못 찾았어요. 손님 이름을 다시 말하거나, ‘손으로 넣기’에서 적어 주세요.");
+  if (r.miss.length && draft.name) vA.msgs.push("못 알아들은 말: " + r.miss.join(" / "));
+  const has = draft.orders.some(o => MENUS.some(m => o.q[m.name] > 0));
+  render();
+  const box = document.getElementById("avBox"); if (box) try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch {}
+  if (askSay) { avSay(askSay, () => { if (vA.loop) avListen(); }); return; }
+  if (r.fin) {
+    vA.loop = false;
+    if (!draft.name || !has || vA.msgs.length) { vA.msgs.push("확인할 것이 있어서 아직 넣지 않았어요. 고친 뒤 [이대로 신청 넣기]를 눌러 주세요."); render(); return; }
+    saveEdit(); return;
+  }
+  if (vA.loop) setTimeout(avListen, 600);   // "신청 완료"라고 할 때까지 이어서 들어요
+}
+window.onMatbapVoice = t => { if (t) avApply(t); };
+window.onMatbapVoiceError = m => { vA.loop = false; if (editing === "new" && vA.mode) { vA.msgs = [m || "말소리를 못 들었어요. 다시 눌러 주세요."]; vA.heard = vA.heard || " "; render(); } };
+window.onMatbapVoiceEnd = () => { vA.loop = false; };
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t || editing !== "new" || !draft) return;
+  if (t.id === "avHand") { vA.mode = false; vA.loop = false; render(); }
+  if (t.id === "avVoice") { vA.mode = true; render(); }
+  if (t.id === "avGo" || t.id === "avMore") { vA.loop = true; avListen(); }
+  if (t.id === "avClear") { avReset(); vA.mode = true; draft = { name: "", phone: "", addr: "", memo: "", orders: [] }; render(); }
 });
 </script>
 <script type="module" src="alarm.js?v=3"></script>
