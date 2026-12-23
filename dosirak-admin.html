@@ -1859,7 +1859,7 @@ document.addEventListener("click", async e => {
 var vA = { mode: false, heard: "", msgs: [], ask: "", pend: null, ctx: { dates: null, meal: null }, loop: false, cands: null, busy: false, found: false };
 function avReset() { Object.assign(vA, { heard: "", msgs: [], ask: "", pend: null, ctx: { dates: null, meal: null }, loop: false, cands: null, busy: false, found: false }); }
 let parseDsr = null, avRec = null, avWatch = null;
-import("./dsr-voice.js?v=1").then(m => { parseDsr = m.parseDsrVoice; }).catch(() => {});
+import("./dsr-voice.js?v=2").then(m => { parseDsr = m.parseDsrVoice; }).catch(() => {});
 const AV_ID = { heat: "발열도시락", warm: "보온도시락", salad: "샐러드도시락", special: "5찬+국+특식" };
 const avLong = d => { const x = new Date(d + "T00:00"); return `${x.getMonth() + 1}월 ${x.getDate()}일 (${WD[x.getDay()]})`; };
 // 이 손님에게 이미 들어 있는 날짜·식사 (말로 다시 넣어서 신청이 두 번 생기는 것을 막아요)
@@ -2009,6 +2009,6 @@ document.addEventListener("click", e => {
   if (t.id === "avClear") { avReset(); vA.mode = true; draft = { name: "", phone: "", addr: "", memo: "", orders: [] }; render(); }
 });
 </script>
-<script type="module" src="alarm.js?v=5"></script>
+<script type="module" src="alarm.js?v=6"></script>
 </body>
 </html>

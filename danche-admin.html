@@ -264,12 +264,13 @@ function render() {
   const recent = subs.filter(s => s.status !== "신청" && Math.max(tms(s.createdAt), tms(s.editedAt)) > since)
     .sort((x, y) => Math.max(tms(y.createdAt), tms(y.editedAt)) - Math.max(tms(x.createdAt), tms(x.editedAt)));
   $("newBox").innerHTML += recent.length ? `<div class="h3">🆕 최근 하루 동안 들어오거나 바뀐 주문 ${recent.length}건</div>` + recent.map(s => {
-    const at = new Date(Math.max(tms(s.createdAt), tms(s.editedAt))), ends = s.status === "종료", edited = tms(s.editedAt) > tms(s.createdAt) + 60000;
+    const at = new Date(Math.max(tms(s.createdAt), tms(s.editedAt))), ends = s.status === "종료", edited = tms(s.editedAt) > tms(s.createdAt) + 60000 || (Array.isArray(s.lastChange) && s.lastChange.length > 0);
     const first = (s.orders || []).map(o => o.date).sort()[0];
     return `<div class="card">
       <div class="top"><span class="co">${esc(s.company || s.name)}</span><span class="tag ${ends ? "wait" : "ok"}">${ends ? "손님이 취소" : edited ? "손님이 바꿈" : "새 주문 · 확인됨"}</span></div>
       <div class="items">받은 때 ${at.getMonth() + 1}/${at.getDate()} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}</div>
       ${(s.orders || []).map(o => `<div class="items">${label(o.date)} <span class="tag meal">${mealOf(o)}</span> ${itemsTxt(o)} · ${won(o.amount)}</div>`).join("") || `<div class="items">남은 주문이 없어요</div>`}
+      ${Array.isArray(s.lastChange) && s.lastChange.length ? `<div class="items" style="margin-top:6px;background:#fff8dc;border-radius:8px;padding:8px 10px"><b>바뀐 내용</b>${s.lastChange.map(x => `<br>${esc(x)}`).join("")}</div>` : ""}
       ${first ? `<div class="btns"><button class="blue" data-seeday="${first}">📅 ${label(first)} 주문 보기</button></div>` : ""}
     </div>`; }).join("") : "";
   if (tab === "day") renderDay();
@@ -584,6 +585,6 @@ async function autoConfirm() {
   }
 }
 </script>
-<script type="module" src="alarm.js?v=5"></script>
+<script type="module" src="alarm.js?v=6"></script>
 </body>
 </html>

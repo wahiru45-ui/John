@@ -1188,7 +1188,7 @@ if (me.subs.length) loadMine().then(showDebug); else showDebug();
     }
   });
   // 말로 신청을 쓸 수 있는 기기에서만 전환 버튼을 보여 줘요 (옛 버전 앱에는 안 보여요)
-  if (hasNative() || VSR) import("./dsr-voice.js?v=1").then(m => { parse = m.parseDsrVoice; $("vSwitch").style.display = "flex"; }).catch(() => {});
+  if (hasNative() || VSR) import("./dsr-voice.js?v=2").then(m => { parse = m.parseDsrVoice; $("vSwitch").style.display = "flex"; }).catch(() => {});
 }
 </script>
 <script src="biz.js?v=6"></script>

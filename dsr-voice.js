@@ -105,13 +105,16 @@ export function parseDsrVoice(raw, opts = {}) {
   // 순서대로 읽어서 (날짜, 식사, 도시락) 묶음으로
   const groups = [];
   let g = null;
-  const re = /§(D|M|I)([^§]*)§/g;
-  let m;
-  while ((m = re.exec(t))) {
+  const toks = [...t.matchAll(/§(D|M|I)([^§]*)§/g)];
+  // 이 식사 낱말 뒤(다음 날짜 전)에 도시락이 또 나오나? 나오면 그 식사는 뒤에 오는 도시락 것이에요
+  const itemsAhead = i => { for (let j = i + 1; j < toks.length; j++) { if (toks[j][1] === "D") return false; if (toks[j][1] === "I") return true; } return false; };
+  for (let ti = 0; ti < toks.length; ti++) {
+    const m = toks[ti];
     if (m[1] === "D") { g = { dates: D[Number(m[2])], meal: null, items: [] }; groups.push(g); }
     else if (m[1] === "M") {
       if (!g) { g = { dates: null, meal: m[2], items: [] }; groups.push(g); }
       else if (g.meal && g.items.length) { g = { dates: g.dates, meal: m[2], items: [] }; groups.push(g); }
+      else if (!g.meal && g.items.length && itemsAhead(ti)) { g = { dates: g.dates, meal: m[2], items: [] }; groups.push(g); }   // "25일 발열 2개, 저녁 보온 1개" → 앞의 발열은 식사를 되물어요
       else g.meal = m[2];
     } else {
       if (!g) { g = { dates: null, meal: null, items: [] }; groups.push(g); }

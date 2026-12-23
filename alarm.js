@@ -127,7 +127,8 @@ function listen() {
       const m = new Map(); [...got.c, ...got.e].forEach(d => m.set(d.id, d));
       const s0 = seen(k);
       // 가게에서 직접 넣은 것은 알리지 않아요. 손님이 한 것만: 새로 넣음(new) / 바꿈(edit) / 취소(end)
-      LIST[k] = [...m.values()].filter(d => d.by !== "사장님 직접 추가")
+      // 가게가 끝낸 것(손님이 바꾼 적 없는 '종료')과 가게가 이미 처리한 것(shopSeenAt)도 빼요
+      LIST[k] = [...m.values()].filter(d => d.by !== "사장님 직접 추가" && !(d.status === "종료" && !ms(d.editedAt)) && !(+d.shopSeenAt >= Math.max(ms(d.createdAt), ms(d.editedAt))))
         .map(d => ({ id: d.id, at: Math.max(ms(d.createdAt), ms(d.editedAt)), kind: d.status === "종료" ? "end" : ms(d.editedAt) > ms(d.createdAt) + 60000 ? "edit" : "new" }))
         .filter(i => i.at > s0);
       check();

@@ -770,12 +770,19 @@ document.getElementById("submit").addEventListener("click", async () => {
       const future = mine.filter(k => slotCount(k) || !changed(k)).flatMap(k => changed(k) ? [mk(k)] : before.filter(o => editable(o) && slot(o.date, mealOf(o)) === k));
       const orders = [...keepOld, ...future].sort(orderSort);
       if (!mine.some(changed)) continue;
+      // 가게가 볼 수 있게 "무엇을 어떻게 바꿨는지"를 같이 남겨요 (예: 12/25(금) 아침: 불고기도시락 40개 → 30개)
+      const itxt = o => (o.items || []).map(i => `${i.name} ${i.qty}개`).join(" · ");
+      const lastChange = mine.filter(changed).map(k => {
+        const [dd, mm] = k.split("|");
+        const old = before.filter(o => editable(o) && slot(o.date, mealOf(o)) === k).map(itxt).join(" · ") || "없음";
+        return `${label(dd)} ${mm}: ${old} → ${slotCount(k) ? itxt(mk(k)) : "취소"}`.slice(0, 160);
+      }).slice(0, 20);
       const sum = list => list.reduce((a, o) => a + o.amount, 0);
       if (!keepOld.length) {
         // 지난 주문이 없으면 그대로 고치고 다시 확인 대기로
         await updateDoc(doc(db, "groupOrders", L.id), {
           ...info, orders, total: sum(orders),
-          status: orders.length ? NEW : "종료", editedAt: serverTimestamp(), ...autoTag
+          status: orders.length ? NEW : "종료", editedAt: serverTimestamp(), ...autoTag, lastChange
         });
         if (!orders.length) me.subs = me.subs.filter(x => x !== L.id);
       } else {
@@ -785,7 +792,7 @@ document.getElementById("submit").addEventListener("click", async () => {
         bt.update(doc(db, "groupOrders", L.id), { orders: keepOld, total: sum(keepOld), status: L.status });
         if (nref) bt.set(nref, {
             orders: future, phone: L.phone || v("phone"), ...info, total: sum(future),
-            status: NEW, editedAt: serverTimestamp(), createdAt: serverTimestamp(), ...autoTag, ...pushField()
+            status: NEW, editedAt: serverTimestamp(), createdAt: serverTimestamp(), ...autoTag, ...pushField(), lastChange
           });
         await bt.commit();
         me.subs = me.subs.filter(x => x !== L.id);
