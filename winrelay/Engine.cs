@@ -317,7 +317,12 @@ namespace Matbap
         {
             foreach (byte[] part in Esc.SplitCopies(bytes))
             {
-                if (Esc.IsStoreCopy(part)) { Log(o.C.Name + ": 고객용 아닌 장 1장 뺌"); continue; }
+                if (Esc.IsStoreCopy(part))
+                {
+                    string head = System.Text.RegularExpressions.Regex.Replace(Esc.ToText(part), @"\s+", " ").Trim();
+                    Log(o.C.Name + ": 고객용 아닌 장 1장 뺌 (" + (head.Length > 30 ? head.Substring(0, 30) : head) + "…)");
+                    continue;
+                }
                 LocalPrint(o, part);
                 o.Job.AddRange(part);
             }

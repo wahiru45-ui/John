@@ -163,7 +163,9 @@ namespace Matbap
         static readonly Regex STORE = new Regex(@"(매장|주방|가게|사장님|업주|점주)\s*용");
         public static bool IsStoreCopy(byte[] part)
         {
-            string t = ToText(part); if (t.Length > 300) t = t.Substring(0, 300);
+            string all = ToText(part);
+            if (all.Contains("고객용")) return false;   // 고객용 표시가 어디든 있으면 절대 빼지 않음 (두 장이 붙어 온 경우 등)
+            string t = all.Length > 300 ? all.Substring(0, 300) : all;
             return STORE.IsMatch(t);
         }
 

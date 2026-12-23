@@ -657,7 +657,7 @@ function cutEnd(a, from) {
 }
 // 고객용이 아닌 장: [매장용] [주방용] [가게용] [사장님용] [포장용] 등
 const STORE_RE = /(매장|주방|가게|사장님|업주|점주)\s*용/;
-const isStoreCopy = bytes => STORE_RE.test(escposToText(bytes).slice(0, 300));
+const isStoreCopy = bytes => { const t = escposToText(bytes); return !t.includes("고객용") && STORE_RE.test(t.slice(0, 300)); };   // 고객용 표시가 있으면 절대 빼지 않음
 // 자르기 명령 없이 두 장을 한꺼번에 보내는 앱 대비: [고객용]/[매장용] 같은 표시 위치로 나눔
 let MARK = null;
 function markPats() {
@@ -688,7 +688,7 @@ function splitCopies(bytes) {
 }
 function passSeg(o, bytes) {
   for (const part of splitCopies(bytes)) {
-    if (isStoreCopy(part)) { log(`${o.name}: 고객용 아닌 장 1장 뺌`); continue; }
+    if (isStoreCopy(part)) { log(`${o.name}: 고객용 아닌 장 1장 뺌 (${escposToText(part).replace(/\s+/g, " ").trim().slice(0, 30)}…)`); continue; }
     localPrint(o, part);
     for (const b of part) o.job.push(b);
   }
