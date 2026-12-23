@@ -42,6 +42,21 @@ input[type=email],input[type=password]{width:100%;font:inherit;padding:12px;bord
 #paper{background:#fff;max-width:100%;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 #info{font-size:14px;color:var(--soft);margin:8px 0 0}
 #msg{font-weight:700;text-align:center;margin:10px 0 0;min-height:24px}
+.edit{background:#fff;color:var(--ink);border:2px solid var(--ink);font-size:18px;margin-bottom:10px}
+#editor{position:fixed;inset:0;z-index:50;background:#14110e;display:flex;flex-direction:column;color:#fff}
+#edTop{padding:12px 14px;font-weight:700;text-align:center;font-size:16px}
+#edStage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#edWrap{position:relative}
+#edImg{display:block;width:100%;height:100%}
+#edBox{position:absolute;border:2px solid #ffd23f;box-shadow:0 0 0 9999px rgba(0,0,0,.6);pointer-events:none}
+#edBox i{position:absolute;width:22px;height:22px;background:#ffd23f;border-radius:50%;margin:-11px}
+#edBox i:nth-child(1){left:0;top:0}#edBox i:nth-child(2){left:100%;top:0}#edBox i:nth-child(3){left:0;top:100%}#edBox i:nth-child(4){left:100%;top:100%}
+#edBox i:nth-child(5){left:50%;top:0}#edBox i:nth-child(6){left:50%;top:100%}#edBox i:nth-child(7){left:0;top:50%}#edBox i:nth-child(8){left:100%;top:50%}
+#edBtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 12px 6px}
+#edBtns button{background:#3a332b;color:#fff;font-size:16px;padding:13px 4px;white-space:nowrap}
+#edBtns2{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:0 12px 14px}
+#edBtns2 button{font-size:18px;padding:15px 4px;white-space:nowrap}
+#edCancel{background:#3a332b;color:#fff}#edDone{background:#ffd23f;color:#1f1a15}
 </style>
 </head>
 <body>
@@ -83,11 +98,19 @@ input[type=email],input[type=password]{width:100%;font:inherit;padding:12px;bord
 
     <div id="result" class="hide">
       <div id="paperWrap"><canvas id="paper"></canvas><p id="info"></p></div>
+      <button class="edit" id="editBtn">✂️ 그림 자르기·돌리기</button>
       <button class="go" id="printBtn">🖨 1번 포스로 출력</button>
     </div>
     <p id="msg"></p>
   </section>
 </main>
+<section id="editor" class="hide">
+  <div id="edTop">노란 네모를 끌어서 찍을 부분만 남겨 주세요</div>
+  <div id="edStage"><div id="edWrap"><canvas id="edImg"></canvas><div id="edBox"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+  <div id="edBtns"><button id="edLeft">↺ 왼쪽으로</button><button id="edRight">↻ 오른쪽으로</button><button id="edAll">전체 선택</button></div>
+  <div id="edBtns2"><button id="edCancel">취소</button><button id="edDone">✔ 이대로 자르기</button></div>
+</section>
+<script src="backclose.js" data-w="editor:edCancel"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -148,7 +171,8 @@ function drawState() {
 function say(t, bad) { $("msg").textContent = t; $("msg").style.color = bad ? "var(--red)" : "var(--ok)"; }
 
 // ---------- 그림 → 흑백 점 ----------
-let SRC = null;    // 고른 그림 (밝기 값) { w, h, g }
+let SRC = null;    // 고른 그림 { w, h, g(밝기 값), cv(원본 그림) }
+let CROP = null;   // 직접 자른 부분 (원본 그림 기준 { x0, y0, x1, y1 }), 없으면 전체
 let OUT = null;    // 프린터로 보낼 것 { w, h, bits, parts, bytes, sec, kind }
 
 async function readImage(file) {
@@ -160,10 +184,21 @@ async function readImage(file) {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     const x = c.getContext("2d", { willReadFrequently: true });
     x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
-    const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
-    for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
-    return { w, h, g };
+    return fromCanvas(c);
   } finally { URL.revokeObjectURL(url); }
+}
+function fromCanvas(c) {
+  const w = c.width, h = c.height, d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+  return { w, h, g, cv: c };
+}
+// 직각으로 돌리기 (dir: 1 오른쪽, -1 왼쪽)
+function rotated(src, dir) {
+  const c = document.createElement("canvas"); c.width = src.h; c.height = src.w;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  if (dir > 0) { x.translate(src.h, 0); x.rotate(Math.PI / 2); } else { x.translate(0, src.w); x.rotate(-Math.PI / 2); }
+  x.drawImage(src.cv, 0, 0);
+  return fromCanvas(c);
 }
 
 const T = 190;   // 이보다 어두우면 검은 점 (회색 글자도 또렷하게)
@@ -210,7 +245,12 @@ function resize(s, c, W, H) {
 function build() {
   if (!SRC) return;
   const W = +radio("size"), kind = radio("kind"), WB = W >> 3;
-  const s = { w: SRC.w, h: SRC.h, g: SRC.g.slice() };
+  let s;
+  if (CROP) {   // 직접 자른 부분만 떼어 내기
+    const cw = CROP.x1 - CROP.x0, ch = CROP.y1 - CROP.y0, g = new Uint8Array(cw * ch);
+    for (let y = 0; y < ch; y++) g.set(SRC.g.subarray((CROP.y0 + y) * SRC.w + CROP.x0, (CROP.y0 + y) * SRC.w + CROP.x1), y * cw);
+    s = { w: cw, h: ch, g };
+  } else s = { w: SRC.w, h: SRC.h, g: SRC.g.slice() };
   const trim = $("trim").checked;   // 꺼져 있으면 올린 그림을 자르지 않고 그대로
   const c = trim && kind === "text" ? cropText(s) : { x0: 0, y0: 0, x1: s.w, y1: s.h };
   const H = Math.max(1, Math.round((c.y1 - c.y0) * W / (c.x1 - c.x0)));
@@ -301,6 +341,7 @@ $("file").onchange = async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
   say("그림 읽는 중…");
+  CROP = null;
   try { SRC = await readImage(f); } catch { SRC = null; $("result").classList.add("hide"); say("이 그림은 열 수 없어요. 다른 그림을 골라 주세요.", true); return; }
   say(""); build();
   if (!OUT || OUT.tooLong) return;
@@ -309,6 +350,70 @@ $("file").onchange = async e => {
     else send();
   }
 };
+// ---------- 그림 자르기·돌리기 ----------
+let ED = null, EK = 1, edSrc = null, drag = null;   // ED: 고르는 중인 네모(원본 기준), EK: 화면 배율, edSrc: 편집 중인 그림
+function edLayout() {
+  const st = $("edStage"), k = Math.min((st.clientWidth - 24) / edSrc.w, (st.clientHeight - 24) / edSrc.h);
+  EK = k > 0 ? k : 1;
+  const cw = Math.max(1, Math.round(edSrc.w * EK)), ch = Math.max(1, Math.round(edSrc.h * EK)), dpr = Math.min(2, window.devicePixelRatio || 1);
+  $("edWrap").style.width = cw + "px"; $("edWrap").style.height = ch + "px";
+  const cv = $("edImg"); cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  const x = cv.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(edSrc.cv, 0, 0, cv.width, cv.height);
+  edDraw();
+}
+function edDraw() {
+  const b = $("edBox").style;
+  b.left = ED.x0 * EK + "px"; b.top = ED.y0 * EK + "px"; b.width = (ED.x1 - ED.x0) * EK + "px"; b.height = (ED.y1 - ED.y0) * EK + "px";
+}
+const edFull = () => ({ x0: 0, y0: 0, x1: edSrc.w, y1: edSrc.h });
+$("editBtn").onclick = () => {
+  if (!SRC) return;
+  edSrc = SRC; ED = CROP ? { ...CROP } : edFull();
+  $("editor").classList.remove("hide"); edLayout();
+};
+addEventListener("resize", () => { if (!$("editor").classList.contains("hide")) edLayout(); });
+$("edAll").onclick = () => { ED = edFull(); edDraw(); };
+$("edLeft").onclick = () => { edSrc = rotated(edSrc, -1); ED = edFull(); edLayout(); };
+$("edRight").onclick = () => { edSrc = rotated(edSrc, 1); ED = edFull(); edLayout(); };
+$("edCancel").onclick = () => { $("editor").classList.add("hide"); edSrc = null; };
+$("edDone").onclick = () => {
+  const r = { x0: Math.round(ED.x0), y0: Math.round(ED.y0), x1: Math.round(ED.x1), y1: Math.round(ED.y1) };
+  SRC = edSrc; edSrc = null;
+  CROP = r.x0 <= 0 && r.y0 <= 0 && r.x1 >= SRC.w && r.y1 >= SRC.h ? null : r;
+  $("editor").classList.add("hide"); say(""); build();
+};
+// 네모 끌기: 모서리·변 가까이를 잡으면 크기 바꾸기, 안쪽을 잡으면 옮기기
+const wrap = $("edWrap"), stage = $("edStage");   // 그림 가장자리 바깥을 조금 벗어나 잡아도 되게 넓은 칸에서 받아요
+stage.addEventListener("pointerdown", e => {
+  const rc = wrap.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top, R = 30;
+  const bx0 = ED.x0 * EK, by0 = ED.y0 * EK, bx1 = ED.x1 * EK, by1 = ED.y1 * EK;
+  const inX = px > bx0 - R && px < bx1 + R, inY = py > by0 - R && py < by1 + R;
+  let l = inY && Math.abs(px - bx0) < R, r = inY && Math.abs(px - bx1) < R, t = inX && Math.abs(py - by0) < R, b = inX && Math.abs(py - by1) < R;
+  if (l && r) { if (Math.abs(px - bx0) < Math.abs(px - bx1)) r = false; else l = false; }
+  if (t && b) { if (Math.abs(py - by0) < Math.abs(py - by1)) b = false; else t = false; }
+  const move = !(l || r || t || b) && px > bx0 && px < bx1 && py > by0 && py < by1;
+  if (!(l || r || t || b || move)) return;
+  drag = { l, r, t, b, move, px, py, s: { ...ED } };
+  stage.setPointerCapture(e.pointerId); e.preventDefault();
+});
+stage.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const rc = wrap.getBoundingClientRect(), dx = (e.clientX - rc.left - drag.px) / EK, dy = (e.clientY - rc.top - drag.py) / EK;
+  const s = drag.s, W = edSrc.w, H = edSrc.h, MIN = Math.min(W, H, 40 / EK), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  if (drag.move) {
+    const mx = cl(dx, -s.x0, W - s.x1), my = cl(dy, -s.y0, H - s.y1);
+    ED = { x0: s.x0 + mx, y0: s.y0 + my, x1: s.x1 + mx, y1: s.y1 + my };
+  } else {
+    ED = { ...s };
+    if (drag.l) ED.x0 = cl(s.x0 + dx, 0, s.x1 - MIN);
+    if (drag.r) ED.x1 = cl(s.x1 + dx, s.x0 + MIN, W);
+    if (drag.t) ED.y0 = cl(s.y0 + dy, 0, s.y1 - MIN);
+    if (drag.b) ED.y1 = cl(s.y1 + dy, s.y0 + MIN, H);
+  }
+  edDraw();
+});
+["pointerup", "pointercancel"].forEach(n => stage.addEventListener(n, () => { drag = null; }));
+
 document.querySelectorAll("input[name=size],input[name=kind]").forEach(r => r.onchange = () => { save(r.name, r.value); if (SRC) { say(""); build(); } });
 $("auto").onchange = () => save("auto", $("auto").checked ? "1" : "0");
 $("trim").onchange = () => { save("trim", $("trim").checked ? "1" : "0"); if (SRC) { say(""); build(); } };
