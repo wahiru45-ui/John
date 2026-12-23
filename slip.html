@@ -8,7 +8,7 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f1a15">
-<title>전표·그림 출력 · 맛있는밥집</title>
+<title>그림 파일 출력 · 맛있는밥집</title>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f1e8;--ink:#1f1a15;--soft:#6f6358;--line:#e3d7c4;--red:#c3321c;--ok:#2f7d4f}
@@ -45,7 +45,7 @@ input[type=email],input[type=password]{width:100%;font:inherit;padding:12px;bord
 </style>
 </head>
 <body>
-<header><h1>🧾 전표·그림 출력</h1><button id="logout" class="hide">로그아웃</button></header>
+<header><h1>🖨️ 그림 파일 출력</h1><button id="logout" class="hide">로그아웃</button></header>
 <main>
   <section id="loginBox" class="card hide">
     <b>직원 로그인</b>
@@ -58,7 +58,7 @@ input[type=email],input[type=password]{width:100%;font:inherit;padding:12px;bord
   <section id="app" class="hide">
     <div class="card">
       <div id="state">1번 홀 포스 확인 중…</div>
-      <p class="note">카드 전표 화면을 캡처한 그림을 고르면 1번 홀 포스 프린터로 나와요.</p>
+      <p class="note">그림 파일을 고르면 그대로 1번 홀 포스 프린터로 나와요.</p>
     </div>
 
     <label class="pick" for="file">📷 그림 고르기</label>
@@ -73,11 +73,12 @@ input[type=email],input[type=password]{width:100%;font:inherit;padding:12px;bord
       </div>
       <div class="opt"><b>종류</b>
         <div class="seg">
-          <label><input type="radio" name="kind" value="text"><span>전표·글자</span></label>
+          <label><input type="radio" name="kind" value="text"><span>글자·문서</span></label>
           <label><input type="radio" name="kind" value="photo"><span>사진</span></label>
         </div>
       </div>
       <label class="chk"><input type="checkbox" id="auto"><span>그림을 고르면 바로 출력</span></label>
+      <label class="chk"><input type="checkbox" id="trim"><span>빈 여백 줄이기 (용지 절약)</span></label>
     </div>
 
     <div id="result" class="hide">
@@ -114,6 +115,7 @@ const pickRadio = (name, v) => { const r = document.querySelector(`input[name=${
 const radio = name => document.querySelector(`input[name=${name}]:checked`).value;
 pickRadio("size", load("size", "384")); pickRadio("kind", load("kind", "text"));
 $("auto").checked = load("auto", "1") === "1";
+$("trim").checked = load("trim", "0") === "1";
 
 // ---------- 로그인 ----------
 $("loginBtn").onclick = async () => {
@@ -209,7 +211,8 @@ function build() {
   if (!SRC) return;
   const W = +radio("size"), kind = radio("kind"), WB = W >> 3;
   const s = { w: SRC.w, h: SRC.h, g: SRC.g.slice() };
-  const c = kind === "text" ? cropText(s) : { x0: 0, y0: 0, x1: s.w, y1: s.h };
+  const trim = $("trim").checked;   // 꺼져 있으면 올린 그림을 자르지 않고 그대로
+  const c = trim && kind === "text" ? cropText(s) : { x0: 0, y0: 0, x1: s.w, y1: s.h };
   const H = Math.max(1, Math.round((c.y1 - c.y0) * W / (c.x1 - c.x0)));
   if (H > 6000) { OUT = null; $("result").classList.add("hide"); say("그림이 너무 길어서 출력할 수 없어요. 더 짧게 잘라서 올려 주세요.", true); return; }
   const gray = resize(s, c, W, H), bits = new Uint8Array(W * H);
@@ -222,9 +225,9 @@ function build() {
       if (y + 1 < H) { if (x > 0) gray[i + W - 1] += e * 3 / 16; gray[i + W] += e * 5 / 16; if (x + 1 < W) gray[i + W + 1] += e / 16; }
     }
   }
-  // 줄 묶기: 빈 줄이 길게 이어지면 3.5mm 로 줄여서 용지와 시간을 아껴요
+  // 줄 묶기: 여백 줄이기를 켜면 길게 이어진 빈 줄을 3.5mm 로 줄여요 (맨 위·맨 아래 빈 줄은 늘 뺌)
   const blank = y => { for (let x = 0, p = y * W; x < W; x++, p++) if (bits[p]) return false; return true; };
-  const GAP = 28, runs = [];
+  const GAP = trim ? 28 : 1e9, runs = [];
   for (let y = 0; y < H;) {
     const b = blank(y); let e = y + 1;
     while (e < H && blank(e) === b) e++;
@@ -280,7 +283,7 @@ async function send() {
   if (posPaused()) { say("1번 홀 포스가 일시중지라서 못 보냈어요. 주방 포스기 관리에서 다시 출력으로 바꿔 주세요.", true); return; }
   sending = true; $("printBtn").disabled = true; say("보내는 중…");
   try {
-    const at = Date.now(), what = OUT.kind === "text" ? "카드 전표 그림" : "그림", sec = OUT.sec; let last = null;
+    const at = Date.now(), what = "그림 파일", sec = OUT.sec; let last = null;
     for (let k = 0; k < OUT.parts.length; k++)
       last = await addDoc(collection(db, "printJobs"), { targets: [POS], data: toB64(OUT.parts[k]), what: what + (OUT.parts.length > 1 ? ` ${k + 1}/${OUT.parts.length}` : ""), at: at + k, doneBy: {} });
     say(`🖨 1번 홀 포스로 보냈어요 · 약 ${sec}초 걸려요`);
@@ -308,6 +311,7 @@ $("file").onchange = async e => {
 };
 document.querySelectorAll("input[name=size],input[name=kind]").forEach(r => r.onchange = () => { save(r.name, r.value); if (SRC) { say(""); build(); } });
 $("auto").onchange = () => save("auto", $("auto").checked ? "1" : "0");
+$("trim").onchange = () => { save("trim", $("trim").checked ? "1" : "0"); if (SRC) { say(""); build(); } };
 </script>
 </body>
 </html>
