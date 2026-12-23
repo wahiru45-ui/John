@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f1a15">
+<title>전표·그림 출력 · 맛있는밥집</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e8;--ink:#1f1a15;--soft:#6f6358;--line:#e3d7c4;--red:#c3321c;--ok:#2f7d4f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+header{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font:400 24px "Do Hyeon",sans-serif;margin:0;flex:1;white-space:nowrap}
+header button{background:none;border:1px solid #888;color:#fff;border-radius:8px;padding:6px 10px;font:inherit;width:auto;flex:0 0 auto;font-weight:400}
+main{padding:12px;max-width:560px;margin:0 auto}
+.hide{display:none!important}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+button,.pick{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;cursor:pointer;width:100%;display:block;text-align:center}
+.pick{background:var(--ink);color:#fff;font-size:20px;padding:20px 14px}
+.go{background:var(--red);color:#fff;font-size:20px;padding:18px 14px}
+.go:disabled{opacity:.45}
+.login{background:var(--ok);color:#fff}
+input[type=email],input[type=password]{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;margin:6px 0}
+.note{font-size:14px;color:var(--soft);margin:6px 0 0}
+#state{font-weight:700;font-size:15px}
+#state.bad{color:var(--red)}#state.good{color:var(--ok)}
+.opt{display:flex;align-items:center;gap:8px;margin-top:10px}
+.opt>b{flex:0 0 46px;font-size:14px;color:var(--soft)}
+.seg{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg label{display:block}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:9px 4px;font-weight:700;font-size:15px;background:#fff;white-space:nowrap}
+.seg input:checked+span{border-color:var(--ink);background:var(--ink);color:#fff}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700;font-size:15px}
+.chk input{width:22px;height:22px;flex:0 0 22px}
+#paperWrap{background:#d9d2c5;border-radius:14px;padding:14px 10px;margin-bottom:10px;text-align:center}
+#paper{background:#fff;max-width:100%;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#info{font-size:14px;color:var(--soft);margin:8px 0 0}
+#msg{font-weight:700;text-align:center;margin:10px 0 0;min-height:24px}
+</style>
+</head>
+<body>
+<header><h1>🧾 전표·그림 출력</h1><button id="logout" class="hide">로그아웃</button></header>
+<main>
+  <section id="loginBox" class="card hide">
+    <b>직원 로그인</b>
+    <input id="email" type="email" placeholder="이메일" autocomplete="username">
+    <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+    <button class="login" id="loginBtn">로그인</button>
+    <p class="note" id="loginErr"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <div id="state">1번 홀 포스 확인 중…</div>
+      <p class="note">카드 전표 화면을 캡처한 그림을 고르면 1번 홀 포스 프린터로 나와요.</p>
+    </div>
+
+    <label class="pick" for="file">📷 그림 고르기</label>
+    <input id="file" type="file" accept="image/*" class="hide">
+
+    <div class="card" style="margin-top:10px">
+      <div class="opt"><b>크기</b>
+        <div class="seg">
+          <label><input type="radio" name="size" value="384"><span>보통 (빠름)</span></label>
+          <label><input type="radio" name="size" value="512"><span>크게 (느림)</span></label>
+        </div>
+      </div>
+      <div class="opt"><b>종류</b>
+        <div class="seg">
+          <label><input type="radio" name="kind" value="text"><span>전표·글자</span></label>
+          <label><input type="radio" name="kind" value="photo"><span>사진</span></label>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="auto"><span>그림을 고르면 바로 출력</span></label>
+    </div>
+
+    <div id="result" class="hide">
+      <div id="paperWrap"><canvas id="paper"></canvas><p id="info"></p></div>
+      <button class="go" id="printBtn">🖨 1번 포스로 출력</button>
+    </div>
+    <p id="msg"></p>
+  </section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, onSnapshot, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app = initializeApp({
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const POS = "pos1";            // 항상 1번 홀 포스 프린터로
+const BAUD = 9600;             // 포스 프린터 선 속도 (걸리는 시간 계산용)
+const PART_MAX = 40000;        // 출력 요청 하나에 담는 최대 크기 (포스 프로그램 한도 안쪽)
+const PARTS_MAX = 3;           // 너무 긴 그림은 주문지 프린터를 오래 붙잡아서 막아요
+const AUTO_MAX_SEC = 60;       // 이보다 오래 걸리면 바로 출력하지 않고 한 번 물어봐요
+
+// ---------- 설정 기억 ----------
+const save = (k, v) => { try { localStorage.setItem("slip." + k, v); } catch {} };
+const load = (k, d) => { try { return localStorage.getItem("slip." + k) ?? d; } catch { return d; } };
+const pickRadio = (name, v) => { const r = document.querySelector(`input[name=${name}][value="${v}"]`) || document.querySelector(`input[name=${name}]`); r.checked = true; };
+const radio = name => document.querySelector(`input[name=${name}]:checked`).value;
+pickRadio("size", load("size", "384")); pickRadio("kind", load("kind", "text"));
+$("auto").checked = load("auto", "1") === "1";
+
+// ---------- 로그인 ----------
+$("loginBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); }
+  catch { $("loginErr").textContent = "이메일이나 비밀번호가 맞지 않아요"; }
+};
+$("logout").onclick = () => signOut(auth);
+let unsubs = [], RLY = null, CTRL = {};
+onAuthStateChanged(auth, user => {
+  $("loginBox").classList.toggle("hide", !!user);
+  $("app").classList.toggle("hide", !user);
+  $("logout").classList.toggle("hide", !user);
+  unsubs.forEach(u => u()); unsubs = [];
+  if (!user) return;
+  unsubs.push(onSnapshot(doc(db, "settings", "relay-" + POS), s => { RLY = s.exists() ? s.data() : null; drawState(); }, () => {}));
+  unsubs.push(onSnapshot(doc(db, "settings", "relay-control"), s => { CTRL = s.exists() ? s.data() : {}; drawState(); }, () => {}));
+});
+setInterval(drawState, 20000);
+
+// 1번 포스 프로그램이 켜져 있는지, 일시중지인지
+const posOn = () => !!(RLY && RLY.running && Date.now() - (RLY.at || 0) < 150000);
+const posPaused = () => Object.keys(CTRL).some(k => (k === POS || k.startsWith(POS + ":")) && CTRL[k] === true);
+function drawState() {
+  const el = $("state");
+  if (!posOn()) { el.className = "bad"; el.textContent = "⚠ 1번 홀 포스 프로그램이 꺼져 있어요"; }
+  else if (posPaused()) { el.className = "bad"; el.textContent = "⏸ 1번 홀 포스가 일시중지예요"; }
+  else { el.className = "good"; el.textContent = "● 1번 홀 포스 프린터 준비됨"; }
+}
+function say(t, bad) { $("msg").textContent = t; $("msg").style.color = bad ? "var(--red)" : "var(--ok)"; }
+
+// ---------- 그림 → 흑백 점 ----------
+let SRC = null;    // 고른 그림 (밝기 값) { w, h, g }
+let OUT = null;    // 프린터로 보낼 것 { w, h, bits, parts, bytes, sec, kind }
+
+async function readImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+    return { w, h, g };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+const T = 190;   // 이보다 어두우면 검은 점 (회색 글자도 또렷하게)
+
+// 전표·글자: 화면 캡처의 위아래 색 띠(닫기 버튼 등)와 빈 여백을 잘라내요
+function cropText(s) {
+  const { w, h, g } = s;
+  let dark = 0; for (let i = 0; i < g.length; i += 7) if (g[i] < T) dark++;
+  if (dark / (g.length / 7) > 0.55) for (let i = 0; i < g.length; i++) g[i] = 255 - g[i];   // 어두운 화면이면 흑백 뒤집기
+  const rowDark = new Int32Array(h), colDark = new Int32Array(w);
+  for (let y = 0; y < h; y++) { let n = 0; for (let x = 0, p = y * w; x < w; x++, p++) if (g[p] < T) n++; rowDark[y] = n; }
+  let top = 0, bot = h, nLo = 0, lo = h, nHi = 0, hi = -1;
+  for (let y = 0; y < h; y++) if (rowDark[y] > w * 0.6) {
+    if (y > h * 0.6) { nLo++; if (y < lo) lo = y; }
+    if (y < h * 0.15) { nHi++; hi = y; }
+  }
+  if (nLo >= h * 0.02) bot = lo;         // 아래쪽 큰 색 띠부터는 버림
+  if (nHi >= h * 0.02) top = hi + 1;     // 위쪽 큰 색 띠까지는 버림
+  for (let y = top; y < bot; y++) for (let x = 0, p = y * w; x < w; x++, p++) if (g[p] < T) colDark[x]++;
+  let y0 = top, y1 = bot - 1, x0 = 0, x1 = w - 1;
+  while (y0 < y1 && rowDark[y0] < 2) y0++;
+  while (y1 > y0 && rowDark[y1] < 2) y1--;
+  while (x0 < x1 && colDark[x0] < 2) x0++;
+  while (x1 > x0 && colDark[x1] < 2) x1--;
+  if (y1 - y0 < 8 || x1 - x0 < 8) return { x0: 0, y0: 0, x1: w, y1: h };
+  return { x0, y0, x1: x1 + 1, y1: y1 + 1 };
+}
+
+// 넓이 평균으로 줄이기 (작은 글자가 뭉개지지 않게)
+function resize(s, c, W, H) {
+  const out = new Float32Array(W * H), sx = (c.x1 - c.x0) / W, sy = (c.y1 - c.y0) / H;
+  for (let y = 0; y < H; y++) {
+    const ya = Math.floor(c.y0 + y * sy), yb = Math.max(ya + 1, Math.min(c.y1, Math.ceil(c.y0 + (y + 1) * sy)));
+    for (let x = 0; x < W; x++) {
+      const xa = Math.floor(c.x0 + x * sx), xb = Math.max(xa + 1, Math.min(c.x1, Math.ceil(c.x0 + (x + 1) * sx)));
+      let sum = 0;
+      for (let yy = ya; yy < yb; yy++) for (let xx = xa, p = yy * s.w + xa; xx < xb; xx++, p++) sum += s.g[p];
+      out[y * W + x] = sum / ((yb - ya) * (xb - xa));
+    }
+  }
+  return out;
+}
+
+function build() {
+  if (!SRC) return;
+  const W = +radio("size"), kind = radio("kind"), WB = W >> 3;
+  const s = { w: SRC.w, h: SRC.h, g: SRC.g.slice() };
+  const c = kind === "text" ? cropText(s) : { x0: 0, y0: 0, x1: s.w, y1: s.h };
+  const H = Math.max(1, Math.round((c.y1 - c.y0) * W / (c.x1 - c.x0)));
+  if (H > 6000) { OUT = null; $("result").classList.add("hide"); say("그림이 너무 길어서 출력할 수 없어요. 더 짧게 잘라서 올려 주세요.", true); return; }
+  const gray = resize(s, c, W, H), bits = new Uint8Array(W * H);
+  if (kind === "text") { for (let i = 0; i < bits.length; i++) bits[i] = gray[i] < T ? 1 : 0; }
+  else {   // 사진: 점을 흩뿌려서 밝고 어두움을 표현
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, old = gray[i], nw = old < 128 ? 0 : 255, e = old - nw;
+      bits[i] = nw ? 0 : 1;
+      if (x + 1 < W) gray[i + 1] += e * 7 / 16;
+      if (y + 1 < H) { if (x > 0) gray[i + W - 1] += e * 3 / 16; gray[i + W] += e * 5 / 16; if (x + 1 < W) gray[i + W + 1] += e / 16; }
+    }
+  }
+  // 줄 묶기: 빈 줄이 길게 이어지면 3.5mm 로 줄여서 용지와 시간을 아껴요
+  const blank = y => { for (let x = 0, p = y * W; x < W; x++, p++) if (bits[p]) return false; return true; };
+  const GAP = 28, runs = [];
+  for (let y = 0; y < H;) {
+    const b = blank(y); let e = y + 1;
+    while (e < H && blank(e) === b) e++;
+    runs.push({ b, y, n: b ? Math.min(e - y, GAP) : e - y });
+    y = e;
+  }
+  while (runs.length && runs[0].b) runs.shift();
+  while (runs.length && runs[runs.length - 1].b) runs.pop();
+  if (!runs.length) { OUT = null; $("result").classList.add("hide"); say("그림에서 찍을 내용을 찾지 못했어요.", true); return; }
+
+  // 프린터 명령 만들기 (여러 요청으로 나눠 담기)
+  const HEAD = [0x1B, 0x40, 0x1B, 0x61, 0x01], parts = []; let cur = HEAD.slice(), rows = 0;
+  const room = n => { if (cur.length + n > PART_MAX) { parts.push(cur); cur = HEAD.slice(); } };
+  for (const r of runs) {
+    if (r.b) { room(8 + r.n); cur.push(0x1D, 0x76, 0x30, 0, 1, 0, r.n & 255, r.n >> 8); for (let k = 0; k < r.n; k++) cur.push(0); rows += r.n; continue; }
+    for (let y = r.y; y < r.y + r.n; y += 96) {
+      const n = Math.min(96, r.y + r.n - y);
+      room(8 + n * WB);
+      cur.push(0x1D, 0x76, 0x30, 0, WB & 255, WB >> 8, n & 255, n >> 8);
+      for (let yy = y; yy < y + n; yy++) for (let xb = 0, p = yy * W; xb < WB; xb++) {
+        let v = 0; for (let k = 0; k < 8; k++, p++) if (bits[p]) v |= 0x80 >> k;
+        cur.push(v);
+      }
+      rows += n;
+    }
+  }
+  cur.push(0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x01);   // 왼쪽 정렬로 되돌리고 용지 자르기
+  parts.push(cur);
+  const bytes = parts.reduce((a, p) => a + p.length, 0), sec = Math.ceil(bytes * 10 / BAUD * 1.05);
+  OUT = { parts: parts.map(p => Uint8Array.from(p)), bytes, sec, kind, tooLong: parts.length > PARTS_MAX };
+
+  // 미리보기: 실제로 찍히는 모양 그대로
+  const cv = $("paper"); cv.width = W; cv.height = rows; cv.style.width = Math.round(W * 0.62) + "px";
+  const x = cv.getContext("2d"), im = x.createImageData(W, rows), d = im.data; let oy = 0;
+  d.fill(255);
+  for (const r of runs) {
+    if (!r.b) for (let yy = 0; yy < r.n; yy++) for (let xx = 0, p = (r.y + yy) * W, q = (oy + yy) * W * 4; xx < W; xx++, p++, q += 4) if (bits[p]) d[q] = d[q + 1] = d[q + 2] = 0;
+    oy += r.n;
+  }
+  x.putImageData(im, 0, 0);
+  $("info").textContent = `출력에 약 ${OUT.sec}초 · 용지 약 ${Math.round(rows / 8 / 10 + 2)}cm`;
+  $("result").classList.remove("hide");
+  $("printBtn").disabled = OUT.tooLong;
+  if (OUT.tooLong) say("그림이 너무 길어요. ‘보통’ 크기로 바꾸거나 더 짧게 잘라서 올려 주세요.", true);
+}
+
+// ---------- 출력 보내기 ----------
+const toB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+let sending = false, watch = null, watchT = null;
+async function send() {
+  if (!OUT || OUT.tooLong || sending) return;
+  if (!posOn()) { say("1번 홀 포스 프로그램이 꺼져 있어서 못 보냈어요. 포스의 주문지 공유 프로그램을 켜 주세요.", true); return; }
+  if (posPaused()) { say("1번 홀 포스가 일시중지라서 못 보냈어요. 주방 포스기 관리에서 다시 출력으로 바꿔 주세요.", true); return; }
+  sending = true; $("printBtn").disabled = true; say("보내는 중…");
+  try {
+    const at = Date.now(), what = OUT.kind === "text" ? "카드 전표 그림" : "그림", sec = OUT.sec; let last = null;
+    for (let k = 0; k < OUT.parts.length; k++)
+      last = await addDoc(collection(db, "printJobs"), { targets: [POS], data: toB64(OUT.parts[k]), what: what + (OUT.parts.length > 1 ? ` ${k + 1}/${OUT.parts.length}` : ""), at: at + k, doneBy: {} });
+    say(`🖨 1번 홀 포스로 보냈어요 · 약 ${sec}초 걸려요`);
+    if (watch) watch(); clearTimeout(watchT);
+    watch = onSnapshot(last, s => {
+      if (s.exists() && (s.data().doneBy || {})[POS]) { say("✔ 1번 홀 포스 프린터에서 나오고 있어요"); watch(); watch = null; clearTimeout(watchT); }
+    }, () => {});
+    watchT = setTimeout(() => { if (watch) { watch(); watch = null; say("⚠ 아직 출력이 안 됐어요. 1번 홀 포스 프린터(용지·전원)를 확인해 주세요.", true); } }, (sec + 45) * 1000);
+  } catch (e) { say("보내지 못했어요: " + e.message, true); }
+  sending = false; $("printBtn").disabled = false;
+}
+$("printBtn").onclick = send;
+
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  say("그림 읽는 중…");
+  try { SRC = await readImage(f); } catch { SRC = null; $("result").classList.add("hide"); say("이 그림은 열 수 없어요. 다른 그림을 골라 주세요.", true); return; }
+  say(""); build();
+  if (!OUT || OUT.tooLong) return;
+  if ($("auto").checked) {
+    if (OUT.sec > AUTO_MAX_SEC) say(`출력에 약 ${OUT.sec}초 걸리는 큰 그림이에요. 맞으면 아래 출력 버튼을 눌러 주세요.`, true);
+    else send();
+  }
+};
+document.querySelectorAll("input[name=size],input[name=kind]").forEach(r => r.onchange = () => { save(r.name, r.value); if (SRC) { say(""); build(); } });
+$("auto").onchange = () => save("auto", $("auto").checked ? "1" : "0");
+</script>
+</body>
+</html>
