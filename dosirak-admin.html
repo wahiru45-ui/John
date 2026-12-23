@@ -1582,8 +1582,9 @@ async function saveEdit() {
     .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : MEALS.indexOf(mealOf(a)) - MEALS.indexOf(mealOf(b)));
   if (!orders.length) { alert(editing === "new" ? "날짜를 추가하고 도시락 개수를 골라 주세요." : "도시락이 하나도 없어요. 신청을 지우려면 '삭제'를 눌러 주세요."); return; }
   if (editing === "new") {
-    if (vA.mode && avDup().length) { alert("이 손님에게 이미 들어 있는 날짜·식사가 있어요. 두 번 들어가지 않게 막았어요."); return; }
     if (!draft.name.trim() || !draft.phone.trim()) { alert("이름과 연락처를 입력해 주세요."); return; }
+    const dup = avDup();   // 손으로 넣든 말로 넣든, 이 손님에게 이미 있는 날짜·식사는 두 번 못 넣어요
+    if (dup.length) { alert("이 손님에게 이미 들어 있는 신청이에요:\n" + dup.map(o => avLong(o.date) + " " + (o.meal || "점심")).join(", ") + "\n\n두 번 들어가지 않게 막았어요. 개수를 바꾸려면 주문 목록에서 이 손님의 [수정]을 눌러 주세요."); return; }
     try {
       await addDoc(collection(db, "subscriptions"), {
         name: draft.name.trim(), phone: draft.phone.trim(), addr: draft.addr.trim(), memo: draft.memo.trim(),
@@ -1864,9 +1865,10 @@ const avLong = d => { const x = new Date(d + "T00:00"); return `${x.getMonth() +
 // 이 손님에게 이미 들어 있는 날짜·식사 (말로 다시 넣어서 신청이 두 번 생기는 것을 막아요)
 function avDup() {
   if (!draft || !draft.name) return [];
-  const k = custKey(draft);
+  // 전화번호가 같으면 같은 손님으로 봐요 (이름을 조금 다르게 적어도 잡히게). 전화번호가 없으면 이름으로
+  const ph = x => String(x.phone || "").replace(/[^0-9]/g, ""), same = s => ph(draft) ? ph(s) === ph(draft) : custKey(s) === custKey(draft);
   const taken = new Set();
-  subs.forEach(s => { if (s.status !== "종료" && custKey(s) === k) s.orders.forEach(o => taken.add(o.date + "|" + mealOf(o))); });
+  subs.forEach(s => { if (s.status !== "종료" && same(s)) s.orders.forEach(o => taken.add(o.date + "|" + mealOf(o))); });
   return draft.orders.filter(o => MENUS.some(m => o.q[m.name] > 0) && taken.has(o.date + "|" + (o.meal || "점심")));
 }
 function voiceView(days, total) {
@@ -2007,6 +2009,6 @@ document.addEventListener("click", e => {
   if (t.id === "avClear") { avReset(); vA.mode = true; draft = { name: "", phone: "", addr: "", memo: "", orders: [] }; render(); }
 });
 </script>
-<script type="module" src="alarm.js?v=4"></script>
+<script type="module" src="alarm.js?v=5"></script>
 </body>
 </html>

@@ -1760,17 +1760,19 @@ let stampN = null, stampPhone = "";
 const stampBusy = () => { try { return JSON.parse(localStorage.getItem("mbj-orders") || "[]").some(r => r.sd && Date.now() - r.t < 12 * 3600e3 && !["done", "canceled"].includes(r.st)); } catch { return false; } };
 const stampReady = () => { const t = STAMP(); return t.on && stampN != null && stampN >= t.need && !stampBusy(); };
 const stampOf = sub => stampReady() ? Math.max(0, Math.min(+STAMP().amount || 0, sub - discountOf(sub))) : 0;
-// ===== 앱 주문 할인: 플레이스토어 앱으로 주문하면 2,000원 (끄려면 APP_DC_ON = false) =====
-const APP_DC_ON = true, APP_DC = 2000;
+// ===== 앱·인터넷 주문 할인 2,000원: 2027년 1월 31일까지. 2월 1일 0시(한국 시간)부터 할인과 안내 글이 저절로 사라져요 =====
+// (더 하려면 APP_DC_END 날짜를 바꾸고, 당장 끄려면 APP_DC_SWITCH = false)
+const APP_DC_SWITCH = true, APP_DC = 2000, APP_DC_END = new Date("2027-02-01T00:00:00+09:00").getTime();
+const appOn = () => APP_DC_SWITCH && Date.now() < APP_DC_END;
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let IS_IOS_HOME = false; try { IS_IOS_HOME = IS_IOS && (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches); } catch {}
 const IS_APP = /MatbapApp\/customer/.test(navigator.userAgent || "") || IS_IOS_HOME;   // 안드로이드 앱 + 아이폰 홈 화면 아이콘
 try { addEventListener("DOMContentLoaded", () => { const l = document.getElementById("mAppLbl"); if (l && !IS_APP) l.textContent = "🌐 인터넷 주문 할인"; }); } catch {}
-const appOf = sub => APP_DC_ON && sub > 0 ? Math.max(0, Math.min(APP_DC, sub - discountOf(sub) - stampOf(sub))) : 0;
+const appOf = sub => appOn() && sub > 0 ? Math.max(0, Math.min(APP_DC, sub - discountOf(sub) - stampOf(sub))) : 0;
 function drawAppTop() {
   const r = $("appTop"); if (!r) return;
-  r.classList.toggle("hide", !APP_DC_ON);
-  if (!APP_DC_ON) return;
+  r.classList.toggle("hide", !appOn());
+  if (!appOn()) return;
   const android = /Android/i.test(navigator.userAgent || "");
   r.innerHTML = IS_APP
     ? `<b>📱 앱 주문</b><span>앱 주문이라 <em class="rvPt">${won(APP_DC)}</em> 추가 할인 중</span>`

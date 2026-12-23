@@ -1970,7 +1970,7 @@ function priceWarn(o) {
   if (its.some(i => !(Number.isInteger(i.qty) && i.qty > 0))) return "메뉴 개수가 이상해요";
   const sub = its.reduce((a, i) => a + n(i.price) * n(i.qty), 0); if (sub !== n(o.subtotal)) return "상품 합계가 안 맞아요";
   const top = Math.max(0, ...tiersOf(S).map(t => t.amount), ...DEFAULTS.tiers.map(t => t.amount)), st = Math.max(n(S.stamp?.amount), DEFAULTS.stamp.amount);
-  if (n(o.discount) > top || n(o.stampDiscount) > st || n(o.appDiscount) > 2000 || n(o.baseFee) < 0 || n(o.deliveryTip) < 0) return "할인 금액이 너무 커요";
+  if (n(o.discount) > top || n(o.stampDiscount) > st || n(o.appDiscount) > ((o.createdAt?.toMillis ? o.createdAt.toMillis() : Date.now()) < 1801407600000 ? 2000 : 0) || n(o.baseFee) < 0 || n(o.deliveryTip) < 0) return "할인 금액이 너무 커요";
   if (n(o.discount) > tierDiscount(S, sub) && n(o.discount) > tierDiscount(DEFAULTS, sub)) return "할인이 주문 금액 구간보다 커요";
   if (n(o.stampDiscount) > 0 && STN[o.id] === false) return "도장이 모자란데 스탬프 할인을 썼어요";
   { const p = o.payment || {}; if (p.method === "transfer" && p.paid && !o.payOkBy && !o.payAuto && o.status === "new") return "가게가 확인하지 않은 '입금 완료' 주문이에요"; }
@@ -2668,6 +2668,6 @@ $("eSave").onclick = async () => {
 })();
 </script>
 <script src="backclose.js" data-w="modal:eClose, rvModal:rvMClose, setModal:sClose"></script>
-<script type="module" src="alarm.js?v=4" data-skip="order,group"></script>
+<script type="module" src="alarm.js?v=5" data-skip="order,group"></script>
 </body>
 </html>

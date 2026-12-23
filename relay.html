@@ -979,7 +979,7 @@ document.addEventListener("click", async e => {
   const n = +b.dataset.promo, msg = document.getElementById("promoMsg");
   try {
     msg.style.color = "#1e6b3f"; msg.textContent = "보내는 중…";
-    if (!PROMO_IMG) PROMO_IMG = Uint8Array.from(atob((await (await fetch("promo-slip.b64?v=10")).text()).trim()), c => c.charCodeAt(0));
+    if (!PROMO_IMG) PROMO_IMG = Uint8Array.from(atob((await (await fetch(Date.now() < new Date("2027-02-01T00:00:00+09:00").getTime() ? "promo-slip.b64?v=10" : "promo-slip-feb.b64?v=1")   /* 2월부터는 주문 2,000원 할인 줄을 뺀 쪽지 */).text()).trim()), c => c.charCodeAt(0));
     const one = [0x1B, 0x40, ...PROMO_IMG, 0x1B, 0x4A, 120, 0x1D, 0x56, 0x01];
     for (let k = 0; k < n; k++) {
       const B = one;   // 한 장씩 따로 보내서 배달앱 주문지가 사이사이 먼저 나올 수 있게

@@ -22,6 +22,7 @@ const ms = t => t?.toMillis ? t.toMillis() : 0;
 const PAGE = { order: "orders.html", dosirak: "dosirak-admin.html", group: "danche-admin.html" };
 const NAME = { order: "배달·포장 주문", dosirak: "정기도시락 신청", group: "단체도시락 주문" };
 const SAY = { order: "배달 포장 주문이 들어왔어요", dosirak: "정기 도시락 신청이 들어왔어요", group: "단체 도시락 주문이 들어왔어요" };
+const SAY_EDIT = { dosirak: "정기 도시락 신청이 바뀌었어요", group: "단체 도시락 주문이 바뀌었어요" }, SAY_END = { dosirak: "정기 도시락 신청이 취소됐어요", group: "단체 도시락 주문이 취소됐어요" };
 const COLOR = { order: "#c0392b", dosirak: "#b8610f", group: "#2f5d8a" }, ICON = { order: "🛵", dosirak: "🍱", group: "🏢" };
 const here = location.pathname.split("/").pop() || "index.html";
 
@@ -54,12 +55,19 @@ function fit() {
     el.style.top = h ? h + "px" : el.dataset.alTop;
   }
 }
+// 띠 글: "새 단체도시락 주문 1건" / "단체도시락 주문 · 새로 1건 · 바뀜 1건 · 취소 1건"
+const KIND = { new: "새로", edit: "바뀜", end: "취소" };
+function label(k) {
+  const c = { new: 0, edit: 0, end: 0 }; LIST[k].forEach(i => { c[i.kind || "new"]++; });
+  if (!c.edit && !c.end) return `새 ${NAME[k]} ${c.new}건`;
+  return `${NAME[k]} · ` + ["new", "edit", "end"].filter(x => c[x]).map(x => `${KIND[x]} ${c[x]}건`).join(" · ");
+}
 function draw() {
   const rows = Object.keys(LIST).filter(k => LIST[k].length);
   if (!rows.length) { if (bar.style.display !== "none") { bar.style.display = "none"; fit(); } return; }
   const now = ringing();
   bar.innerHTML = rows.map(k => `<div style="display:flex;align-items:center;gap:8px;background:${COLOR[k]};border-radius:12px;padding:8px 10px;border:3px solid ${now.includes(k) ? "#fff" : "transparent"}">
-    <a href="${PAGE[k]}" data-k="${k}" style="flex:1;color:#fff;text-decoration:none">${ICON[k]} ${now.includes(k) ? "지금 울림 · " : ""}새 ${NAME[k]} ${LIST[k].length}건 <span style="font-weight:400;font-size:15px">· 눌러서 보기</span></a>
+    <a href="${PAGE[k]}" data-k="${k}" style="flex:1;color:#fff;text-decoration:none">${ICON[k]} ${now.includes(k) ? "지금 울림 · " : ""}${label(k)} <span style="font-weight:400;font-size:15px">· 눌러서 보기</span></a>
     <button data-x="${k}" style="border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font:700 15px sans-serif;padding:8px 12px">확인</button></div>`).join("");
   bar.style.display = "flex"; fit();
 }
@@ -92,7 +100,9 @@ const ringing = () => Object.keys(LIST).filter(k => LIST[k].some(i => !muted.has
 let timer = null;
 function ringOnce() {
   const ks = ringing(); if (!ks.length) return stopIfQuiet();
-  ding(ks[0]); setTimeout(() => say(SAY[ks[0]]), 900);
+  const k0 = ks[0], it = LIST[k0].filter(i => !muted.has(k0 + i.id + i.at) && Date.now() - i.at < RING_MS).sort((x, y) => y.at - x.at)[0];
+  const words = it && it.kind === "edit" ? SAY_EDIT[k0] : it && it.kind === "end" ? SAY_END[k0] : SAY[k0];
+  ding(k0); setTimeout(() => say(words), 900);
   try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
 }
 function check() { draw(); if (ringing().length && !timer) { ringOnce(); timer = setInterval(ringOnce, EVERY_MS); } stopIfQuiet(); }
@@ -116,7 +126,10 @@ function listen() {
     const merge = () => {
       const m = new Map(); [...got.c, ...got.e].forEach(d => m.set(d.id, d));
       const s0 = seen(k);
-      LIST[k] = [...m.values()].map(d => ({ id: d.id, at: Math.max(ms(d.createdAt), ms(d.editedAt)) })).filter(i => i.at > s0);
+      // 가게에서 직접 넣은 것은 알리지 않아요. 손님이 한 것만: 새로 넣음(new) / 바꿈(edit) / 취소(end)
+      LIST[k] = [...m.values()].filter(d => d.by !== "사장님 직접 추가")
+        .map(d => ({ id: d.id, at: Math.max(ms(d.createdAt), ms(d.editedAt)), kind: d.status === "종료" ? "end" : ms(d.editedAt) > ms(d.createdAt) + 60000 ? "edit" : "new" }))
+        .filter(i => i.at > s0);
       check();
     };
     onSnapshot(query(collection(db, col), where("createdAt", ">=", since)), s => { got.c = s.docs.map(d => ({ id: d.id, ...d.data() })); merge(); }, e => console.warn("alarm " + k, e.message));
