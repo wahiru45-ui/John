@@ -1799,6 +1799,20 @@ function rvCredit() {
     }).catch(e => console.error("review credit", e)).finally(() => setTimeout(() => rvBusy.delete(r.id), 5000));
   });
 }
+// 리뷰 사진: 리뷰 창을 열었을 때만 받아 와요. 이상한 사진은 [사진만 지우기]로 지울 수 있어요
+const RVP = {}, RV_PIC_HEAD = "data:image/jpeg;base64,";
+const rvPicsHtml = id => (RVP[id] || []).map((p, i) => `<a href="${p}" target="_blank" rel="noopener"><img src="${p}" alt="리뷰 사진 ${i + 1}" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;display:block;background:#efe4d2"></a>`).join("");
+async function rvLoadPics() {
+  for (const r of RVS) {
+    if (!(r.pc > 0) || RVP[r.id]) continue;
+    RVP[r.id] = [];
+    try {
+      const d = await getDoc(doc(db, "reviewPhotos", r.id));
+      RVP[r.id] = d.exists() ? (d.data().photos || []).filter(p => typeof p === "string" && p.startsWith(RV_PIC_HEAD)).slice(0, 3) : [];
+      const box = document.querySelector(`[data-rvpics="${r.id}"]`); if (box) box.innerHTML = rvPicsHtml(r.id);
+    } catch { delete RVP[r.id]; }
+  }
+}
 function rvDrawM() {
   const wait = RVS.filter(r => !r.reply && !r.hidden).length, shown = RVS.filter(r => !r.hidden && r.stars);
   $("rvBtn").textContent = wait ? `⭐ 리뷰 · 답글 대기 ${wait}` : "⭐ 리뷰";
@@ -1812,6 +1826,8 @@ function rvDrawM() {
       <div style="display:flex;justify-content:space-between;font-size:14px"><b>${esc(r.name || "손님")} · 주문 ${esc(r.code || "")}${r.shop === "b" ? " · 반찬" : r.shop === "ab" ? " · 밥집+반찬" : ""}</b><span style="color:var(--soft)">${t ? t.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" }) : ""}</span></div>
       <div style="color:#e0a100;font-size:18px">${rvStars(r.stars || 0)}</div>
       ${r.text ? `<div style="font-size:15px;white-space:pre-wrap">${esc(r.text)}</div>` : `<div style="font-size:13px;color:var(--soft)">(별점만 남김)</div>`}
+      ${r.pc > 0 ? `<div data-rvpics="${esc(r.id)}" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px">${rvPicsHtml(r.id)}</div>
+        <button data-rvpicdel="${esc(r.id)}" style="margin-top:6px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 12px;font-weight:700;font-size:13.5px;color:#a3271a">사진만 지우기</button>` : ""}
       <div style="font-size:12.5px;color:var(--soft);margin-top:4px">${esc((r.items || []).join(" · "))}</div>
       ${r.hidden ? `<div style="font-size:13px;color:#c0392b;margin-top:6px">손님 앱에서 숨김</div>` : ""}
       ${r.reply ? `<div style="margin-top:8px;background:#f6efe2;border-radius:10px;padding:8px 10px"><div style="font-size:12.5px;color:var(--soft);font-weight:700">사장님 답글 (손님 앱에 보이는 글)</div><div style="font-size:15px;white-space:pre-wrap;word-break:break-word;margin-top:2px">${esc(r.reply)}</div></div>` : ""}
@@ -1821,6 +1837,7 @@ function rvDrawM() {
         : `<button data-rvedit="${r.id}" style="flex:1;min-height:44px;border:0;border-radius:10px;font-weight:700;font-size:15px;background:#1f1a15;color:#fff">답글 수정</button>`}<button data-rvhide="${r.id}" style="min-height:44px;border:0;border-radius:10px;font-weight:700;font-size:15px;background:var(--chip);padding:0 16px">${r.hidden ? "보이기" : "숨기기"}</button></div>
     </div>`;
   }).join("");
+  rvLoadPics();
 }
 $("rvBtn").onclick = () => { $("rvModal").classList.add("on"); document.body.style.overflow = "hidden"; rvDrawM(); };
 const closeRv = () => { $("rvModal").classList.remove("on"); document.body.style.overflow = ""; if (location.hash === "#review") { if (history.length > 1) history.back(); else location.href = "staff.html"; } };   // 메뉴에서 들어왔으면 닫을 때 메뉴로 돌아가요
@@ -1828,6 +1845,14 @@ $("rvMClose").onclick = closeRv;
 $("rvModal").addEventListener("click", async e => {
   if (e.target === $("rvModal")) return closeRv();
   const sv = e.target.closest("[data-rvsave]"), hd = e.target.closest("[data-rvhide]");
+  const pd = e.target.closest("[data-rvpicdel]");
+  if (pd) {
+    if (!confirm("이 리뷰의 사진을 지울까요? 글과 별점은 그대로 남아요. 지운 사진은 되돌릴 수 없어요.")) return;
+    const id = pd.dataset.rvpicdel;
+    try { await deleteDoc(doc(db, "reviewPhotos", id)); await updateDoc(doc(db, "reviews", id), { pc: deleteField() }); delete RVP[id]; printNote("리뷰 사진을 지웠어요"); }
+    catch (err) { alert("지우지 못했어요: " + err.message); }
+    return;
+  }
   const ed = e.target.closest("[data-rvedit]");
   if (ed) { rvEdit = ed.dataset.rvedit; rvDrawM(); const ta = document.querySelector(`[data-rvin="${rvEdit}"]`); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return; }
   if (e.target.closest("[data-rvcancel]")) { rvEdit = null; rvDrawM(); return; }
