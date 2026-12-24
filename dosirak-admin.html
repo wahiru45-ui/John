@@ -303,7 +303,7 @@
 <body>
 <header><h1>🍱 도시락 신청 관리</h1><button id="pushAll" style="display:none">📣 손님 앱 알림 보내기</button><button id="logout" style="display:none">로그아웃</button></header>
 
-<div class="login" id="login">
+<div class="login" id="login" style="display:none">
   <input id="email" type="email" placeholder="이메일">
   <input id="pw" type="password" placeholder="비밀번호">
   <button id="loginBtn">로그인</button>
@@ -405,6 +405,15 @@
   </div>
 </div>
 
+<script>
+// 전에 로그인해 둔 기기에서는 로그인 확인을 기다리지 않고 화면부터 바로 보여 줘요 (확인이 끝나서 로그인이 풀려 있으면 그때 로그인 칸이 나와요)
+try { if (localStorage.getItem("mbj-staff") === "1") {
+  var a0 = document.getElementById("app");
+  if (a0) { if (a0.classList.contains("hide")) a0.classList.remove("hide"); else a0.style.display = "block"; }
+  var l0 = document.getElementById("login") || document.getElementById("loginView") || document.getElementById("loginBox");
+  if (l0 && !l0.classList.contains("hide")) l0.style.display = "none";
+} } catch (e) {}
+</script>
 <script type="module">
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -2009,6 +2018,6 @@ document.addEventListener("click", e => {
   if (t.id === "avClear") { avReset(); vA.mode = true; draft = { name: "", phone: "", addr: "", memo: "", orders: [] }; render(); }
 });
 </script>
-<script type="module" src="alarm.js?v=6"></script>
+<script type="module" src="alarm.js?v=7"></script>
 </body>
 </html>

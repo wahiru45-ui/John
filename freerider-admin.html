@@ -56,6 +56,15 @@ h2{font-size:18px;margin:20px 2px 8px}
     <div id="jobs" class="card"></div>
   </section>
 </main>
+<script>
+// 전에 로그인해 둔 기기에서는 로그인 확인을 기다리지 않고 화면부터 바로 보여 줘요 (확인이 끝나서 로그인이 풀려 있으면 그때 로그인 칸이 나와요)
+try { if (localStorage.getItem("mbj-staff") === "1") {
+  var a0 = document.getElementById("app");
+  if (a0) { if (a0.classList.contains("hide")) a0.classList.remove("hide"); else a0.style.display = "block"; }
+  var l0 = document.getElementById("login") || document.getElementById("loginView") || document.getElementById("loginBox");
+  if (l0 && !l0.classList.contains("hide")) l0.style.display = "none";
+} } catch (e) {}
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -130,6 +139,6 @@ document.addEventListener("click", async e => {
   } catch (err) { alert("처리하지 못했어요: " + err.message); }
 });
 </script>
-<script type="module" src="alarm.js?v=6"></script>
+<script type="module" src="alarm.js?v=7"></script>
 </body>
 </html>

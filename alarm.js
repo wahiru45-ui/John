@@ -142,3 +142,5 @@ function listen() {
 }
 let started = false;
 if (IN_APP) onAuthStateChanged(auth, u => { if (u && !started) { started = true; listen(); } });
+// 이 기기가 가게 로그인이 되어 있는지 적어 둬요 → 다음에 화면을 열 때 로그인 확인을 기다리지 않고 바로 보여 줘요
+onAuthStateChanged(auth, u => { try { localStorage.setItem("mbj-staff", u && !u.isAnonymous ? "1" : ""); } catch {} });
