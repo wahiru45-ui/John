@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2026-12-25 새벽 장성 배달→비→눈, 화이트 크리스마스 배달 (치킨 vs 집밥 투표) | white-xmas-1225/ | https://youtube.com/shorts/yruu7Y8_qi4 |
 | 2026-12-24 크리스마스 이브 새벽 장성 단체도시락 배달 (제육 vs 돈까스 투표) | jangseong-1224/ | https://youtube.com/shorts/zdF7-lBDRoY |
 | 2026-12-21 밥돌이 캐릭터 — 맛있는밥집 자사앱으로 시키면 손님이 이득 (주문앱 QR) | babdori-app-1221/ | https://youtube.com/shorts/YB59QwYb1vY (이전판 a3mKrzz2mLA·1gd6fC2Af_E 삭제함) |
 | 2026-12-21 맛있는밥집 앱 홍보 (주문앱·정기도시락 QR) — 사장님 요청으로 유튜브에서 삭제 | app-promo-1221/ | (삭제됨) oFkul2r5xEE |
