@@ -63,7 +63,13 @@ namespace Matbap
                 {
                     Directory.CreateDirectory(Home);
                     string f = Path.Combine(Home, "relay-log.txt");
-                    if (File.Exists(f) && new FileInfo(f).Length > 2000000) File.Delete(f);
+                    if (File.Exists(f) && new FileInfo(f).Length > 2000000)
+                    {
+                        // 기록이 2메가를 넘으면 지우지 않고 이전 기록 하나로 남겨요 (고장 원인을 찾을 수 있게)
+                        string old = Path.Combine(Home, "relay-log-old.txt");
+                        try { if (File.Exists(old)) File.Delete(old); File.Move(f, old); }
+                        catch { try { File.Delete(f); } catch { } }
+                    }
                     File.AppendAllText(f, DateTime.Now.ToString("MM-dd HH:mm:ss ") + s + "\r\n", Encoding.UTF8);
                 }
                 catch { }
