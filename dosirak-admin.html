@@ -1867,7 +1867,7 @@ document.addEventListener("click", async e => {
 // 손님은 등록된 손님 목록에서 이름(또는 전화번호 뒷자리 4자리)으로 찾아요.
 var vA = { mode: false, heard: "", msgs: [], ask: "", pend: null, ctx: { dates: null, meal: null }, loop: false, cands: null, busy: false, found: false };
 function avReset() { Object.assign(vA, { heard: "", msgs: [], ask: "", pend: null, ctx: { dates: null, meal: null }, loop: false, cands: null, busy: false, found: false }); }
-let parseDsr = null, avRec = null, avWatch = null;
+let parseDsr = null;
 import("./dsr-voice.js?v=2").then(m => { parseDsr = m.parseDsrVoice; }).catch(() => {});
 const AV_ID = { heat: "발열도시락", warm: "보온도시락", salad: "샐러드도시락", special: "5찬+국+특식" };
 const avLong = d => { const x = new Date(d + "T00:00"); return `${x.getMonth() + 1}월 ${x.getDate()}일 (${WD[x.getDay()]})`; };
@@ -1885,7 +1885,7 @@ function voiceView(days, total) {
   const t = new Date(addDays(ymd(new Date()), 1) + "T00:00");
   const filled = days.filter(o => MENUS.some(m => o.q[m.name] > 0));
   return `
-    <button type="button" class="vgo" id="avGo" ${vA.busy ? "disabled" : ""}>${vA.busy ? "🎤 듣는 중… 말해 주세요" : "🎤 누르고 말하기"}</button>
+    <button type="button" class="vgo" id="avGo">${vA.busy ? (vA.left == null ? "🎤 듣는 중… 말해 주세요" : `🎤 듣는 중… ${vA.left}초 · 누르면 바로 끝`) : "🎤 누르고 말하기"}</button>
     <div class="vguide">
       <h3>이렇게 말해 보세요</h3>
       <div class="vst"><span>1. 손님 이름</span><span>2. 날짜</span><span>3. 아침·점심·저녁</span><span>4. 도시락</span><span>5. 개수</span></div>
@@ -1920,22 +1920,18 @@ function avSay(text, then) {
     setTimeout(go, 4000);
   } catch { go(); }
 }
+// 10초 동안 듣고(남은 시간을 버튼에 보여 줘요), "신청 완료"가 아니면 이어서 또 10초를 들어요
+let AVL = null; import("./voice-listen.js?v=1").then(m => { AVL = m; }).catch(() => {});
+const AVSEC = 10;
 function avListen() {
-  if (!draft || editing !== "new" || !vA.mode) return;
-  if (window.MatbapNative && window.MatbapNative.startVoice) { try { window.MatbapNative.startVoice(); } catch { vA.msgs = ["마이크를 켜지 못했어요."]; render(); } return; }
-  const SR = /MatbapApp\//.test(navigator.userAgent) ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);   // 앱 안에서는 브라우저 음성 인식이 동작하지 않아요
-  if (!SR) { vA.loop = false; vA.msgs = ["이 기기에서는 말로 넣기를 쓸 수 없어요. 가게 앱을 새로 설치해 주세요."]; vA.heard = vA.heard || " "; render(); return; }
-  if (vA.busy) return;
-  const r = new SR(); r.lang = "ko-KR"; r.interimResults = false; r.maxAlternatives = 1;
-  vA.busy = true; avRec = r; render();
-  const off = () => { clearTimeout(avWatch); if (avRec === r) avRec = null; if (vA.busy) { vA.busy = false; render(); } };
-  r.onresult = e => { clearTimeout(avWatch); avRec = null; vA.busy = false; avApply(e.results[0][0].transcript); };
-  r.onerror = e => { vA.loop = false; vA.msgs = [e.error === "not-allowed" ? "마이크 사용을 허용해 주세요." : "말소리를 못 들었어요. 다시 눌러 주세요."]; vA.heard = vA.heard || " "; off(); };
-  r.onend = off;
-  try { r.start(); } catch { off(); return; }
-  // 12초 동안 아무 반응이 없으면 스스로 꺼요
-  clearTimeout(avWatch);
-  avWatch = setTimeout(() => { if (avRec !== r) return; vA.loop = false; try { r.abort(); } catch {} vA.msgs = ["말소리를 못 들었어요. 다시 눌러 주세요."]; vA.heard = vA.heard || " "; off(); }, 12000);
+  if (!draft || editing !== "new" || !vA.mode || !AVL || vA.busy) return;
+  const btn = () => document.getElementById("avGo");
+  const fail = m => { vA.loop = false; vA.msgs = [m]; vA.heard = vA.heard || " "; render(); };
+  vA.busy = true; vA.left = AVSEC; render();
+  AVL.voiceListen({ seconds: AVSEC,
+    onTick: (left, end) => { if (end) { vA.busy = false; return; } vA.left = left; const b = btn(); if (b) b.textContent = left == null ? "🎤 듣는 중… 말해 주세요" : `🎤 듣는 중… ${left}초 · 누르면 바로 끝`; },
+    onDone: t => { if (t) avApply(t); else fail("말소리를 못 들었어요. 다시 눌러 주세요."); },
+    onError: m => fail(m) });
 }
 function avPut(dates, meal, items) {
   draft.orders = draft.orders.filter(o => MENUS.some(m => o.q[m.name] > 0));   // 빈 칸은 지우고
@@ -2006,13 +2002,11 @@ function avApply(text) {
   }
   if (vA.loop) setTimeout(avListen, 600);   // "신청 완료"라고 할 때까지 이어서 들어요
 }
-window.onMatbapVoice = t => { if (t) avApply(t); };
-window.onMatbapVoiceError = m => { vA.loop = false; if (editing === "new" && vA.mode) { vA.msgs = [m || "말소리를 못 들었어요. 다시 눌러 주세요."]; vA.heard = vA.heard || " "; render(); } };
-window.onMatbapVoiceEnd = () => { vA.loop = false; };
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t || editing !== "new" || !draft) return;
   if (t.id === "avHand") { vA.mode = false; vA.loop = false; render(); }
   if (t.id === "avVoice") { vA.mode = true; render(); }
+  if (t.id === "avGo" && AVL && AVL.voiceBusy()) { vA.loop = false; AVL.voiceStop(); return; }
   if (t.id === "avGo" || t.id === "avMore") { vA.loop = true; avListen(); }
   if (t.id === "avDropDup") { const d = avDup(); draft.orders = draft.orders.filter(o => !d.includes(o)); render(); }
   if (t.id === "avClear") { avReset(); vA.mode = true; draft = { name: "", phone: "", addr: "", memo: "", orders: [] }; render(); }

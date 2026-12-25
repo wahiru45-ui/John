@@ -147,6 +147,118 @@ public class MainActivity extends Activity {
         if (u != null) web.loadUrl(u);
     }
 
+    // ===== 정해진 시간 동안 듣기 (말로 주문) =====
+    private static final int REQ_MIC = 105;
+    private android.speech.SpeechRecognizer sr;
+    private final android.os.Handler srH = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final StringBuilder srText = new StringBuilder();
+    private String srPartial = "";
+    private boolean srOn = false;
+    private long srUntil = 0;
+    private int srRetry = 0;
+
+    private void voiceJs(String js) {
+        try { web.evaluateJavascript(js, null); } catch (Exception ignored) { }
+    }
+
+    private void voiceTimedStart(int seconds) {
+        if (srOn) return;
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            voiceJs("window.onMatbapVoiceError&&window.onMatbapVoiceError('마이크 사용을 허용한 뒤 다시 눌러 주세요.')");
+            return;
+        }
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            voiceJs("window.onMatbapVoiceError&&window.onMatbapVoiceError('이 폰에 구글 음성 인식이 없어요. 구글 앱을 설치하거나 켜 주세요.')");
+            return;
+        }
+        try {
+            if (sr == null) {
+                sr = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+                sr.setRecognitionListener(new android.speech.RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle b) { }
+                    @Override public void onBeginningOfSpeech() { }
+                    @Override public void onRmsChanged(float v) { }
+                    @Override public void onBufferReceived(byte[] b) { }
+                    @Override public void onEndOfSpeech() { }
+                    @Override public void onEvent(int t, Bundle b) { }
+                    @Override public void onPartialResults(Bundle b) {
+                        if (!srOn) return;
+                        ArrayList<String> rs = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                        srPartial = rs != null && !rs.isEmpty() && rs.get(0) != null ? rs.get(0) : "";
+                        voiceJs("window.onMatbapVoicePartial&&window.onMatbapVoicePartial(" + org.json.JSONObject.quote((srText + " " + srPartial).trim()) + ")");
+                    }
+                    @Override public void onResults(Bundle b) {
+                        if (!srOn) return;
+                        ArrayList<String> rs = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (rs != null && !rs.isEmpty() && rs.get(0) != null && !rs.get(0).trim().isEmpty()) srText.append(' ').append(rs.get(0).trim());
+                        srPartial = "";
+                        srRetry = 0;
+                        voiceTimedNext();
+                    }
+                    @Override public void onError(int code) {
+                        if (!srOn) return;
+                        if (code == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            srOn = false; srH.removeCallbacksAndMessages(null);
+                            voiceJs("window.onMatbapVoiceError&&window.onMatbapVoiceError('마이크 사용을 허용해 주세요.')");
+                            return;
+                        }
+                        if (!srPartial.isEmpty()) { srText.append(' ').append(srPartial.trim()); srPartial = ""; }
+                        voiceTimedNext();   // 말이 없었거나 잠깐 끊긴 것: 시간이 남았으면 이어서 들어요
+                    }
+                });
+            }
+            srText.setLength(0); srPartial = ""; srRetry = 0; srOn = true;
+            srUntil = android.os.SystemClock.elapsedRealtime() + seconds * 1000L;
+            voiceTimedListen();
+            srH.postDelayed(this::voiceTimedFinish, seconds * 1000L);
+        } catch (Exception e) {
+            srOn = false;
+            voiceJs("window.onMatbapVoiceError&&window.onMatbapVoiceError('마이크를 켜지 못했어요. 다시 눌러 주세요.')");
+        }
+    }
+
+    private void voiceTimedListen() {
+        if (!srOn || sr == null) return;
+        try {
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ko-KR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ko-KR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            sr.startListening(i);
+        } catch (Exception e) {
+            voiceTimedDeliver();
+        }
+    }
+
+    /** 한 마디가 끝났을 때: 시간이 남았으면 이어서 듣고, 다 됐으면 돌려줘요 */
+    private void voiceTimedNext() {
+        if (!srOn) return;
+        if (android.os.SystemClock.elapsedRealtime() < srUntil - 700 && srRetry++ < 40) srH.postDelayed(this::voiceTimedListen, 150);
+        else voiceTimedDeliver();
+    }
+
+    /** 시간이 다 됐거나 버튼을 다시 눌렀을 때: 듣기를 멈추고 마지막 말을 기다려요 */
+    private void voiceTimedFinish() {
+        if (!srOn) return;
+        srUntil = 0;
+        try { if (sr != null) sr.stopListening(); } catch (Exception ignored) { }
+        srH.postDelayed(this::voiceTimedDeliver, 1500);   // 마지막 결과가 안 오면 지금까지 들은 것만 돌려줘요
+    }
+
+    private void voiceTimedDeliver() {
+        if (!srOn) return;
+        srOn = false;
+        srH.removeCallbacksAndMessages(null);
+        String t = (srText + " " + srPartial).trim();
+        try { if (sr != null) sr.cancel(); } catch (Exception ignored) { }
+        if (t.isEmpty()) voiceJs("window.onMatbapVoiceEnd&&window.onMatbapVoiceEnd()");
+        else voiceJs("window.onMatbapVoice&&window.onMatbapVoice(" + org.json.JSONObject.quote(t) + ")");
+    }
+
     /** 웹 화면에서 부르는 앱 기능 */
     private class Bridge {
         @android.webkit.JavascriptInterface
@@ -173,6 +285,19 @@ public class MainActivity extends Activity {
                     web.evaluateJavascript("window.onMatbapVoiceError&&window.onMatbapVoiceError('이 폰에 구글 음성 인식이 없어요. 구글 앱을 설치하거나 켜 주세요.')", null);
                 }
             });
+        }
+
+        // 말로 주문(새 방식): 구글 창을 띄우지 않고 정해진 시간(보통 10초) 동안 계속 들어요.
+        // 중간에 말이 끊겨도 시간이 남았으면 이어서 듣고, 끝나면 들은 말을 모두 합쳐 화면으로 돌려줘요.
+        @android.webkit.JavascriptInterface
+        public void startVoiceTimed(final int seconds) {
+            runOnUiThread(() -> voiceTimedStart(Math.max(3, Math.min(60, seconds))));
+        }
+
+        // 듣는 중에 버튼을 다시 누르면 바로 끝내고 지금까지 들은 말을 돌려줘요
+        @android.webkit.JavascriptInterface
+        public void stopVoiceTimed() {
+            runOnUiThread(() -> voiceTimedFinish());
         }
 
         @android.webkit.JavascriptInterface
@@ -459,6 +584,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (web != null) web.destroy();
+        try { srOn = false; srH.removeCallbacksAndMessages(null); if (sr != null) { sr.destroy(); sr = null; } } catch (Exception ignored) { }
         super.onDestroy();
     }
 }

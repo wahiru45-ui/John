@@ -1054,11 +1054,7 @@ if (me.subs.length) loadMine().then(showDebug); else showDebug();
 // "12월 25일 점심 발열도시락 2개 보온도시락 2개" … 다 말하고 "신청 완료"라고 하면 신청돼요.
 {
   const $ = id => document.getElementById(id);
-  // 앱 안(웹뷰)에서는 브라우저 음성 인식이 있어 보여도 동작하지 않아요 → 앱은 앱의 마이크 기능(새 버전)만 써요
-  const IN_APPV = /MatbapApp\//.test(navigator.userAgent);
-  const VSR = IN_APPV ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
-  let vRec = null, vWatch = null;
-  const hasNative = () => { try { return !!(window.MatbapNative && window.MatbapNative.startVoice); } catch { return false; } };
+  let VL = null;   // 10초 듣기 (voice-listen.js)
   let parse = null, vLoop = false, vCtx = { dates: null, meal: null }, vPend = null, vUndo = null, vBusy = false;
   const vEsc = x => String(x ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const menuById = Object.fromEntries(MENUS.map(m => [m.id, m]));
@@ -1091,21 +1087,18 @@ if (me.subs.length) loadMine().then(showDebug); else showDebug();
     } catch { go(); }
   }
 
+  // 10초 동안 듣고(남은 시간을 버튼에 보여 줘요), "신청 완료"가 아니면 이어서 또 10초를 들어요
+  const VGO = "🎤 누르고 말하기", VSEC = 10;
   function listen() {
-    if (hasNative()) { try { window.MatbapNative.startVoice(); } catch { warn("마이크를 켜지 못했어요."); } return; }
-    if (!VSR) { warn("이 기기에서는 말로 신청을 쓸 수 없어요."); return; }
-    if (vBusy) return;
-    const r = new VSR(), b = $("vGo"); r.lang = "ko-KR"; r.interimResults = false; r.maxAlternatives = 1;
-    const off = () => { clearTimeout(vWatch); vWatch = null; vRec = null; vBusy = false; b.textContent = "🎤 누르고 말하기"; };
-    vBusy = true; vRec = r; b.textContent = "🎤 듣는 중… (다시 누르면 멈춰요)";
-    r.onresult = e => { off(); apply(e.results[0][0].transcript); };
-    r.onerror = e => { vLoop = false; off(); warn(e.error === "no-speech" ? "말소리를 못 들었어요. 다시 눌러 주세요." : e.error === "not-allowed" ? "마이크 사용을 허용해 주세요." : "잘 못 들었어요. 다시 눌러 주세요."); };
-    r.onend = () => { if (vRec === r) off(); };
-    try { r.start(); } catch { off(); return; }
-    // 12초 동안 아무 반응이 없으면 스스로 꺼요 (버튼이 계속 켜져 있지 않게)
-    vWatch = setTimeout(() => { if (vRec !== r) return; vLoop = false; try { r.abort(); } catch {} off(); warn("말소리를 못 들었어요. 다시 눌러 주세요."); }, 12000);
+    if (!VL || vBusy) return;
+    const b = $("vGo");
+    vBusy = true;
+    VL.voiceListen({ seconds: VSEC,
+      onTick: (left, end) => { if (end) { vBusy = false; b.textContent = VGO; } else b.textContent = left == null ? "🎤 듣는 중… 말해 주세요" : `🎤 듣는 중… ${left}초 · 누르면 바로 끝`; },
+      onDone: t => { if (t) apply(t); else { vLoop = false; warn("말소리를 못 들었어요. 다시 눌러 주세요."); } },
+      onError: m => { vLoop = false; warn(m); } });
   }
-  function stopListen() { vLoop = false; const r = vRec; if (r) { try { r.abort(); } catch {} } clearTimeout(vWatch); vWatch = null; vRec = null; vBusy = false; $("vGo").textContent = "🎤 누르고 말하기"; }
+  function stopListen() { vLoop = false; if (VL && VL.voiceBusy()) VL.voiceStop(); }
   function warn(msg) {
     const box = $("vBox"); box.style.display = "";
     box.insertAdjacentHTML("beforeend", `<div class="vw">${vEsc(msg)}</div>`);
@@ -1176,9 +1169,6 @@ if (me.subs.length) loadMine().then(showDebug); else showDebug();
     }
     if (vLoop) setTimeout(listen, 600);   // "신청 완료"라고 할 때까지 이어서 들어요
   }
-  window.onMatbapVoice = t => { if (t) apply(t); };
-  window.onMatbapVoiceError = m => { vLoop = false; warn(m || "말소리를 못 들었어요. 다시 눌러 주세요."); };
-  window.onMatbapVoiceEnd = () => { vLoop = false; };
   $("vGo").addEventListener("click", () => { if (vBusy) { stopListen(); return; } vLoop = true; listen(); });
   $("vBox").addEventListener("click", e => {
     if (e.target.id === "vMore") { vLoop = true; listen(); }
@@ -1188,7 +1178,7 @@ if (me.subs.length) loadMine().then(showDebug); else showDebug();
     }
   });
   // 말로 신청을 쓸 수 있는 기기에서만 전환 버튼을 보여 줘요 (옛 버전 앱에는 안 보여요)
-  if (hasNative() || VSR) import("./dsr-voice.js?v=2").then(m => { parse = m.parseDsrVoice; $("vSwitch").style.display = "flex"; }).catch(() => {});
+  Promise.all([import("./voice-listen.js?v=1"), import("./dsr-voice.js?v=2")]).then(([v, m]) => { VL = v; parse = m.parseDsrVoice; if (v.voiceCan()) $("vSwitch").style.display = "flex"; }).catch(() => {});
 }
 </script>
 <script src="biz.js?v=6"></script>
