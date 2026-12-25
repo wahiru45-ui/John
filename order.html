@@ -298,9 +298,16 @@ li.flash{animation:flash 1.2s ease}
 .bank b{font-size:18px;letter-spacing:.3px}
 .bank button{margin-top:8px;border:0;background:#2556a8;color:#fff;border-radius:10px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;min-height:42px}
 .hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+.rqHead{display:flex;align-items:center;gap:10px}
+.rqHead .rqT{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rqHead small,.saved .sv small{font-size:12.5px;color:var(--soft);font-weight:400}
+.rqHead b{font-size:15px;font-weight:500;word-break:keep-all;line-height:1.4}
+.rqEdit{flex:none;border:0;background:var(--chip);color:var(--ink);border-radius:10px;height:40px;padding:0 16px;font:700 15px "Noto Sans KR",sans-serif}
+.moreMenu{display:block;width:100%;min-height:48px;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:700 15px "Noto Sans KR",sans-serif}
 .saved{display:flex;align-items:center;gap:10px;background:#faf6ef;border:1.5px solid var(--line);border-radius:12px;padding:12px 12px 12px 14px;margin-top:12px}
 .saved .sv{flex:1;display:flex;flex-direction:column;font-size:16px;line-height:1.4}
 .saved .sv span{color:var(--soft);font-size:14px}
+.saved .sv b{word-break:keep-all}
 .saved button,.svdone{border:0;background:var(--chip);color:var(--ink);border-radius:10px;height:40px;padding:0 16px;font:700 15px "Noto Sans KR",sans-serif}
 .svdone{background:var(--ink);color:#fff;margin-left:6px}
 .svact{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--soft)}
@@ -437,22 +444,6 @@ li.flash{animation:flash 1.2s ease}
 <div class="panel" id="checkout">
   <div class="ptop"><div class="wrap"><button class="back" data-close>← 메뉴 더 담기</button><h3>주문서</h3></div></div>
   <div class="wrap">
-    <div class="box"><h4>담은 메뉴</h4><div id="cartList"></div>
-      <div class="money">
-        <div class="row"><span>상품 금액</span><span id="mSub"></span></div>
-        <div class="row disc" id="mDiscRow"><span>결제 할인</span><span id="mDisc"></span></div>
-        <div class="row disc hide" id="mStampRow"><span>🎟 스탬프 할인</span><span id="mStamp"></span></div>
-        <div class="row disc hide" id="mAppRow"><span id="mAppLbl">📱 앱 주문 할인</span><span id="mApp"></span></div>
-        <div class="row hide" id="mBaseRow"><span>배달비<small class="sub" id="mBaseHint"></small></span><span id="mBase"></span></div>
-        <div class="mGood hide" id="mGood"></div>
-        <div class="mNudge hide" id="mNudge"></div>
-        <div class="row disc hide" id="mCrRow"><span>💰 적립금 사용</span><span id="mCr"></span></div>
-        <div class="row final"><span>결제 금액</span><span id="mTotal"></span></div>
-      </div>
-      <label class="crBox hide" id="crBox"><input type="checkbox" id="crUse" checked><span><b id="crTxt"></b><small id="crSub"></small></span></label>
-      <div class="stamp hide" id="stampCk"></div>
-    </div>
-
     <div class="box" id="howBox"><h4>받는 방법</h4>
       <div class="seg">
         <label><input type="radio" name="how" value="delivery" checked><span>배달</span></label>
@@ -465,8 +456,8 @@ li.flash{animation:flash 1.2s ease}
         <label class="wh" id="whDinner"><input type="radio" name="when" value="dinner"><span><b>📅 저녁 예약 7~9시</b><small id="whDinnerS"></small></span><em>배달비 0원</em></label>
       </div>
       <div class="saved hide" id="savedCard">
-        <div class="sv"><b id="svName"></b><span id="svPhone"></span><span id="svAddr"></span></div>
-        <button type="button" id="svEdit">수정</button>
+        <div class="sv"><small>받는 곳</small><b id="svAddr"></b><span id="svWho"></span><span id="svDoor"></span></div>
+        <button type="button" id="svEdit">바꾸기</button>
       </div>
       <p class="geo hide" id="geoInfo"></p>
       <div id="custFields">
@@ -484,25 +475,38 @@ li.flash{animation:flash 1.2s ease}
       </div>
     </div>
 
-    <div class="box"><h4 style="margin-bottom:8px">가게 요청사항</h4>
+    <div class="box" id="shopReqBox">
+      <div class="rqHead"><div class="rqT"><small>가게 요청사항</small><b id="shopSum"></b><b id="shopMemo" class="hide"></b></div><button type="button" class="rqEdit" data-rqt="shopReqBody">바꾸기</button></div>
+      <div id="shopReqBody" class="hide" style="margin-top:10px">
       <div class="opt2"><b>수저·포크</b><div class="rqs"><label class="rq"><input type="radio" name="spoon" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="spoon" value="no"><span>필요 없어요</span></label></div></div>
       <div class="opt2"><b>기본 반찬</b><div class="rqs"><label class="rq"><input type="radio" name="sides" value="yes" checked><span>필요해요</span></label><label class="rq"><input type="radio" name="sides" value="no"><span>필요 없어요</span></label></div></div>
       <label class="field" style="margin-top:8px"><textarea id="memo" placeholder="예: 덜 맵게, 밥 많이 주세요"></textarea></label>
       <p style="margin:4px 2px 0;font-size:12px;color:var(--soft)">적은 내용은 다음 주문 때도 그대로 남아 있어요. 바꾸려면 고쳐 쓰면 돼요.</p>
+      </div>
     </div>
-    <div class="box" id="riderBox"><h4 style="margin-bottom:8px">🛵 배달 기사님께</h4>
-      <p id="riderNote" class="hide" style="margin:0 0 6px;font-size:13px;color:var(--red)">만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요.</p>
+    <div class="box" id="riderBox">
+      <div class="rqHead"><div class="rqT"><small>라이더 요청사항</small><b id="riderSum"></b></div><button type="button" class="rqEdit" data-rqt="riderReqBody">바꾸기</button></div>
+      <p id="riderNote" class="hide" style="margin:8px 0 0;font-size:13px;color:var(--red)">만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요.</p>
+      <div id="riderReqBody" class="hide" style="margin-top:10px">
       <div class="rqs"><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 벨 눌러 주세요" checked><span>문 앞 + 벨</span></label><label class="rq"><input type="radio" name="rider" value="문 앞에 두고 노크해 주세요"><span>문 앞 + 노크</span></label><label class="rq"><input type="radio" name="rider" value="벨·노크 없이 문 앞에만 두고 가 주세요"><span>문 앞에만 (벨·노크 X)</span></label><label class="rq"><input type="radio" name="rider" value="직접 받을게요"><span>직접 받을게요</span></label><label class="rq"><input type="radio" name="rider" value="도착하면 전화 주세요"><span>도착하면 전화</span></label><label class="rq"><input type="radio" name="rider" value="직접 입력"><span>직접 입력</span></label></div>
       <label class="field hide" id="riderTxtF" style="margin-top:8px"><input id="riderTxt" maxlength="80" placeholder="예: 공동현관 비밀번호 #1234, 경비실에 맡겨 주세요"></label>
+      </div>
+    </div>
+
+    <div class="box"><h4>담은 메뉴</h4><div id="cartList"></div>
+      <div class="mGood hide" id="mGood"></div>
+      <div class="mNudge hide" id="mNudge"></div>
+      <button type="button" class="moreMenu" data-close>+ 다른 메뉴 더 담기</button>
     </div>
 
     <div class="box" id="payBox"><h4 style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px">결제 방법 <small style="font-size:12.5px;font-weight:600;color:var(--red)">앱 결제는 현대카드만 아직 안 돼요</small></h4>
-      <div class="seg" style="--n:3">
+      <div class="seg">
+        <label class="hide" id="tossPick"><input type="radio" name="pay" value="toss"><span>앱에서 바로 결제<br><small style="font-weight:600;font-size:12px">카드<em id="tossTag" class="hide" style="font-style:normal"> · 테스트</em></small></span></label>
+        <label><input type="radio" name="pay" value="transfer"><span>계좌이체<br><small style="font-weight:600;font-size:12px">미리 보내기</small></span></label>
         <label><input type="radio" name="pay" value="card" checked><span>만나서<br>카드결제</span></label>
         <label><input type="radio" name="pay" value="cash"><span>만나서<br>현금</span></label>
-        <label><input type="radio" name="pay" value="transfer"><span>계좌이체<br><small style="font-weight:600;font-size:12px">미리 보내기</small></span></label>
       </div>
-      <label class="tossPick hide" id="tossPick"><input type="radio" name="pay" value="toss"><span>💳 <b>앱에서 바로 결제</b> <small style="font-weight:400;font-size:inherit">(카드)</small><em id="tossTag2" style="display:table;margin:6px auto 0;white-space:normal;line-height:1.45;text-align:center;padding:4px 12px;border-radius:10px">국민·신한·하나·BC·삼성·롯데·농협·우리카드 가능<br>현대는 곧 열려요</em><em id="tossTag" class="hide">테스트</em></span></label>
+      <p class="hint hide" id="tossTag2" style="word-break:keep-all">앱 결제: 국민·신한·하나·BC·삼성·롯데·농협·우리카드 가능 · 현대는 곧 열려요</p>
       <div id="tossBox" class="hide"><div id="tossMethods"></div><div id="tossAgree"></div></div>
       <div class="soon" aria-disabled="true">💳 <b>앱에서 바로 결제</b> (카드·간편결제) <span>12월 중순 오픈 예정</span></div>
       <p class="hint" id="payHint"></p>
@@ -526,6 +530,19 @@ li.flash{animation:flash 1.2s ease}
           <label class="field"><span id="rcLabel">휴대폰 번호</span><input id="rcNo" inputmode="numeric" placeholder="숫자만 입력"></label>
         </div>
       </div>
+    </div>
+    <div class="box" id="moneyBox">
+      <div class="money" style="border-top:0;margin-top:0;padding-top:0">
+        <div class="row"><span>상품 금액</span><span id="mSub"></span></div>
+        <div class="row disc" id="mDiscRow"><span>결제 할인</span><span id="mDisc"></span></div>
+        <div class="row disc hide" id="mStampRow"><span>🎟 스탬프 할인</span><span id="mStamp"></span></div>
+        <div class="row disc hide" id="mAppRow"><span id="mAppLbl">📱 앱 주문 할인</span><span id="mApp"></span></div>
+        <div class="row hide" id="mBaseRow"><span>배달비<small class="sub" id="mBaseHint"></small></span><span id="mBase"></span></div>
+        <div class="row disc hide" id="mCrRow"><span>💰 적립금 사용</span><span id="mCr"></span></div>
+        <div class="row final"><span>결제 금액</span><span id="mTotal"></span></div>
+      </div>
+      <label class="crBox hide" id="crBox"><input type="checkbox" id="crUse" checked><span><b id="crTxt"></b><small id="crSub"></small></span></label>
+      <div class="stamp hide" id="stampCk"></div>
     </div>
     <p class="err" id="err"></p>
     <label class="agreeBox"><input type="checkbox" id="agreeAll"><span><b>[필수] 주문 내용을 확인했으며, 아래 내용에 모두 동의합니다.</b><br>
@@ -2134,7 +2151,7 @@ function renderCart() {
   $("mNudge").classList.toggle("hide", !sh && !goal);
   const far = val("how") === "delivery" && G.status === "far", ab = areaBlock();
   $("submit").disabled = !open || !!sh || far || !!ab;
-  $("submit").textContent = !open ? "지금은 주문 시간이 아니에요" : sh ? `${won(minOrder())} 이상 주문할 수 있어요` : far ? "배달 가능 거리를 넘었어요" : ab ? `${ab.to}부터 ${ab.area} 배달할 수 있어요` : `${won(pay)} 주문하기`;
+  $("submit").textContent = !open ? "지금은 주문 시간이 아니에요" : sh ? `${won(minOrder())} 이상 주문할 수 있어요` : far ? "배달 가능 거리를 넘었어요" : ab ? `${ab.to}부터 ${ab.area} 배달할 수 있어요` : `${won(pay)} ${val("pay") === "toss" && pay > 0 ? "결제하기" : "주문하기"}`;
 }
 // ===== 폰 뒤로가기: 열린 창(주문서·주소검색·완료·알림)을 하나씩 닫아요 =====
 // 창을 열 때 방문 기록에 한 칸을 남겨 두고, 뒤로가기를 누르면 그 창만 닫아요.
@@ -2246,7 +2263,7 @@ const TOSS_CK = "live_gck_c19BLMAHFIDr4nySKtZNYuiAE6ssQqKvOf";   // 라이브 �
 const TOSS_TEST = TOSS_CK.startsWith("test_");
 const TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";   // 결제 승인 서버 주소 (Cloudflare Worker). 비어 있으면 승인 없이 주문만 넣어요(테스트용)
 const TOSS_ON = true;   // 카드사 심사를 위해 모든 손님에게 결제창을 보여줘요 (테스트 키일 동안은 "테스트" 표시)
-if (TOSS_ON) { $("tossPick").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
+if (TOSS_ON) { $("tossPick").classList.remove("hide"); $("tossTag2").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
 let tossW = null, tossReady = null;
 const tossAmount = () => payOf(subTotal());
 function loadTossSdk() {
@@ -2374,6 +2391,7 @@ function syncForm() {
   $("riderNote").textContent = hasAlc ? "주류가 있어서 문 앞 두기는 안 돼요. 기사님이 신분증을 확인해요." : "만나서 결제는 직접 받아야 해서 문 앞 두기는 안 돼요. 문 앞에 두려면 아래 결제 방법에서 계좌이체나 앱 결제를 골라 주세요.";
   $("riderNote").classList.toggle("hide", !noDoor);
   $("riderTxtF").classList.toggle("hide", val("rider") !== "직접 입력");
+  reqSum();
   $("payHint").textContent = PAYHINT[pay];
   $("bankBox").classList.toggle("hide", pay !== "transfer");
   $("receiptBox").classList.toggle("hide", pay === "card" || pay === "toss");
@@ -2384,7 +2402,21 @@ function syncForm() {
   $("rcLabel").textContent = biz ? "사업자등록번호 (10자리)" : "휴대폰 번호";
   $("rcNo").placeholder = biz ? "1234567890" : "01012345678";
 }
-document.querySelectorAll("#checkout input[type=radio]").forEach(r => r.addEventListener("change", () => { syncForm(); showInfo(); saveInfo(); checkGeo(true); }));
+// 요청사항 한 줄 요약 (주문서를 짧게): [바꾸기]를 눌러야 고르는 칸이 열려요
+function reqSum() {
+  const memo = $("memo").value.trim();
+  $("shopSum").textContent = `수저·포크 ${val("spoon") === "no" ? "빼기" : "필요"} · 기본 반찬 ${val("sides") === "no" ? "빼기" : "필요"}`;
+  $("shopMemo").textContent = memo; $("shopMemo").classList.toggle("hide", !memo);
+  const r = val("rider"), rt = $("riderTxt").value.trim();
+  $("riderSum").textContent = r === "직접 입력" ? (rt || "직접 입력 — [바꾸기]를 눌러 적어 주세요") : r;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-rqt]"); if (!b) return;
+  const body = $(b.dataset.rqt), open = body.classList.toggle("hide") === false;
+  b.textContent = open ? "접기" : "바꾸기";
+});
+["memo", "riderTxt"].forEach(id => $(id).addEventListener("input", reqSum));
+document.querySelectorAll("#checkout input[type=radio]").forEach(r => r.addEventListener("change", () => { syncForm(); showInfo(); saveInfo(); checkGeo(true); renderCart(); }));
 syncForm();
 $("copyBank").onclick = async () => {
   try { await navigator.clipboard.writeText(SHOP.bankNo); $("copyBank").textContent = "복사됐어요"; }
@@ -2443,10 +2475,13 @@ function showInfo() {
   $("custFields").classList.toggle("hide", card);
   $("svDone").classList.toggle("hide", !infoOK());
   if (card) {
-    $("svName").textContent = $("cName").value.trim() || "이름 없음";
-    $("svPhone").textContent = fmtPhone(digits($("cPhone").value));
-    $("svAddr").textContent = val("how") === "delivery" ? fullAddr() : "포장 (가게에서 받아가요)";
+    const dlv = val("how") === "delivery", door = $("cDoor").value.trim();
+    $("svAddr").textContent = dlv ? fullAddr() : "포장 (가게에서 받아가요)";
+    $("svWho").textContent = `${$("cName").value.trim() || "이름 없음"} · ${fmtPhone(digits($("cPhone").value))}`;
+    $("svDoor").textContent = dlv ? `공동현관 비밀번호 ${door || "없음"}` : "";
+    $("svDoor").classList.toggle("hide", !dlv);
   }
+  reqSum();
 }
 let saveT;
 ["cName", "cPhone", "cAddr", "cAddr2", "cDoor", "depositor", "rcNo"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(saveT); saveT = setTimeout(saveInfo, 300); $("svDone").classList.toggle("hide", !infoOK()); }));
