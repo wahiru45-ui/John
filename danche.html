@@ -624,6 +624,9 @@ const pcHide = () => { pcLayer.style.display = "none"; };
 const pcClose = () => { if (history.state && history.state.pc) history.back(); else pcHide(); };
 window.addEventListener("popstate", () => { if (pcLayer.style.display !== "none") pcHide(); });
 document.getElementById("pcClose").onclick = pcClose;
+// ===== 배달 지역: 광주광역시만 =====
+const isGwangju = t => /^\s*광주(광역시)?(\s|$)/.test(String(t || ""));
+const GJ_MSG = "죄송해요. 광주광역시 안에서만 배달해 드려요.\n광주 주소로 다시 골라 주세요.\n\n문의 010-6572-5152";
 document.getElementById("findAddr").onclick = () => {
   if (!window.daum || !daum.Postcode) { alert("주소 찾기를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); return; }
   try { history.pushState({ pc: 1 }, ""); } catch {}
@@ -631,6 +634,7 @@ document.getElementById("findAddr").onclick = () => {
   const box = document.getElementById("pcBox"); box.innerHTML = "";
   new daum.Postcode({
     oncomplete: data => {
+      if (!isGwangju(data.sido)) { alert(GJ_MSG); return; }   // 광주광역시 안에서만 배달해요 (경기 광주시는 시·도가 '경기'라서 걸러져요)
       let a = data.roadAddress || data.jibunAddress || data.address;
       const extra = [data.bname, data.buildingName].filter(Boolean).join(", ");
       if (data.roadAddress && extra) a += ` (${extra})`;
@@ -758,6 +762,7 @@ async function loadMine() {
 document.getElementById("submit").addEventListener("click", async () => {
   if (document.getElementById("addrMain").value.trim()) syncAddr();
   const v = id => document.getElementById(id).value.trim();
+  if (document.getElementById("addrMain").value.trim() && !isGwangju(document.getElementById("addrMain").value)) { alert(GJ_MSG); return; }
   if (!v("company") || !v("name") || !v("phone") || !v("addr")) { alert("회사·단체 이름, 담당자 이름·연락처를 넣고 🔍 주소 찾기로 주소를 골라 주세요."); return; }
   const few = pickedSlots().filter(k => slotCount(k) < MIN_QTY);
   if (few.length) { alert(`단체 주문은 한 번에 ${MIN_QTY}개부터예요.\n${few.map(k => `${label(slotDate(k))} ${slotMeal(k)} ${slotCount(k)}개`).join("\n")}\n개수를 늘려 주세요. 적은 개수는 가게로 전화 주세요 (010-6572-5152).`); return; }
