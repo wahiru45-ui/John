@@ -276,6 +276,10 @@ li.flash{animation:flash 1.2s ease}
 .seg span{display:flex;flex-direction:column;justify-content:center;min-height:52px;line-height:1.25;text-align:center;padding:10px 4px;border:1.5px solid var(--line);border-radius:12px;font-weight:700;font-size:15px;transition:background .15s,color .15s}
 .seg input:checked+span{border-color:var(--red);background:var(--red);color:#fff}
 .seg input:focus-visible+span{outline:2px solid var(--ink)}
+.seg .meetPick{display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;min-height:52px;line-height:1.25;padding:10px 4px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:background .15s,color .15s}
+.seg .meetPick.on{border-color:var(--red);background:var(--red);color:#fff}
+.meetRow{margin-top:8px;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:#fffaf6}
+.meetQ{margin:0 0 8px;font-size:13.5px;font-weight:600;word-break:keep-all}
 .field{display:block;margin-top:10px}
 .field span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
 .field input,.field textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
@@ -500,11 +504,17 @@ li.flash{animation:flash 1.2s ease}
     </div>
 
     <div class="box" id="payBox"><h4 style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px">결제 방법 <small style="font-size:12.5px;font-weight:600;color:var(--red)">앱 결제는 현대카드만 아직 안 돼요</small></h4>
-      <div class="seg">
-        <label class="hide" id="tossPick"><input type="radio" name="pay" value="toss"><span>앱에서 바로 결제<br><small style="font-weight:600;font-size:12px">카드<em id="tossTag" class="hide" style="font-style:normal"> · 테스트</em></small></span></label>
-        <label><input type="radio" name="pay" value="transfer"><span>계좌이체<br><small style="font-weight:600;font-size:12px">미리 보내기</small></span></label>
-        <label><input type="radio" name="pay" value="card" checked><span>만나서<br>카드결제</span></label>
-        <label><input type="radio" name="pay" value="cash"><span>만나서<br>현금</span></label>
+      <div class="seg" id="paySeg" style="--n:3">
+        <label class="hide" id="tossPick"><input type="radio" name="pay" value="toss"><span>앱카드결제<em id="tossTag" class="hide" style="font-style:normal;font-size:12px">테스트</em></span></label>
+        <label><input type="radio" name="pay" value="transfer"><span>계좌이체</span></label>
+        <button type="button" class="meetPick" id="meetPick" aria-pressed="true">만나서 결제</button>
+      </div>
+      <div id="meetRow" class="meetRow">
+        <p class="meetQ">만나서 어떻게 결제하실까요?</p>
+        <div class="seg">
+          <label><input type="radio" name="pay" value="card" checked><span>카드</span></label>
+          <label><input type="radio" name="pay" value="cash"><span>현금</span></label>
+        </div>
       </div>
       <p class="hint hide" id="tossTag2" style="word-break:keep-all">앱 결제: 국민·신한·하나·BC·삼성·롯데·농협·우리카드 가능 · 현대는 곧 열려요</p>
       <div id="tossBox" class="hide"><div id="tossMethods"></div><div id="tossAgree"></div></div>
@@ -2263,6 +2273,8 @@ const TOSS_CK = "live_gck_c19BLMAHFIDr4nySKtZNYuiAE6ssQqKvOf";   // 라이브 �
 const TOSS_TEST = TOSS_CK.startsWith("test_");
 const TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";   // 결제 승인 서버 주소 (Cloudflare Worker). 비어 있으면 승인 없이 주문만 넣어요(테스트용)
 const TOSS_ON = true;   // 카드사 심사를 위해 모든 손님에게 결제창을 보여줘요 (테스트 키일 동안은 "테스트" 표시)
+$("meetPick").addEventListener("click", () => { const r = document.querySelector(`input[name=pay][value="${lastMeet}"]`); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); });
+if (!TOSS_ON) $("paySeg").style.setProperty("--n", 2);
 if (TOSS_ON) { $("tossPick").classList.remove("hide"); $("tossTag2").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
 let tossW = null, tossReady = null;
 const tossAmount = () => payOf(subTotal());
@@ -2376,7 +2388,8 @@ async function tossConfirm(body) {
   throw Object.assign(new Error(net && net.message || "연결 실패"), { unsure: true });
 }
 
-const PAYHINT = { toss: "지금은 국민·신한·하나·BC·삼성·롯데·농협·우리카드로 결제할 수 있어요(SC·IBK기업 등 BC 계열 포함). 현대카드는 카드사 심사 중이라 '만나서 카드결제'를 골라 주세요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
+const PAYHINT = { toss: "지금은 국민·신한·하나·BC·삼성·롯데·농협·우리카드로 결제할 수 있어요(SC·IBK기업 등 BC 계열 포함). 현대카드는 카드사 심사 중이라 '만나서 결제'에서 카드를 골라 주세요.", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
+let lastMeet = "card";   // 만나서 결제에서 마지막으로 고른 것 (카드·현금)
 function syncForm() {
   const pay = val("pay");
   $("addrField").classList.toggle("hide", val("how") !== "delivery");
@@ -2384,6 +2397,9 @@ function syncForm() {
   $("riderBox").classList.toggle("hide", val("how") !== "delivery");
   // 만나서 결제(카드·현금)면 문 앞에 두기 3가지는 못 고르게
   const meet = pay === "card" || pay === "cash";
+  if (meet) lastMeet = pay;
+  $("meetPick").classList.toggle("on", meet); $("meetPick").setAttribute("aria-pressed", meet ? "true" : "false");
+  $("meetRow").classList.toggle("hide", !meet);
   const hasAlc = [...cart.keys()].some(id => items[id].alc);
   const noDoor = meet || hasAlc;
   document.querySelectorAll('input[name=rider]').forEach((r, i) => { const off = noDoor && i < 3; r.disabled = off; r.closest(".rq").classList.toggle("off", off); });
