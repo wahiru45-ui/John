@@ -2697,7 +2697,7 @@ setInterval(rvBar, 60000); rvBar();
 let rvCur = null, rvStar = 0;
 // 리뷰 사진: 폰에서 고른 사진을 작게 줄여서(긴 쪽 1000, 240KB 이하) 3장까지 같이 올려요
 let rvPics = [];
-const RV_PIC_MAX = 3, RV_PIC_LEN = 240000, RV_PIC_HEAD = "data:image/jpeg;base64,";
+const RV_PIC_MAX = 3, RV_PIC_LEN = 140000, RV_PIC_HEAD = "data:image/jpeg;base64,";
 function rvPhDraw() {
   $("rvPh").innerHTML = rvPics.map((p, i) => `<div class="p"><img src="${p}" alt="올릴 사진 ${i + 1}"><button type="button" data-rvpx="${i}" aria-label="사진 ${i + 1} 빼기">×</button></div>`).join("")
     + (rvPics.length < RV_PIC_MAX ? `<button type="button" class="add" id="rvAdd"><i>+</i>사진 추가</button>` : "");
@@ -2707,7 +2707,7 @@ function rvShrink(file) {
     const url = URL.createObjectURL(file), im = new Image();
     im.onload = () => {
       try {
-        for (const [side, q] of [[1000, .72], [800, .68], [640, .62], [480, .55]]) {
+        for (const [side, q] of [[800, .7], [720, .64], [640, .58], [480, .52], [400, .45]]) {
           const k = Math.min(1, side / Math.max(im.width, im.height)), c = document.createElement("canvas");
           c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
           c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);

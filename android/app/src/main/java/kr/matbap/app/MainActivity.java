@@ -300,6 +300,12 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> voiceTimedFinish());
         }
 
+        // 지금 깔린 앱이 몇 번째 버전인지 (가게 메뉴가 새 버전 안내를 띄울 때 봐요)
+        @android.webkit.JavascriptInterface
+        public int getVersion() {
+            return BuildConfig.VERSION_CODE;
+        }
+
         @android.webkit.JavascriptInterface
         public boolean isApp() {
             return true;

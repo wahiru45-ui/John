@@ -1972,6 +1972,11 @@ function avApply(text) {
     if (hit) { pick(hit.l[0]); t = t.split(hit.x).join(" "); }
   }
   const r = parseDsr(t, { today: ymd(new Date()) });
+  // 지난 날짜를 말하면 내년 날짜로 잡혀요. 두 달 넘게 먼 날짜는 넣지 않고 다시 물어봐요
+  { const lim = new Date(); lim.setDate(lim.getDate() + 62); const far = ymd(lim), gone = [];
+    r.groups.forEach(g => { if (g.dates) { gone.push(...g.dates.filter(d => d > far)); g.dates = g.dates.filter(d => d <= far); } });
+    r.groups = r.groups.filter(g => !g.dates || g.dates.length);
+    if (gone.length) vA.msgs.push("이미 지났거나 너무 먼 날짜라서 넣지 않았어요: " + gone.map(d => avLong(d)).join(", ") + " · 날짜를 다시 말해 주세요."); }
   vA.heard = String(text || "").trim();
   const onlyMeal = r.groups.length === 1 && !r.groups[0].dates && !r.groups[0].items.length && r.groups[0].meal;
   if (vA.pend && onlyMeal) { vA.pend.forEach(p => avPut(p.dates, onlyMeal, p.items)); vA.ctx = { dates: vA.pend[0].dates, meal: onlyMeal }; vA.pend = null; }
