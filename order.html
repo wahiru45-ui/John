@@ -2173,7 +2173,8 @@ const RAW_CLOSE = {
   done: () => { $("donePanel").classList.remove("on"); document.body.style.overflow = ""; doneId = null; payPanel({}, false); window.scrollTo({ top: 0, behavior: "smooth" }); },
   alert: () => $("alertBox").classList.remove("on"),
   rv: () => { $("rvPanel").classList.remove("on"); document.body.style.overflow = ""; },
-  rvw: () => $("rvWrite").classList.remove("on")
+  rvw: () => $("rvWrite").classList.remove("on"),
+  zoom: () => $("rvZoom").classList.remove("on")   // 크게 본 리뷰 사진
 };
 function pushLayer(name) {
   if (layers[layers.length - 1] === name) return;
@@ -2723,8 +2724,8 @@ function rvShrink(file) {
 document.addEventListener("click", e => {
   if (e.target.closest("#rvAdd")) { $("rvFile").value = ""; $("rvFile").click(); return; }
   const x = e.target.closest("[data-rvpx]"); if (x) { rvPics.splice(+x.dataset.rvpx, 1); rvPhDraw(); return; }
-  const z = e.target.closest("[data-rvzoom]"); if (z) { $("rvZoom").querySelector("img").src = z.src; $("rvZoom").classList.add("on"); return; }
-  if (e.target.closest("#rvZoom")) $("rvZoom").classList.remove("on");
+  const z = e.target.closest("[data-rvzoom]"); if (z) { $("rvZoom").querySelector("img").src = z.src; $("rvZoom").classList.add("on"); pushLayer("zoom"); return; }
+  if (e.target.closest("#rvZoom.on")) popLayer("zoom");
 });
 $("rvFile").addEventListener("change", async e => {
   const files = [...e.target.files].filter(f => /^image\//.test(f.type)).slice(0, RV_PIC_MAX - rvPics.length);
