@@ -1423,9 +1423,9 @@ function applyVoice(text) {
   }
   if (vLoop) setTimeout(startVoice, 500);   // 아직 "주문 완료"가 아니면 이어서 들어요
 }
-// 듣기: 10초 동안 듣고(남은 시간을 버튼에 보여 줘요), "주문 완료"가 아니면 이어서 또 10초를 들어요
+// 듣기: 15초 동안 듣고(남은 시간을 버튼에 보여 줘요), "주문 완료"가 아니면 이어서 또 15초를 들어요
 let VL = null; import("./voice-listen.js?v=1").then(m => { VL = m; }).catch(() => {});
-const VBTN = '🎤 말로 주문 · 끝에 "주문 완료"', VSEC = 10;
+const VBTN = '🎤 말로 주문 · 끝에 "주문 완료"', VSEC = 15;
 function startVoice() {
   if (!VL) { note("잠시 뒤 다시 눌러 주세요.", true); return; }
   const b = $("voiceBtn");

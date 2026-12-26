@@ -1061,7 +1061,7 @@ if (me.subs.length) loadMine().then(showDebug); else showDebug();
 // "12월 25일 점심 발열도시락 2개 보온도시락 2개" … 다 말하고 "신청 완료"라고 하면 신청돼요.
 {
   const $ = id => document.getElementById(id);
-  let VL = null;   // 10초 듣기 (voice-listen.js)
+  let VL = null;   // 15초 듣기 (voice-listen.js)
   let parse = null, vLoop = false, vCtx = { dates: null, meal: null }, vPend = null, vUndo = null, vBusy = false;
   const vEsc = x => String(x ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const menuById = Object.fromEntries(MENUS.map(m => [m.id, m]));
@@ -1094,8 +1094,8 @@ if (me.subs.length) loadMine().then(showDebug); else showDebug();
     } catch { go(); }
   }
 
-  // 10초 동안 듣고(남은 시간을 버튼에 보여 줘요), "신청 완료"가 아니면 이어서 또 10초를 들어요
-  const VGO = "🎤 누르고 말하기", VSEC = 10;
+  // 15초 동안 듣고(남은 시간을 버튼에 보여 줘요), "신청 완료"가 아니면 이어서 또 15초를 들어요
+  const VGO = "🎤 누르고 말하기", VSEC = 15;
   function listen() {
     if (!VL || vBusy) return;
     const b = $("vGo");

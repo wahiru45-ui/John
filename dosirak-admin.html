@@ -1920,9 +1920,9 @@ function avSay(text, then) {
     setTimeout(go, 4000);
   } catch { go(); }
 }
-// 10초 동안 듣고(남은 시간을 버튼에 보여 줘요), "신청 완료"가 아니면 이어서 또 10초를 들어요
+// 15초 동안 듣고(남은 시간을 버튼에 보여 줘요), "신청 완료"가 아니면 이어서 또 15초를 들어요
 let AVL = null; import("./voice-listen.js?v=1").then(m => { AVL = m; }).catch(() => {});
-const AVSEC = 10;
+const AVSEC = 15;
 function avListen() {
   if (!draft || editing !== "new" || !vA.mode || !AVL || vA.busy) return;
   const btn = () => document.getElementById("avGo");

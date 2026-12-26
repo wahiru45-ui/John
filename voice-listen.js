@@ -1,8 +1,8 @@
-// 말로 주문·말로 신청이 같이 쓰는 "정해진 시간 동안 듣기" (보통 10초).
+// 말로 주문·말로 신청이 같이 쓰는 "정해진 시간 동안 듣기" (보통 15초).
 // 듣는 동안 남은 시간을 1초마다 알려 주고(onTick), 말이 잠깐 끊겨도 시간이 남았으면 계속 들어요.
-//  - 새 가게 앱·새 손님 앱: 앱의 마이크로 10초 동안 들어요 (startVoiceTimed)
+//  - 새 가게 앱·새 손님 앱: 앱의 마이크로 15초 동안 들어요 (startVoiceTimed)
 //  - 예전 앱: 구글 음성 창을 띄워요 (시간 표시는 못 해요)
-//  - 크롬 같은 인터넷 화면: 브라우저 음성 인식으로 10초 동안 들어요
+//  - 크롬 같은 인터넷 화면: 브라우저 음성 인식으로 15초 동안 들어요
 const IN_APP = /MatbapApp\//.test(navigator.userAgent);
 const SR = IN_APP ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);   // 앱 안에서는 브라우저 음성 인식이 동작하지 않아요
 const nat = () => { try { return window.MatbapNative || null; } catch { return null; } };
@@ -13,7 +13,7 @@ export const voiceBusy = () => !!cur;
 /** 듣는 중에 부르면 바로 끝내고, 지금까지 들은 말을 onDone으로 돌려줘요 */
 export function voiceStop() { if (cur) cur.finish(); }
 
-export function voiceListen({ seconds = 10, onTick, onPartial, onDone, onError } = {}) {
+export function voiceListen({ seconds = 15, onTick, onPartial, onDone, onError } = {}) {
   if (cur) return;
   const n = nat();
   let left = seconds, timer = null, ended = false;
