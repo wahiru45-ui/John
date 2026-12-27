@@ -411,7 +411,7 @@ try { if (localStorage.getItem("mbj-staff") === "1") {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp, runTransaction, deleteField, getDocs, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp, runTransaction, deleteField, getDocs, limit, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -1510,9 +1510,16 @@ function shopOpen() {
   if (h.closed) return false;
   return h.close > h.open ? (hm >= h.open && hm < h.close) : hm >= h.open;
 }
+// 멈춤을 켠 시각을 "· 어제 21:02부터"처럼 보여 줘요 (기록이 있을 때만)
+function pauseSince() {
+  const t = Number(S.pausedAt) || 0; if (!t) return "";
+  const kst = x => new Date(x + 9 * 3600e3), a = kst(t), n = kst(Date.now()), day = x => Math.floor((x.getTime()) / 864e5), gap = day(n) - day(a);
+  const hm = a.toISOString().slice(11, 16), d = gap === 0 ? "" : gap === 1 ? "어제 " : `${a.getUTCMonth() + 1}/${a.getUTCDate()} `;
+  return ` · ${d}${hm}부터`;
+}
 function showState() {
   const o = shopOpen();
-  $("statePill").textContent = S.paused ? "주문 멈춤" : o ? "주문 받는 중" : "영업시간 아님";
+  $("statePill").textContent = S.paused ? "주문 멈춤" + pauseSince() : o ? "주문 받는 중" : "영업시간 아님";
   $("statePill").className = "state " + (o ? "open" : "shut");
 }
 function listenSettings() {
@@ -1520,6 +1527,23 @@ function listenSettings() {
     e => { console.error(e); $("statePill").textContent = "설정 규칙 확인 필요"; });
 }
 setInterval(showState, 30000);
+// 화면을 오래 켜 두거나 인터넷이 끊겼다 이어지면 바뀐 설정을 못 받을 때가 있어요.
+// 1분마다, 그리고 화면을 다시 볼 때·인터넷이 다시 이어질 때 서버에서 직접 읽어 맞춰요. 다르면 실시간 받기도 새로 걸어요.
+let setChk = 0;
+async function recheckSettings() {
+  if (!unsubS || document.hidden || Date.now() - setChk < 20000) return;
+  setChk = Date.now();
+  try {
+    const d = await getDocFromServer(doc(db, "settings", "shop")); if (!d.exists()) return;
+    const v = d.data(), stale = !!v.paused !== !!S.paused || JSON.stringify(v.hours || {}) !== JSON.stringify(S.hours || {});
+    S = { ...DEFAULTS, ...v }; showState();
+    if (stale) { try { unsubS(); } catch {} listenSettings(); }
+  } catch (e) { console.warn("설정 다시 확인 실패", e); }
+}
+setInterval(recheckSettings, 60000);
+document.addEventListener("visibilitychange", recheckSettings);
+window.addEventListener("online", recheckSettings);
+window.addEventListener("focus", recheckSettings);
 const TIMES = Array.from({ length: 49 }, (_, k) => String(Math.floor(k / 2)).padStart(2, "0") + (k % 2 ? ":30" : ":00"));
 const timeOpts = v => (TIMES.includes(v) ? TIMES : [...TIMES, v].sort()).map(t => `<option ${t === v ? "selected" : ""}>${t}</option>`).join("");
 // ===== 주문서 인쇄: 접수하면 영수증 프린터로 자동 인쇄 =====
@@ -1719,8 +1743,9 @@ function printLocal(o) {
 }
 $("testPrint").onclick = () => printOrder({ type: "delivery", code: "테스트", createdAt: null, items: [{ name: "제육볶음도시락", qty: 2 }, { name: "배추겉절이", qty: 1 }], subtotal: 34000, discount: 3000, deliveryTip: 2000, total: 33000, customer: { name: "테스트", phone: "01012345678", address: "광주 서구 쌍촌동 1325" }, payment: { method: "card" }, memo: "인쇄 테스트예요" });
 
+let pauseAtOpen = false;   // 설정을 열었을 때의 멈춤 값 (직접 건드렸을 때만 저장하려고)
 $("setBtn").onclick = () => {
-  $("sPause").checked = !!S.paused;
+  $("sPause").checked = pauseAtOpen = !!S.paused;
   drawTiers(tiersOf(S));
   drawTips(S.tips || DEFAULTS.tips);
   $("sMaxKm").value = S.maxKm ?? 7; $("sShop").value = S.shopAddr || DEFAULTS.shopAddr; $("sKey").value = S.kakaoKey || "";
@@ -1879,12 +1904,20 @@ $("sSave").onclick = async () => {
   const tiers = [...document.querySelectorAll("#sTiers .trow")].map(r => ({ min: Math.max(0, parseInt(r.querySelector(".tmin").value, 10) || 0), amount: Math.max(0, parseInt(r.querySelector(".tamt").value, 10) || 0) }))
     .filter(t => t.amount > 0).sort((a, b) => a.min - b.min);
   $("sSave").disabled = true; $("sSave").textContent = "저장 중…";
-  try { await setDoc(doc(db, "settings", "shop"), { hours, brk, paused: $("sPause").checked, minOrder: Math.max(0, parseInt($("sMin").value, 10) || 0), tiers,
+  try {
+    // 멈춤은 이 화면에서 직접 건드렸을 때만 바꿔요. 안 건드렸으면 서버에 지금 있는 값을 그대로 둬요
+    // (다른 기기에서 예전에 열어 둔 설정 화면으로 저장해도 멈춤이 멋대로 켜지거나 꺼지지 않게)
+    let now = S; try { const d = await getDocFromServer(doc(db, "settings", "shop")); if (d.exists()) now = d.data(); } catch {}
+    const touched = $("sPause").checked !== pauseAtOpen, paused = touched ? $("sPause").checked : !!now.paused;
+    const pz = touched ? (paused ? { pausedAt: Date.now() } : { resumedAt: Date.now() }) : {};
+    const keep = {}; for (const k of ["pausedAt", "resumedAt"]) if (now[k] != null) keep[k] = now[k];
+    await setDoc(doc(db, "settings", "shop"), { hours, brk, paused, ...keep, ...pz, minOrder: Math.max(0, parseInt($("sMin").value, 10) || 0), tiers,
       tips: readTips().filter(t => t.upto > 0).sort((a, b) => a.upto - b.upto), maxKm: Math.max(0, +$("sMaxKm").value || 0) || 7,
       shopAddr: $("sShop").value.trim() || DEFAULTS.shopAddr, kakaoKey: $("sKey").value.trim(),
       areaBlocks: [0, 1].map(i => ({ on: $(`ab${i}on`).checked && !!$(`ab${i}area`).value.trim(), area: $(`ab${i}area`).value.trim(), from: $(`ab${i}from`).value || "17:00", to: $(`ab${i}to`).value || "19:00", why: $(`ab${i}why`).value.trim() || "교통 혼잡" })).filter(b => b.area),
       baseFee: [{ min: 0, fee: Math.max(0, parseInt($("bf0").value, 10) || 0) }, { min: Math.max(0, parseInt($("bm1").value, 10) || 0), fee: Math.max(0, parseInt($("bf1").value, 10) || 0) }, { min: Math.max(0, parseInt($("bm2").value, 10) || 0), fee: Math.max(0, parseInt($("bf2").value, 10) || 0) }],
-      stamp: { on: $("stOn").checked, need: Math.min(10, Math.max(1, parseInt($("stNeed").value, 10) || 3)), amount: Math.max(0, parseInt($("stAmt").value, 10) || 0) }, updatedAt: serverTimestamp() }); closeSet(); }
+      stamp: { on: $("stOn").checked, need: Math.min(10, Math.max(1, parseInt($("stNeed").value, 10) || 3)), amount: Math.max(0, parseInt($("stAmt").value, 10) || 0) }, updatedAt: serverTimestamp() }); closeSet();
+  }
   catch (err) { console.error(err); $("sErr").textContent = "저장하지 못했어요. Firebase 규칙에 settings가 추가됐는지 확인해 주세요."; }
   finally { $("sSave").disabled = false; $("sSave").textContent = "설정 저장"; }
 };
