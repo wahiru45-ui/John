@@ -40,7 +40,7 @@ header{background:var(--red);color:#fff;padding:14px 0 12px}
 .status i{width:9px;height:9px;border-radius:50%;background:#7CE29C;box-shadow:0 0 0 3px rgba(124,226,156,.3)}
 .status.off i{background:#ffd34d;box-shadow:0 0 0 3px rgba(255,211,77,.3)}
 .status b{font-weight:700}
-.intro{margin-top:12px;position:relative;z-index:1}
+.intro{margin-top:8px;position:relative;z-index:1}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(80,40,10,.08);overflow:hidden}
 .facts div{padding:10px 6px;text-align:center;border-left:1px solid var(--line)}
 .facts div:first-child{border-left:0}
@@ -61,15 +61,28 @@ header{background:var(--red);color:#fff;padding:14px 0 12px}
 .paybox .pbn{font-size:13px;color:#7a5a20;margin:8px 0 0}
 .paybox.sent{background:#e3f5e9;border-color:#7cc59a}
 .trk .pbtn{margin-top:6px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;padding:8px 12px;font-size:14px}
+/* 첫 화면 배너: 글자 장면과 가게 광고 영상이 차례로 나와요 (누를 수 없음 · banner/list.json) */
+.adB{position:relative;height:96px;background:#2a211b;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}
+.adB .in{position:relative;height:100%;max-width:720px;margin:0 auto}
+.adB .adS{position:absolute;inset:0;display:flex;align-items:center;gap:14px;padding:0 16px;opacity:0;transition:opacity .5s}
+.adB .adS.on{opacity:1}
+.adB .adS.v{padding:0 14px 0 0}
+.adB .adS img{flex:none;height:96px;object-fit:cover;display:block;background:#3a2f27}
+.adB .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.adB .bd{align-self:flex-start;background:#f4c542;color:#2a211b;font-size:11px;font-weight:900;border-radius:6px;padding:2px 7px}
+.adB .tx b{font-size:19px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adB .adS.v .tx b{font-size:17px}
+.adB .tx span.sb{font-size:14px;color:#f4e9da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adB .pg{position:absolute;left:0;bottom:0;height:3px;width:0;background:#f4c542}
 .perk{margin-top:10px;background:#fff;border:1px solid #eadfcd;border-radius:16px;padding:4px 14px}
-.perk .deal{margin:0;background:none;border:0;border-radius:0;padding:10px 0 6px}
+.perk .deal{margin:0;background:none;border:0;border-radius:0;padding:8px 0 4px}
 .perk .deal:not(.hide)~.r:not(.hide){border-top:1px dashed #eee3d2}
-.perk .r{display:grid;grid-template-columns:74px 1fr;align-items:center;padding:7px 0;font-size:13px;color:var(--soft);word-break:keep-all}
+.perk .r{display:grid;grid-template-columns:74px 1fr;align-items:center;padding:5px 0;font-size:13px;color:var(--soft);word-break:keep-all}
 .perk .r~.r{border-top:1px dashed #eee3d2}
 .perk .r>b{font-weight:600;color:var(--soft)}
 .perk .nw{white-space:nowrap}
 .perk .rvPt{font-style:normal;font-weight:800;color:var(--red)}
-.perk .rsvL{display:block;color:var(--ink);font-weight:600;margin-top:2px;white-space:nowrap}
+.perk .rsvL{display:block;color:var(--ink);font-weight:600;margin-top:1px;white-space:nowrap}
 .perk .rsvL small{font-weight:400;color:var(--soft);font-size:12.5px}
 .perk .sd{display:inline-flex;gap:3px;vertical-align:-2px;margin-right:6px}
 .perk .sd i{width:13px;height:13px;border-radius:50%;border:1.5px dashed #d6b45a;display:inline-block}
@@ -93,7 +106,7 @@ header{background:var(--red);color:#fff;padding:14px 0 12px}
 .deal .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .deal .hd b{color:var(--red);font-size:15px}
 .deal .msg{font-size:13px;color:var(--ink);margin-top:2px;min-height:19px}
-.track{position:relative;height:8px;background:#f1ddd5;border-radius:99px;margin:14px 4px 0}
+.track{position:relative;height:8px;background:#f1ddd5;border-radius:99px;margin:11px 4px 0}
 .track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:99px;transition:width .35s ease}
 .track .mk{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:2.5px solid #e2b9ab;transition:border-color .3s,background .3s}
 .track .mk.on{border-color:var(--red);background:var(--red)}
@@ -372,6 +385,7 @@ li.flash{animation:flash 1.2s ease}
   <p class="tag" id="brandTag">매일 다른 반찬, 집밥 같은 든든한 한 끼</p>
   <div class="hdFacts"><span>배달 · 포장</span><span>최소 주문 <b id="factMin">13,000원</b></span><span id="hdHours"></span></div>
 </div></header>
+<div class="adB hide" id="adBanner" role="img" aria-label="맛있는밥집 광고"><div class="in" id="adIn"></div><i class="pg" id="adPg"></i></div>
 <div class="wrap intro">
   <div class="perk" id="perk">
     <div class="deal" id="deal">
@@ -2881,5 +2895,38 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
 <script src="biz.js?v=6"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
 <script src="install.js?v=7"></script>
+<script>
+// ===== 첫 화면 배너 =====
+// banner/list.json 의 장면을 차례대로 보여 줘요. 목록을 못 받거나 비어 있으면 배너가 안 보여요. 누를 수 없어요.
+(function () {
+  var box = document.getElementById("adBanner"), inn = document.getElementById("adIn"), pg = document.getElementById("adPg");
+  if (!box || !inn || !window.fetch) return;
+  fetch("banner/list.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    var items = ((d && d.items) || []).filter(function (x) { return x && x.title && (x.kind === "text" || (x.kind === "video" && /^[A-Za-z0-9_.-]+\.(webp|gif|jpg|jpeg|png)$/.test(x.src || ""))); }).slice(0, 12);
+    if (!items.length) return;
+    var secs = Math.min(15, Math.max(2, Number(d.secs) || 3)), els = [], pend = [];
+    items.forEach(function (x) {
+      var s = document.createElement("div"); s.className = "adS" + (x.kind === "video" ? " v" : "");
+      if (x.kind === "video") { var im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.style.width = Math.min(200, Math.max(60, Number(x.w) || 130)) + "px"; pend.push([im, "banner/" + x.src]); s.appendChild(im); }
+      var t = document.createElement("div"); t.className = "tx";
+      if (x.kind === "text") { var bd = document.createElement("span"); bd.className = "bd"; bd.textContent = "맛있는밥집"; t.appendChild(bd); }
+      var b = document.createElement("b"); b.textContent = String(x.title).slice(0, 30); t.appendChild(b);
+      if (x.sub) { var sb = document.createElement("span"); sb.className = "sb"; sb.textContent = String(x.sub).slice(0, 40); t.appendChild(sb); }
+      s.appendChild(t); inn.appendChild(s); els.push(s);
+    });
+    box.setAttribute("aria-label", "맛있는밥집 광고: " + items.map(function (x) { return x.title + (x.sub ? " " + x.sub : ""); }).join(", "));
+    var i = -1;
+    function show(n) {
+      els.forEach(function (e, k) { e.classList.toggle("on", k === n); }); i = n;
+      if (els.length > 1) { pg.style.transition = "none"; pg.style.width = "0"; void pg.offsetWidth; pg.style.transition = "width " + secs + "s linear"; pg.style.width = "100%"; }
+    }
+    show(0); box.classList.remove("hide");
+    // 영상(움직이는 그림)은 메뉴가 먼저 뜬 다음에 받아요
+    var load = function () { pend.forEach(function (p) { p[0].src = p[1]; }); };
+    if (document.readyState === "complete") setTimeout(load, 1200); else window.addEventListener("load", function () { setTimeout(load, 1200); });
+    if (els.length > 1) setInterval(function () { if (!document.hidden) show((i + 1) % els.length); }, secs * 1000);
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>

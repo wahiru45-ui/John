@@ -10,6 +10,7 @@
  3. 같이 쓰는 .js 를 부를 때 붙이는 번호(?v=)가 화면마다 같은지
  4. 파이어베이스 버전이 한 가지인지
  5. 열쇠 같은 비밀 값이 실수로 들어가지 않았는지
+ 6. 배달앱 배너 목록(banner/list.json)이 맞게 적혔는지, 영상 파일이 있고 가벼운지
 """
 import glob
 import os
@@ -114,6 +115,30 @@ for f in pages + scripts + sorted(glob.glob("*.json")) + sorted(glob.glob(".gith
         if re.search(pat, s):
             bad(f"{f} 에 {what} 같은 값이 들어 있어요. 올리면 안 돼요")
 print("   끝")
+
+# 6. 배너 목록
+print("6. 배너 목록 검사")
+import json
+try:
+    d = json.load(open("banner/list.json", encoding="utf8"))
+    items = d.get("items") or []
+    for n, x in enumerate(items, 1):
+        if x.get("kind") not in ("text", "video") or not x.get("title"):
+            bad(f"banner/list.json {n}번째 장면: kind(text·video)와 title 이 있어야 해요")
+        if x.get("kind") == "video":
+            f = "banner/" + str(x.get("src") or "")
+            if not os.path.isfile(f):
+                bad(f"banner/list.json {n}번째 장면의 영상 '{f}' 파일이 없어요")
+            elif os.path.getsize(f) > 400 * 1024:
+                bad(f"{f} 가 {os.path.getsize(f) // 1024}KB 예요. 배너 영상은 400KB 아래로 줄여 주세요")
+        for key in ("title", "sub"):
+            if len(str(x.get(key) or "")) > (17 if key == "title" else 22):
+                bad(f"banner/list.json {n}번째 장면의 {key} 가 너무 길어요 (좁은 폰에서 잘려요): {x.get(key)}")
+    print(f"   장면 {len(items)}개 확인")
+except FileNotFoundError:
+    print("   배너 목록 없음 (배너가 안 보여요)")
+except ValueError as e:
+    bad(f"banner/list.json 을 읽을 수 없어요: {e}")
 
 print()
 if problems:
