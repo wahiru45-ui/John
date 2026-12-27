@@ -123,17 +123,19 @@ try:
     d = json.load(open("banner/list.json", encoding="utf8"))
     items = d.get("items") or []
     for n, x in enumerate(items, 1):
-        if x.get("kind") not in ("text", "video") or not x.get("title"):
-            bad(f"banner/list.json {n}번째 장면: kind(text·video)와 title 이 있어야 해요")
-        if x.get("kind") == "video":
+        if x.get("kind") not in ("text", "video", "wide") or not x.get("title"):
+            bad(f"banner/list.json {n}번째 장면: kind(text·video·wide)와 title 이 있어야 해요")
+        if x.get("kind") in ("video", "wide"):
             f = "banner/" + str(x.get("src") or "")
             if not os.path.isfile(f):
                 bad(f"banner/list.json {n}번째 장면의 영상 '{f}' 파일이 없어요")
             elif os.path.getsize(f) > 400 * 1024:
                 bad(f"{f} 가 {os.path.getsize(f) // 1024}KB 예요. 배너 영상은 400KB 아래로 줄여 주세요")
+        if len(items) > 20:
+            bad("배너 장면은 20개까지예요"); break
         for key in ("title", "sub"):
             # 영상 장면은 왼쪽에 영상이 있어서 글 자리가 더 좁아요
-            limit = {"text": {"title": 17, "sub": 26}, "video": {"title": 16, "sub": 20}}.get(x.get("kind"), {}).get(key, 17)
+            limit = {"text": {"title": 17, "sub": 26}, "video": {"title": 16, "sub": 20}, "wide": {"title": 60, "sub": 60}}.get(x.get("kind"), {}).get(key, 17)
             if len(str(x.get(key) or "")) > limit:
                 bad(f"banner/list.json {n}번째 장면의 {key} 가 너무 길어요 (좁은 폰에서 잘려요): {x.get(key)}")
     print(f"   장면 {len(items)}개 확인")

@@ -67,6 +67,8 @@ header{background:var(--red);color:#fff;padding:14px 0 12px}
 .adB .adS{position:absolute;inset:0;display:flex;align-items:center;gap:14px;padding:0 16px;opacity:0;transition:opacity .5s}
 .adB .adS.on{opacity:1}
 .adB .adS.v{padding:0 14px 0 0}
+.adB .adS.w{padding:0;justify-content:center;background:#13132f}
+.adB .adS.w img{width:auto;max-width:100%;height:96px;object-fit:contain;background:#13132f}
 .adB .adS img{flex:none;height:96px;object-fit:cover;display:block;background:#3a2f27}
 .adB .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
 .adB .bd{align-self:flex-start;background:#f4c542;color:#2a211b;font-size:11px;font-weight:900;border-radius:6px;padding:2px 7px}
@@ -2902,11 +2904,12 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
   var box = document.getElementById("adBanner"), inn = document.getElementById("adIn"), pg = document.getElementById("adPg");
   if (!box || !inn || !window.fetch) return;
   fetch("banner/list.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    var items = ((d && d.items) || []).filter(function (x) { return x && x.title && (x.kind === "text" || (x.kind === "video" && /^[A-Za-z0-9_.-]+\.(webp|gif|jpg|jpeg|png)$/.test(x.src || ""))); }).slice(0, 12);
+    var items = ((d && d.items) || []).filter(function (x) { return x && x.title && (x.kind === "text" || ((x.kind === "video" || x.kind === "wide") && /^[A-Za-z0-9_.-]+\.(webp|gif|jpg|jpeg|png)$/.test(x.src || ""))); }).slice(0, 20);
     if (!items.length) return;
     var secs = Math.min(15, Math.max(2, Number(d.secs) || 3)), els = [];
     items.forEach(function (x) {
-      var s = document.createElement("div"); s.className = "adS" + (x.kind === "video" ? " v" : "");
+      var s = document.createElement("div"); s.className = "adS" + (x.kind === "video" ? " v" : x.kind === "wide" ? " w" : "");
+      if (x.kind === "wide") { var wi = document.createElement("img"); wi.alt = ""; wi.decoding = "async"; wi.dataset.src = "banner/" + x.src; s.appendChild(wi); inn.appendChild(s); els.push(s); return; }
       if (x.kind === "video") { var im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.style.width = Math.min(200, Math.max(60, Number(x.w) || 130)) + "px"; im.dataset.src = "banner/" + x.src; s.appendChild(im); }
       var t = document.createElement("div"); t.className = "tx";
       if (x.kind === "text") { var bd = document.createElement("span"); bd.className = "bd"; bd.textContent = "맛있는밥집"; t.appendChild(bd); }
@@ -2915,11 +2918,13 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
       s.appendChild(t); inn.appendChild(s); els.push(s);
     });
     box.setAttribute("aria-label", "맛있는밥집 광고: " + items.map(function (x) { return x.title + (x.sub ? " " + x.sub : ""); }).join(", "));
-    var i = -1;
+    var i = -1, i0 = 0;   // i0: 맨 처음 장면은 방금 받기 시작했으니 다시 틀지 않아요
     function show(n) {
       els.forEach(function (e, k) { e.classList.toggle("on", k === n); }); i = n;
       // 영상(움직이는 그림)은 지금 장면과 바로 다음 장면 것만 미리 받아요 (손님 데이터 아끼기)
       [n, (n + 1) % els.length].forEach(function (k) { var im = els[k].querySelector("img"); if (im && !im.src && im.dataset.src) im.src = im.dataset.src; });
+      // 지금 장면의 영상은 처음부터 다시 틀어요 (말풍선이 뜨는 순서가 맞게)
+      var cur = els[n].querySelector("img"); if (cur && cur.complete && cur.naturalWidth && n !== i0) { var u = cur.dataset.src; cur.src = ""; cur.src = u; } i0 = -1;
       if (els.length > 1) { pg.style.transition = "none"; pg.style.width = "0"; void pg.offsetWidth; pg.style.transition = "width " + secs + "s linear"; pg.style.width = "100%"; }
     }
     show(0); box.classList.remove("hide");
