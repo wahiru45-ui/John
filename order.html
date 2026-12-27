@@ -2904,10 +2904,10 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
   fetch("banner/list.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     var items = ((d && d.items) || []).filter(function (x) { return x && x.title && (x.kind === "text" || (x.kind === "video" && /^[A-Za-z0-9_.-]+\.(webp|gif|jpg|jpeg|png)$/.test(x.src || ""))); }).slice(0, 12);
     if (!items.length) return;
-    var secs = Math.min(15, Math.max(2, Number(d.secs) || 3)), els = [], pend = [];
+    var secs = Math.min(15, Math.max(2, Number(d.secs) || 3)), els = [];
     items.forEach(function (x) {
       var s = document.createElement("div"); s.className = "adS" + (x.kind === "video" ? " v" : "");
-      if (x.kind === "video") { var im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.style.width = Math.min(200, Math.max(60, Number(x.w) || 130)) + "px"; pend.push([im, "banner/" + x.src]); s.appendChild(im); }
+      if (x.kind === "video") { var im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.style.width = Math.min(200, Math.max(60, Number(x.w) || 130)) + "px"; im.dataset.src = "banner/" + x.src; s.appendChild(im); }
       var t = document.createElement("div"); t.className = "tx";
       if (x.kind === "text") { var bd = document.createElement("span"); bd.className = "bd"; bd.textContent = "맛있는밥집"; t.appendChild(bd); }
       var b = document.createElement("b"); b.textContent = String(x.title).slice(0, 30); t.appendChild(b);
@@ -2918,12 +2918,11 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
     var i = -1;
     function show(n) {
       els.forEach(function (e, k) { e.classList.toggle("on", k === n); }); i = n;
+      // 영상(움직이는 그림)은 지금 장면과 바로 다음 장면 것만 미리 받아요 (손님 데이터 아끼기)
+      [n, (n + 1) % els.length].forEach(function (k) { var im = els[k].querySelector("img"); if (im && !im.src && im.dataset.src) im.src = im.dataset.src; });
       if (els.length > 1) { pg.style.transition = "none"; pg.style.width = "0"; void pg.offsetWidth; pg.style.transition = "width " + secs + "s linear"; pg.style.width = "100%"; }
     }
     show(0); box.classList.remove("hide");
-    // 영상(움직이는 그림)은 메뉴가 먼저 뜬 다음에 받아요
-    var load = function () { pend.forEach(function (p) { p[0].src = p[1]; }); };
-    if (document.readyState === "complete") setTimeout(load, 1200); else window.addEventListener("load", function () { setTimeout(load, 1200); });
     if (els.length > 1) setInterval(function () { if (!document.hidden) show((i + 1) % els.length); }, secs * 1000);
   }).catch(function () {});
 })();

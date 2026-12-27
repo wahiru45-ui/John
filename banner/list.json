@@ -1,9 +1,16 @@
 {
-  "설명": "배달앱 첫 화면 배너에 차례대로 나오는 장면 목록이에요. kind 가 text 면 글자 장면, video 면 왼쪽에 영상(움직이는 그림 .webp)·오른쪽에 글자. secs 는 한 장면이 보이는 시간(초). 지금은 밥돌이 앱 홍보 영상(12월 21일)을 네 장면으로 잘라 넣었어요.",
+  "설명": "배달앱 첫 화면 배너에 차례대로 나오는 장면 목록이에요. kind 가 text 면 글자 장면, video 면 왼쪽에 영상(움직이는 그림 .webp)·오른쪽에 글자. secs 는 한 장면이 보이는 시간(초). 장면은 12개까지. 지금은 밥돌이 앱 홍보(12/21), 고급 음식 3D 광고(12/25), 자전거 배달 3D 광고(12/25)를 잘라 넣었어요.",
   "secs": 3,
   "items": [
     { "kind": "video", "src": "babdori-hi.webp", "w": 99, "title": "안녕하세요!", "sub": "맛있는밥집 밥돌이예요" },
     { "kind": "video", "src": "babdori-eat.webp", "w": 99, "title": "냠냠~ 맛있다!", "sub": "매일 다른 반찬, 집밥 같은 한 끼" },
+    { "kind": "video", "src": "food-rice.webp", "w": 115, "title": "갓 지은 밥", "sub": "매일 새로 짓는" },
+    { "kind": "video", "src": "food-fish.webp", "w": 115, "title": "생선구이", "sub": "노릇하게 구운" },
+    { "kind": "video", "src": "food-soup.webp", "w": 115, "title": "얼큰한 육개장", "sub": "속까지 뜨끈하게" },
+    { "kind": "video", "src": "food-table.webp", "w": 115, "title": "맛있는밥집", "sub": "집밥이 그리운 날엔" },
+    { "kind": "video", "src": "3d-ride.webp", "w": 96, "title": "따끈하게 달려요!", "sub": "매일 새로 짓는 밥" },
+    { "kind": "video", "src": "3d-hours.webp", "w": 96, "title": "아침 8시~새벽 5시", "sub": "배달·포장 주문은" },
+    { "kind": "video", "src": "3d-table.webp", "w": 103, "title": "집밥 같은 백반 한 상", "sub": "생선구이에 국, 반찬까지" },
     { "kind": "video", "src": "babdori-deal.webp", "w": 99, "title": "손님이 이득!", "sub": "맛있는밥집 앱으로 시키면" },
     { "kind": "video", "src": "babdori-review.webp", "w": 99, "title": "적립금 500원 팍팍!", "sub": "리뷰 쓰면 드려요" }
   ]
