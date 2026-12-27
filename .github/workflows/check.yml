@@ -1,0 +1,27 @@
+name: 건강 검사
+
+# 올릴 때마다 모든 화면의 문법·끊어진 연결·번호·비밀 값을 자동으로 확인해요.
+# 빨간 X 가 뜨면 방금 올린 것에 문제가 있다는 뜻이에요. (tools/check.py)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['shorts/**', 'blog-queue/**', 'youtube-live/**', 'danche-promo/**', 'app-flyer/**']
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/shorts/
+            !/blog-queue/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 건강 검사
+        run: python3 tools/check.py
