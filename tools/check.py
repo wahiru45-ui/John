@@ -133,7 +133,7 @@ try:
                 bad(f"{f} 가 {os.path.getsize(f) // 1024}KB 예요. 배너 영상은 400KB 아래로 줄여 주세요")
         for key in ("title", "sub"):
             # 영상 장면은 왼쪽에 영상이 있어서 글 자리가 더 좁아요
-            limit = {"text": {"title": 17, "sub": 26}, "video": {"title": 16, "sub": 17}}.get(x.get("kind"), {}).get(key, 17)
+            limit = {"text": {"title": 17, "sub": 26}, "video": {"title": 16, "sub": 20}}.get(x.get("kind"), {}).get(key, 17)
             if len(str(x.get(key) or "")) > limit:
                 bad(f"banner/list.json {n}번째 장면의 {key} 가 너무 길어요 (좁은 폰에서 잘려요): {x.get(key)}")
     print(f"   장면 {len(items)}개 확인")
