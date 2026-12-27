@@ -1876,7 +1876,8 @@ function avDup() {
   if (!draft || !draft.name) return [];
   // 같은 손님 = 전화번호가 같고, 이름이나 주소 중 하나가 같을 때. (한 전화번호로 '화정아빠'·'샤인빌'처럼 받는 곳이 다르면 다른 손님)
   // 전화번호가 없으면 이름으로 봐요
-  const ph = x => String(x.phone || "").replace(/[^0-9]/g, ""), sq = x => String(x || "").replace(/\s/g, "");
+  // 사장님이 직접 넣을 때 쓰는 0000 같은 가짜 번호(9자리 미만이거나 한 숫자만 반복)는 전화번호가 없는 것으로 봐요
+  const ph = x => { const d = String(x.phone || "").replace(/[^0-9]/g, ""); return d.length < 9 || /^(\d)\1*$/.test(d) ? "" : d; }, sq = x => String(x || "").replace(/\s/g, "");
   const same = s => ph(draft) ? (ph(s) === ph(draft) && (sq(s.name) === sq(draft.name) || (!!sq(draft.addr) && sq(s.addr) === sq(draft.addr)))) : (!ph(s) && sq(s.name) === sq(draft.name));
   const taken = new Set();
   subs.forEach(s => { if (s.status !== "종료" && same(s)) s.orders.forEach(o => taken.add(o.date + "|" + mealOf(o))); });
