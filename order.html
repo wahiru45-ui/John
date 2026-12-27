@@ -75,7 +75,6 @@ header{background:var(--red);color:#fff;padding:14px 0 12px}
 .adB .tx b{font-size:19px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adB .adS.v .tx b{font-size:17px}
 .adB .tx span.sb{font-size:14px;color:#f4e9da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.adB .pg{position:absolute;left:0;bottom:0;height:3px;width:0;background:#f4c542}
 .perk{margin-top:10px;background:#fff;border:1px solid #eadfcd;border-radius:16px;padding:4px 14px}
 .perk .deal{margin:0;background:none;border:0;border-radius:0;padding:8px 0 4px}
 .perk .deal:not(.hide)~.r:not(.hide){border-top:1px dashed #eee3d2}
@@ -387,7 +386,7 @@ li.flash{animation:flash 1.2s ease}
   <p class="tag" id="brandTag">매일 다른 반찬, 집밥 같은 든든한 한 끼</p>
   <div class="hdFacts"><span>배달 · 포장</span><span>최소 주문 <b id="factMin">13,000원</b></span><span id="hdHours"></span></div>
 </div></header>
-<div class="adB hide" id="adBanner" role="img" aria-label="맛있는밥집 광고"><div class="in" id="adIn"></div><i class="pg" id="adPg"></i></div>
+<div class="adB hide" id="adBanner" role="img" aria-label="맛있는밥집 광고"><div class="in" id="adIn"></div></div>
 <div class="wrap intro">
   <div class="perk" id="perk">
     <div class="deal" id="deal">
@@ -2901,7 +2900,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
 // ===== 첫 화면 배너 =====
 // banner/list.json 의 장면을 차례대로 보여 줘요. 목록을 못 받거나 비어 있으면 배너가 안 보여요. 누를 수 없어요.
 (function () {
-  var box = document.getElementById("adBanner"), inn = document.getElementById("adIn"), pg = document.getElementById("adPg");
+  var box = document.getElementById("adBanner"), inn = document.getElementById("adIn");
   if (!box || !inn || !window.fetch) return;
   fetch("banner/list.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     var items = ((d && d.items) || []).filter(function (x) { return x && x.title && (x.kind === "text" || ((x.kind === "video" || x.kind === "wide") && /^[A-Za-z0-9_.-]+\.(webp|gif|jpg|jpeg|png)$/.test(x.src || ""))); }).slice(0, 20);
@@ -2925,7 +2924,6 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
       [n, (n + 1) % els.length].forEach(function (k) { var im = els[k].querySelector("img"); if (im && !im.src && im.dataset.src) im.src = im.dataset.src; });
       // 지금 장면의 영상은 처음부터 다시 틀어요 (말풍선이 뜨는 순서가 맞게)
       var cur = els[n].querySelector("img"); if (cur && cur.complete && cur.naturalWidth && n !== i0) { var u = cur.dataset.src; cur.src = ""; cur.src = u; } i0 = -1;
-      if (els.length > 1) { pg.style.transition = "none"; pg.style.width = "0"; void pg.offsetWidth; pg.style.transition = "width " + secs + "s linear"; pg.style.width = "100%"; }
     }
     show(0); box.classList.remove("hide");
     if (els.length > 1) setInterval(function () { if (!document.hidden) show((i + 1) % els.length); }, secs * 1000);
