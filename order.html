@@ -609,7 +609,7 @@ li.flash{animation:flash 1.2s ease}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, runTransaction, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, runTransaction, writeBatch, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -2541,6 +2541,8 @@ $("submit").onclick = async () => {
     if (alc && alc > food) { $("err").textContent = `주류는 음식 금액(${won(food)})보다 많이 주문할 수 없어요. 음식을 더 담거나 주류를 줄여 주세요.`; return; }
   }
   if (!$("agreeAll").checked) { $("err").textContent = "이용약관·개인정보 수집·이용에 동의해 주세요."; const b = document.querySelector(".agreeBox"); b.classList.add("need"); b.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+  // 화면을 오래 열어 둔 손님도 있어서, 주문 직전에 가게 상태(멈춤·영업시간·할인)를 서버에서 한 번 더 읽어요. 못 읽으면 지금 값 그대로 써요
+  try { const d = await Promise.race([getDocFromServer(doc(db, "settings", "shop")), new Promise((_, no) => setTimeout(no, 4000))]); if (d && d.exists()) { S = { ...DEFAULTS, ...d.data() }; renderCart(); updateBar(); } } catch {}
   applyHours();
   if (!open) { $("err").textContent = S.paused ? "지금은 주문을 잠시 받지 않아요." : (brkNow() ? "지금은 휴게시간이에요. " : "지금은 주문 시간이 아니에요. ") + nextOpenText(); return; }
   if (val("how") === "delivery" && S.kakaoKey) { checkGeo(true); if (G.status === "loading" && geoRun) { $("submit").textContent = "배달 거리 확인 중…"; await geoRun; } }

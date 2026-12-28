@@ -411,7 +411,7 @@ try { if (localStorage.getItem("mbj-staff") === "1") {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp, runTransaction, deleteField, getDocs, limit, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, serverTimestamp, Timestamp, runTransaction, deleteField, getDocs, limit, getDocFromServer, getDocsFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -1517,10 +1517,15 @@ function pauseSince() {
   const hm = a.toISOString().slice(11, 16), d = gap === 0 ? "" : gap === 1 ? "어제 " : `${a.getUTCMonth() + 1}/${a.getUTCDate()} `;
   return ` · ${d}${hm}부터`;
 }
+// 지금 휴게시간이면 그 휴게시간을 돌려줘요 (손님 앱과 같은 기준)
+function brkNowS() {
+  const k = new Date(Date.now() + 9 * 3600e3), a = S.brk || {}, b = a[k.getUTCDay()] || (a.on !== undefined ? a : null), hm = k.toISOString().slice(11, 16);
+  return b && b.on && b.from < b.to && hm >= b.from && hm < b.to ? b : null;
+}
 function showState() {
-  const o = shopOpen();
-  $("statePill").textContent = S.paused ? "주문 멈춤" + pauseSince() : o ? "주문 받는 중" : "영업시간 아님";
-  $("statePill").className = "state " + (o ? "open" : "shut");
+  const o = shopOpen(), bk = !S.paused && o && brkNowS();   // 휴게시간에는 손님 앱이 주문을 막으니 가게 화면도 그렇게 보여 줘요
+  $("statePill").textContent = S.paused ? "주문 멈춤" + pauseSince() : bk ? `휴게시간 · ${bk.to}까지` : o ? "주문 받는 중" : "영업시간 아님";
+  $("statePill").className = "state " + (o && !bk ? "open" : "shut");
 }
 function listenSettings() {
   unsubS = onSnapshot(doc(db, "settings", "shop"), s => { S = s.exists() ? { ...DEFAULTS, ...s.data() } : DEFAULTS; showState(); },
@@ -1744,7 +1749,12 @@ function printLocal(o) {
 $("testPrint").onclick = () => printOrder({ type: "delivery", code: "테스트", createdAt: null, items: [{ name: "제육볶음도시락", qty: 2 }, { name: "배추겉절이", qty: 1 }], subtotal: 34000, discount: 3000, deliveryTip: 2000, total: 33000, customer: { name: "테스트", phone: "01012345678", address: "광주 서구 쌍촌동 1325" }, payment: { method: "card" }, memo: "인쇄 테스트예요" });
 
 let pauseAtOpen = false;   // 설정을 열었을 때의 멈춤 값 (직접 건드렸을 때만 저장하려고)
-$("setBtn").onclick = () => {
+let setStamp = null;       // 설정을 열었을 때 서버 설정이 마지막으로 바뀐 시각 (그사이 다른 기기가 바꿨는지 보려고)
+const stampOf = v => v && v.updatedAt && v.updatedAt.toMillis ? v.updatedAt.toMillis() : null;
+$("setBtn").onclick = async () => {
+  // 설정 화면은 항상 서버의 최신 값으로 채워요 (오래 켜 둔 화면의 옛 값으로 덮어쓰지 않게)
+  try { const d = await getDocFromServer(doc(db, "settings", "shop")); if (d.exists()) { S = { ...DEFAULTS, ...d.data() }; showState(); } } catch {}
+  setStamp = stampOf(S);
   $("sPause").checked = pauseAtOpen = !!S.paused;
   drawTiers(tiersOf(S));
   drawTips(S.tips || DEFAULTS.tips);
@@ -1907,7 +1917,10 @@ $("sSave").onclick = async () => {
   try {
     // 멈춤은 이 화면에서 직접 건드렸을 때만 바꿔요. 안 건드렸으면 서버에 지금 있는 값을 그대로 둬요
     // (다른 기기에서 예전에 열어 둔 설정 화면으로 저장해도 멈춤이 멋대로 켜지거나 꺼지지 않게)
-    let now = S; try { const d = await getDocFromServer(doc(db, "settings", "shop")); if (d.exists()) now = d.data(); } catch {}
+    let now = S, fresh = false; try { const d = await getDocFromServer(doc(db, "settings", "shop")); if (d.exists()) { now = d.data(); fresh = true; } } catch {}
+    if (fresh && setStamp !== null && stampOf(now) !== null && stampOf(now) !== setStamp) {
+      $("sErr").textContent = "이 화면을 연 뒤에 다른 기기에서 설정이 바뀌었어요. 닫았다가 다시 열어서 고쳐 주세요."; return;
+    }
     const touched = $("sPause").checked !== pauseAtOpen, paused = touched ? $("sPause").checked : !!now.paused;
     const pz = touched ? (paused ? { pausedAt: Date.now() } : { resumedAt: Date.now() }) : {};
     const keep = {}; for (const k of ["pausedAt", "resumedAt"]) if (now[k] != null) keep[k] = now[k];
@@ -2186,6 +2199,24 @@ function listen() {
   frListen();
   listenOrders();
 }
+// 안전장치: 화면을 오래 켜 두거나 인터넷이 끊겼다 이어지면 새 주문 소식을 못 받을 수 있어요.
+// 2분마다(그리고 화면을 다시 볼 때) 서버에 "아직 접수 안 한 새 주문"을 직접 물어봐서, 화면에 없는 주문이 있으면 주문 받기를 새로 걸어요.
+let ordChk = 0; const ordMissSeen = new Set();
+async function recheckOrders() {
+  if (!unsub || document.hidden || Date.now() - ordChk < 30000) return;
+  ordChk = Date.now();
+  try {
+    const sn = await getDocsFromServer(query(collection(db, "onlineOrders"), where("status", "==", "new"), limit(10)));
+    const from = curDay - 12 * 3600e3, have = new Set(orders.map(o => o.id));
+    const miss = sn.docs.filter(d => { const t = d.data().createdAt; return t && t.toMillis && t.toMillis() >= from && !have.has(d.id) && !ordMissSeen.has(d.id); });
+    miss.forEach(d => ordMissSeen.add(d.id));   // 같은 주문 때문에 여러 번 다시 걸지 않아요
+    if (miss.length) { console.warn("화면에 없는 새 주문", miss.map(d => d.id)); try { unsub(); } catch {} listenOrders(); }
+  } catch (e) { console.warn("새 주문 다시 확인 실패", e); }
+}
+setInterval(recheckOrders, 120000);
+document.addEventListener("visibilitychange", recheckOrders);
+window.addEventListener("online", recheckOrders);
+window.addEventListener("focus", recheckOrders);
 function listenOrders() {
   curDay = dayStart();
   // 어제 것도 조금 받아 두지만(새벽에 아직 진행 중인 주문용), 화면 합계와 완료 목록은 오늘 것만 세요
