@@ -69,14 +69,14 @@ namespace Matbap
             if (string.IsNullOrEmpty(text)) return null;
             string[] lines = text.Replace("\r", "").Split('\n');
             List<byte> b = new List<byte> { 0x1B, 0x40 };
-            int blank = 0; bool inMenu = false;
+            int blank = 0; bool inMenu = false, seenHead = false;
             foreach (string raw in lines)
             {
                 string x = raw.TrimEnd();
                 if (x.Trim().Length == 0) { if (++blank > 1) continue; } else blank = 0;
                 // 메뉴 줄(주문내역 머리줄 ~ 주문금액·합계 전)은 세로로 두 배 + 굵게 — 칸 폭은 그대로라 줄이 안 밀림
                 string t = x.Trim();
-                if (Head(t)) { inMenu = true; b.AddRange(Enc(x)); b.Add(0x0A); continue; }
+                if (Head(t)) { inMenu = true; seenHead = true; b.AddRange(Enc(x)); b.Add(0x0A); continue; }
                 if (inMenu && Stop(t)) inMenu = false;
                 if (inMenu && t.Length > 0 && !Sep(t))
                 {
@@ -85,7 +85,9 @@ namespace Matbap
                     b.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00 });
                     continue;
                 }
-                bool big = Regex.IsMatch(x, @"주문\s*번호");
+                // 쿠팡이츠는 주문번호가 이름표 없이 "2RBX3L"처럼 혼자 한 줄로 와요 (메뉴 머리줄보다 위). 이것도 메뉴 줄 크기로 크게 찍어요
+                bool code = !seenHead && Regex.IsMatch(t, @"^(?=.*[A-Z])[A-Z0-9]{5,7}$");
+                bool big = code || Regex.IsMatch(x, @"주문\s*번호");
                 if (big) b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08 });
                 b.AddRange(Enc(x)); b.Add(0x0A);
                 if (big) b.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00 });
