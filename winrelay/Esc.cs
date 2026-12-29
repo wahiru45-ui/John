@@ -129,6 +129,8 @@ namespace Matbap
                 {
                     int c = at(i + 1);
                     if (c == 0x40) i += 2;
+                    // 값이 안 붙는 두 글자짜리 명령 (ESC 2 줄간격 기본값 등). 세 글자로 세면 바로 뒤 명령(ESC a 가운데 맞춤)의 앞머리를 먹어서 줄 앞에 'a'가 찍혀요 (요기요 주문지)
+                    else if (c == 0x32 || c == 0x30 || c == 0x31 || c == 0x3C || c == 0x69 || c == 0x6D || c == 0x0C) i += 2;
                     else if (c == 0x64 || c == 0x4A) { o.Add(0x0A); i += 3; }
                     else if (c == 0x2A) { int m = at(i + 2), nL = at(i + 3), nH = at(i + 4); i += 5 + (nL + nH * 256) * (m >= 32 ? 3 : 1); }
                     else if (c == 0x70) i += 5;
