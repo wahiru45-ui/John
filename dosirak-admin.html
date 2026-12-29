@@ -278,7 +278,12 @@
   .dlrow { padding: 10px 0; border-bottom: 1px solid #eee; }
   .dlrow.past { opacity: .5; }
   .dlrow .dl1 { font-size: 15px; line-height: 1.5; }
-  .dlrow .dl1 .badge { margin-left: 4px; }
+  .dlrow .dl1 .badge { margin-left: 4px; white-space: nowrap; display: inline-block; }
+  .dlrow .dl1 .dli { white-space: nowrap; }   /* "샐러드도시락 2"가 이름과 개수로 갈라지지 않게 */
+  /* 폰: 도시락이 여러 개라 두 줄이 돼도 '확인됨' 표시는 오른쪽 위에 그대로 */
+  body.ph .dlrow .dl1 { display: flex; align-items: flex-start; gap: 8px; }
+  body.ph .dlrow .dl1 .dlt { flex: 0 1 auto; min-width: 0; word-break: keep-all; }
+  body.ph .dlrow .dl1 .badge { flex: none; margin: 2px 0 0; }
   .dlrow .dl2 { font-size: 13px; color: #555; margin-top: 2px; }
   .dlrow .btns { margin-top: 6px; }
   .prset summary { font-size: 13px; color: #777; margin-bottom: 6px; }
@@ -1498,7 +1503,7 @@ function dateList() {
   const head = rows.length ? `<div class="dlhead">${rows.length}건 · ${r.boxes}개 · ${won(r.money)}</div>` : "";
   return `<div class="box dlist">${head}${rows.map(({ s: x, o }) => `
     <div class="dlrow ${x.status === "종료" ? "past" : ""}">
-      <div class="dl1">${mealTag(o)}<b>${esc(x.name || "-")}</b> · ${o.items.map(i => `${esc(i.name)} ${i.qty}`).join(", ")}${o.delivered ? " ✅" : ""}
+      <div class="dl1"><span class="dlt">${mealTag(o)}<b>${esc(x.name || "-")}</b> · ${o.items.map(i => `<span class="dli">${esc(i.name)} ${i.qty}</span>`).join(", ")}${o.delivered ? " ✅" : ""}</span>
         <span class="badge ${x.status}">${BADGE[x.status] || x.status}</span></div>
       <div class="dl2">📞 <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a> · <b>${won(o.amount)}</b></div>
       ${x.addr ? `<div class="dl2"><a class="map" href="${mapUrl(x.addr)}" target="_blank">📍 ${esc(x.addr)}</a></div>` : ""}
