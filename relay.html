@@ -61,8 +61,17 @@
   @media (max-width: 640px) {
     .peers { flex-direction: column; }
     .peers > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; text-align: left; }
-    .peers .ph { width: 100%; margin: 0; }
-    .pill { flex: 1 1 140px; margin: 0; }
+    /* 폰: 포스 이름·상태는 맨 위 한 줄, 그 아래 프린터 줄을 같은 너비로 (2026-12-29) */
+    .peers > div { padding: 12px; gap: 8px; }
+    .peers .ph { flex: 0 0 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0; margin: 0; background: none; border-radius: 0; text-align: left; font-size: 15px; white-space: nowrap; }
+    .peers .pst { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+    .pill { flex: 0 0 100%; margin: 0; }
+    .pill .pl { display: flex; align-items: center; padding: 10px 12px; font-size: 15px; text-align: left; }
+    .pill .pl .dot { flex: none; margin-right: 8px; }
+    .pill .pz { flex: none; width: 112px; padding: 10px 0; font-size: 15px; text-align: center; }
+    .shortbtn { flex: 0 0 100%; margin: 0; padding: 9px 8px; word-break: keep-all; }
+    .state { word-break: keep-all; text-wrap: balance; font-size: 18px; line-height: 1.4; }
+    h2, .note { word-break: keep-all; }
     .row button { min-width: 0 !important; }
     .posbtns button { font-size: 16px; padding: 10px 4px; }
   }
