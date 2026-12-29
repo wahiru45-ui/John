@@ -691,11 +691,30 @@ function listen(id) {
 
 let orig0 = {};   // 불러왔을 때의 개수
 const slimCart = c => Object.entries(c || {}).filter(([, q]) => q > 0).sort(([a], [b]) => a < b ? -1 : 1);
+// 가게에서 대신 넣어 준 신청서도 내 것으로 불러와요 (전화번호·이름이 같은 것). 결제 금액이 가게 정산과 같아지게.
+// 이 폰에 내 신청서가 하나라도 있거나, 가게가 보낸 결제 안내 링크(?s=번호)로 들어왔을 때만 찾아요.
+async function findMore() {
+  try {
+    const s = new URLSearchParams(location.search).get("s") || "";
+    if (/^[A-Za-z0-9_-]{10,40}$/.test(s) && !me.subs.includes(s)) me.subs.push(s);
+    if (!me.subs.length) return;
+    const r = await Promise.race([
+      fetch("https://plain-sunset-1525.wahiru45.workers.dev/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ have: me.subs.slice(-8) }) }).then(x => x.json()),
+      new Promise(ok => setTimeout(() => ok(null), 6000))
+    ]);
+    const ids = r && Array.isArray(r.ids) ? r.ids.filter(x => /^[A-Za-z0-9_-]{10,40}$/.test(x)) : [];
+    ids.forEach(id => { if (!me.subs.includes(id)) me.subs.push(id); });
+  } catch {}
+}
 async function loadMine() {
+  await findMore();
   const keep = [];
-  for (const id of me.subs) {
+  const snaps = await Promise.all(me.subs.map(id => getDoc(doc(db, "subscriptions", id)).then(snap => ({ snap }), e => ({ e }))));
+  for (let i = 0; i < me.subs.length; i++) {
+    const id = me.subs[i];
     try {
-      const snap = await getDoc(doc(db, "subscriptions", id));
+      if (snaps[i].e) throw snaps[i].e;
+      const snap = snaps[i].snap;
       if (!snap.exists()) { dbg.push(`${id.slice(0,6)}: 없음(삭제됨)`); continue; }
       const d = snap.data();
       dbg.push(`${id.slice(0,6)}: ${d.status} · ${(d.orders || []).map(o => o.date.slice(5)).join(",")}`);
@@ -720,6 +739,9 @@ async function loadMine() {
     });
   }
   me.subs = keep;
+  // 링크로 처음 들어온 폰(가게가 대신 넣어 준 손님)은 신청서에 적힌 연락처·이름을 내 정보로 써요
+  if (!me.phone) { const d = Object.values(live).find(x => x && x.phone && x.name); if (d) { me.phone = d.phone; me.name = d.name; me.addr = me.addr || d.addr || ""; } }
+  try { localStorage.setItem(LS, JSON.stringify(me)); } catch {}
   keep.forEach(listen);
   orig = snapCart();
   orig0 = JSON.parse(JSON.stringify(cart));
@@ -1057,7 +1079,7 @@ function showDebug() {
   if (!b) { b = document.createElement("pre"); b.id = "dbg"; b.style.cssText = "margin:12px;padding:12px;background:#222;color:#0f0;font-size:12px;border-radius:10px;white-space:pre-wrap"; document.body.appendChild(b); }
   b.textContent = `[점검]\n이름: ${me.name || "-"} / 전화: ${me.phone || "-"}\n저장된 신청번호: ${me.subs.length}개\n` + (dbg.join("\n") || "(불러온 것 없음)");
 }
-if (me.subs.length) loadMine().then(showDebug); else showDebug();
+if (me.subs.length || new URLSearchParams(location.search).get("s")) loadMine().then(showDebug); else showDebug();
 // ===== 말로 신청 =====
 // 맨 위 [손으로 고르기 / 말로 신청] 버튼으로 바꿔요. 말로 담은 것도 같은 장바구니에 들어가요.
 // "12월 25일 점심 발열도시락 2개 보온도시락 2개" … 다 말하고 "신청 완료"라고 하면 신청돼요.

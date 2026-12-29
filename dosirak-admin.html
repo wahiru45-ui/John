@@ -1766,7 +1766,7 @@ document.addEventListener("click", async e => {
       .replace("{일수}", p.days.size).replace("{개수}", p.boxes)
       .replace("{금액}", p.adj ? `${won(p.money)}\n할인 −${won(p.adj)}${p.adjMemo ? ` (${p.adjMemo})` : ""}\n결제하실 금액 ${won(p.bill)}` : won(p.money))
       .replace("{결제}", (d => d ? `\n결제하신 금액 ${won(d)} · 결제하실 금액 ${won(Math.max(0, p.bill - d))}` : "")(recDone(billCache.ym, p.k)))
-      .replace("{링크}", PAY_LINK(billCache.ym));
+      .replace("{링크}", PAY_LINK(billCache.ym) + (one => one ? "&s=" + one.id : "")(subs.filter(x => x.status === "진행중" && custKey(x) === p.k).pop()));   // 손님 폰에서 가게가 넣어 준 주문까지 보이게 신청서 번호를 같이 보내요
     location.href = `sms:${p.phone.replace(/[^0-9]/g, "")}?body=${encodeURIComponent(msg)}`;
   }
   if (t.id === "addNew") { startNew(); return; }

@@ -18,6 +18,10 @@ export default {
       try { return json(await tossCheck(req, env)); }
       catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
     }
+    if (new URL(req.url).pathname === "/mine") {
+      try { return json(await mine(req, env)); }
+      catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
+    }
     if (new URL(req.url).pathname === "/push") {
       try { return json(await push(req, env)); }
       catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
@@ -185,6 +189,39 @@ async function push(req, env) {
     return { ok: sent.ok, fcm: sent.status };
   }
   throw Object.assign(new Error("잘못된 요청"), { status: 400 });
+}
+
+// 정기도시락 손님 화면: 내 신청서 번호를 하나라도 가진 폰에, 전화번호·이름이 같은 다른 신청서(가게가 대신 넣은 것) 번호도 알려 줘요.
+// 번호는 추측할 수 없어서, 남이 전화번호와 이름만 알아서는 찾을 수 없어요.
+async function mine(req, env) {
+  if (req.method !== "POST") return { ok: true, msg: "내 신청서 찾기 작동 중" };
+  if (!env.FIREBASE_SA) throw Object.assign(new Error("서버에 FIREBASE_SA가 없어요"), { status: 500 });
+  const b = await req.json().catch(() => ({}));
+  const have = (Array.isArray(b.have) ? b.have : []).map(String).filter(x => /^[A-Za-z0-9_-]{10,40}$/.test(x)).slice(-8);
+  if (!have.length) return { ok: true, ids: [] };
+  const tok = await gToken(env);
+  const dg = x => String(x || "").replace(/[^0-9]/g, ""), nm = x => String(x || "").trim();
+  let phone = "", raw = "", name = "";
+  for (const id of have.reverse()) {
+    const { doc, f } = await fsGet(tok, "subscriptions/" + id);
+    const d = dg(f.phone);
+    if (doc && d.length >= 9 && !/^(\d)\1*$/.test(d) && nm(f.name)) { phone = d; raw = String(f.phone); name = nm(f.name); break; }
+  }
+  if (!phone) return { ok: true, ids: [] };
+  // 전화번호가 "010-1234-5678"처럼 적힌 것도 같이 찾아요
+  const dash = phone.length === 11 ? `${phone.slice(0, 3)}-${phone.slice(3, 7)}-${phone.slice(7)}` : phone;
+  const forms = [...new Set([raw, phone, dash])];
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
+    method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "subscriptions" }],
+      where: { fieldFilter: { field: { fieldPath: "phone" }, op: "IN", value: { arrayValue: { values: forms.map(x => ({ stringValue: x })) } } } },
+      select: { fields: [{ fieldPath: "name" }, { fieldPath: "phone" }] }, limit: 400 } })
+  });
+  if (!r.ok) return { ok: false, ids: [] };
+  const arr = await r.json();
+  const ids = arr.filter(x => x.document).filter(x => nm(fromFs((x.document.fields || {}).name)) === name && dg(fromFs((x.document.fields || {}).phone)) === phone)
+    .map(x => x.document.name.split("/").pop());
+  return { ok: true, ids };
 }
 
 async function fcm(tok, target, title, body, url) {
