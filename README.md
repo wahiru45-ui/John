@@ -31,6 +31,7 @@
 | `dosirak-admin.html` | 정기도시락 관리 |
 | `danche-admin.html` | 단체도시락 관리 |
 | `relay.html` | 주방 포스기 주문지 공유·출력 |
+| `poscheck.html` | 포스 연결 확인 (어느 포스가 끊겼는지, 확인 순서 안내) |
 | `banner.html` | 1번 포스 구석 주문 알림 |
 | `fish.html` | 생선구이 현황 |
 | `wait-admin.html` | 대기 관리 |
