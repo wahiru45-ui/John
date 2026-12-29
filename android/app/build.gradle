@@ -98,7 +98,12 @@ android {
         rider {
             dimension "role"
             applicationId "kr.matbap.rider"
-            buildConfigField "String", "PUSH_TOPIC", "\"\""
+            // 배달 주문이 들어오면 화면 위쪽 알림으로 받아요 (서버가 "rider" 주제로 보냄)
+            buildConfigField "String", "PUSH_TOPIC", "\"rider\""
+            resValue "string", "google_app_id", "1:621901289473:android:71916db047791c92b40800"
+            resValue "string", "google_api_key", "AIzaSyCC4TeGMn52454cexpbcpER6cnuSKTBWfI"
+            resValue "string", "gcm_defaultSenderId", "621901289473"
+            resValue "string", "project_id", "house-order-a689f"
             resValue "string", "app_name", "밥집 배달"
             buildConfigField "String", "START_URL", "\"${BASE}deliverider.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
@@ -112,7 +117,7 @@ android {
         getByName('freerider') { java.srcDir 'src/push/java' }
         getByName('store') { java.srcDir 'src/push/java' }
         getByName('danche') { java.srcDir 'src/nopush/java' }
-        getByName('rider') { java.srcDir 'src/nopush/java' }
+        getByName('rider') { java.srcDir 'src/push/java' }
     }
 
     compileOptions {
@@ -130,4 +135,6 @@ dependencies {
     storeImplementation 'com.google.firebase:firebase-messaging'
     freeriderImplementation platform('com.google.firebase:firebase-bom:33.7.0')
     freeriderImplementation 'com.google.firebase:firebase-messaging'
+    riderImplementation platform('com.google.firebase:firebase-bom:33.7.0')
+    riderImplementation 'com.google.firebase:firebase-messaging'
 }

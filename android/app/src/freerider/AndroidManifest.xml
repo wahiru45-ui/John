@@ -14,7 +14,8 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="orders" />
+        <!-- 외부기사 앱은 새 콜을 놓치지 않게 더 크고 긴 소리가 나는 알림 칸("calls")을 써요 -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="calls" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_bowl" />
     </application>
 </manifest>

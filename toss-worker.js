@@ -147,7 +147,10 @@ async function push(req, env) {
     // 먼저 '보냄' 표시 (문서가 그새 바뀌었으면 실패 → 다른 요청이 보냄)
     if (!(await fsMark(tok, col + "/" + id, doc.updateTime, { storePushed: true }))) return { ok: true, skip: "이미 처리 중" };
     const sent = await fcm(tok, { topic: "store" }, title, body, SITE + page);
-    return { ok: sent.ok, fcm: sent.status };
+    // 배달 주문이면 가게 배달기사 앱("밥집 배달")에도 같은 내용으로 알려요 (실패해도 가게 알림 결과는 그대로)
+    let riderFcm = null;
+    if (kind === "order" && f.type === "delivery") { try { riderFcm = (await fcm(tok, { topic: "rider" }, title, body, SITE + "deliverider.html")).status; } catch { riderFcm = "실패"; } }
+    return { ok: sent.ok, fcm: sent.status, rider: riderFcm };
   }
 
   // 1-2) 외부 기사 콜·음식 준비 알림
@@ -162,7 +165,7 @@ async function push(req, env) {
       let n = 0;
       for (const r of riders) {
         if (r.f.approved !== true || r.f.demo === true || !r.f.pushToken) continue;
-        const res = await fcm(tok, { token: r.f.pushToken }, "🛵 새 배달 콜", `${f.area || "배달"} · ${f.fee ? Number(f.fee).toLocaleString() + "원" : "배달료 가게 문의"} · 먼저 누르면 배정돼요`, SITE + "freerider.html");
+        const res = await fcm(tok, { token: r.f.pushToken }, "🛵 새 배달 콜", `${f.area || "배달"} · ${f.fee ? Number(f.fee).toLocaleString() + "원" : "배달료 가게 문의"} · 먼저 누르면 배정돼요`, SITE + "freerider.html", "calls");
         if (res.ok) n++;
       }
       return { ok: true, sent: n };
@@ -170,7 +173,7 @@ async function push(req, env) {
     if (["taken", "out"].includes(f.status) && f.ready === true && !f.readyPushed && f.riderId) {
       if (!(await fsMark(tok, "riderJobs/" + id, doc.updateTime, { readyPushed: true }))) return { ok: true, skip: "이미 처리 중" };
       const { f: r } = await fsGet(tok, "freeRiders/" + f.riderId);
-      if (r && r.pushToken) await fcm(tok, { token: r.pushToken }, "🍱 음식이 준비됐어요", `주문 ${f.code || ""} 가지러 와 주세요`, SITE + "freerider.html");
+      if (r && r.pushToken) await fcm(tok, { token: r.pushToken }, "🍱 음식이 준비됐어요", `주문 ${f.code || ""} 가지러 와 주세요`, SITE + "freerider.html", "calls");
       return { ok: true, ready: true };
     }
     return { ok: true, skip: "보낼 것 없음" };
@@ -225,11 +228,12 @@ async function mine(req, env) {
   return { ok: true, ids };
 }
 
-async function fcm(tok, target, title, body, url) {
+// channel: 폰의 알림 칸. "calls"는 외부기사 앱의 큰 소리 칸 (예전 버전 앱에는 없어서 그때는 기본 칸으로 떠요)
+async function fcm(tok, target, title, body, url, channel = "orders") {
   return fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
     method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
     body: JSON.stringify({ message: { ...target, notification: { title, body }, data: { url },
-      android: { priority: "high", notification: { channel_id: "orders", sound: "default" } } } })
+      android: { priority: "high", notification: { channel_id: channel, sound: channel === "calls" ? "call_alarm" : "default" } } } })
   });
 }
 
