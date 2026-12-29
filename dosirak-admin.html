@@ -298,6 +298,36 @@
     #printArea .pbox { border: 2px solid #000; min-height: 28mm; margin-top: 8px; padding: 6px 8px; font-size: 15px; white-space: pre-wrap; }
     @page { margin: 4mm; }
   }
+  /* ----- 폰에서 본 배달 탭 (2026-12-29): 날짜는 한 번만, 프린터 연결은 숨김, 자동 출력은 한 칸으로 ----- */
+  .pdlab, .prwhere, .pa-t2, .pa-what { display: none; }
+  body.nocom #prComRow, body.nocom .prset { display: none; }   /* 프린터를 꽂을 수 없는 기기(폰·태블릿)에서는 숨김 */
+  body.ph .prbox .prrow:first-child { flex-wrap: nowrap; }
+  body.ph #pdM, body.ph #pdD { display: none; }
+  body.ph .pdlab { display: flex; position: relative; flex: 1; height: 48px; align-items: center; justify-content: center; border: 1px solid #ccc; border-radius: 12px; background: #f4f6f9; font-size: 18px; font-weight: 900; }
+  body.ph .pdlab input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; }
+  body.ph .prrow .prarr { width: 48px; height: 48px; padding: 0; border-radius: 12px; font-size: 18px; flex: none; }
+  body.ph .day .daynav { display: none; }   /* 아래쪽 날짜 칸은 위와 같은 것이라 폰에서는 하나만 */
+  body.ph .prmemoBtns button { flex: 1; padding: 12px 8px; }
+  body.ph .prmemoBtns #prMemoDone { margin-left: 0; }
+  body.ph .prmemoBtns span:empty { display: none; }
+  body.ph .prrow .prbig { padding: 15px; border-radius: 14px; font-size: 18px; }
+  body.ph .prwhere { display: block; margin: -2px 0 12px; text-align: center; font-size: 13px; color: #555; }
+  body.ph .prauto { border-top: 1px solid #e3e6ea; padding-top: 12px; gap: 8px; }
+  body.ph .prauto .pa-t { flex: 1 0 55%; font-size: 16px; font-weight: 900; }
+  body.ph .prauto .pa-t2 { display: inline; }
+  body.ph .prauto .pa-on { order: 2; flex-direction: row-reverse; gap: 8px; font-weight: 700; color: #777; }
+  body.ph .prauto .pa-on.is { color: #1f7a3d; }
+  body.ph .prauto #prOn { appearance: none; -webkit-appearance: none; width: 52px; height: 30px; border-radius: 999px; background: #c5cad3; position: relative; margin: 0; flex: none; }
+  body.ph .prauto #prOn::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
+  body.ph .prauto #prOn:checked { background: #1f7a3d; }
+  body.ph .prauto #prOn:checked::after { left: 25px; }
+  body.ph .prauto .pa-rep { order: 3; height: 44px; padding: 0 12px; border: 1px solid #ccc; border-radius: 12px; background: #f4f6f9; font-size: 16px; font-weight: 700; gap: 6px; }
+  body.ph .prauto .pa-rep input { width: 20px; height: 20px; margin: 0; }
+  body.ph .prauto #paM, body.ph .prauto #paD { order: 4; }
+  body.ph .prauto.rep #paM, body.ph .prauto.rep #paD { display: none; }   /* 매일이면 날짜는 필요 없어요 */
+  body.ph .prauto #prHour { order: 5; height: 44px; border-radius: 12px; background: #f4f6f9; padding: 0 8px; }
+  body.ph .prauto .pa-what { display: inline; order: 6; font-size: 14px; color: #555; }
+  body.ph .prnote { font-size: 13px; color: #555; }
 </style>
 </head>
 <body>
@@ -321,21 +351,24 @@
   <div id="vDay">
   <div class="box prbox">
     <div class="prrow">
-      <button id="pdPrev" class="prarr">◀</button>
+      <button id="pdPrev" class="prarr" aria-label="전날">◀</button>
       <select id="pdM" class="prsel"></select><select id="pdD" class="prsel"></select>
-      <button id="pdNext" class="prarr">▶</button>
+      <label class="pdlab"><span id="pdLabT"></span><input type="date" id="pdPick" aria-label="날짜 고르기"></label>
+      <button id="pdNext" class="prarr" aria-label="다음 날">▶</button>
     </div>
     <label class="prmemoLbl" for="prMemo">📝 <b id="prMemoDay">이날</b> 출력 메모 <span>합계 아래 네모 칸에 인쇄돼요</span></label>
     <textarea id="prMemo" class="prmemo" rows="3" placeholder="예: 김치 따로 포장 · 3층 회의실로 배달&#10;비워 두면 빈 칸으로 인쇄돼요"></textarea>
     <div class="prmemoBtns"><button type="button" id="prMemoClr">🗑️ 내용 지우기</button><span id="prMemoOk"></span><button type="button" id="prMemoDone">✔ 입력 완료</button></div>
     <div class="prrow"><button id="prNow" class="prbig">🖨️ 합계 출력</button></div>
-    <div class="prrow">
-      <span>⏰ 자동</span>
+    <div class="prwhere" id="prWhere"></div>
+    <div class="prrow prauto" id="prAuto">
+      <span class="pa-t">⏰ 자동<span class="pa-t2"> 출력</span></span>
       <select id="paM" class="prsel"></select><select id="paD" class="prsel"></select><select id="prHour" class="prsel"></select>
-      <label class="prsw"><input type="checkbox" id="prRep"> 매일</label>
-      <label class="prsw"><input type="checkbox" id="prOn"> 켜기</label>
+      <label class="prsw pa-rep"><input type="checkbox" id="prRep"> 매일</label>
+      <label class="prsw pa-on" id="prOnLab"><input type="checkbox" id="prOn"> <span id="prOnT">켜기</span></label>
+      <span class="pa-what">그날 배달 합계</span>
     </div>
-    <div class="prrow"><button id="prCom" class="prcom">🔌 프린터(COM) 연결</button></div>
+    <div class="prrow" id="prComRow"><button id="prCom" class="prcom">🔌 프린터(COM) 연결</button></div>
     <details class="prset"><summary>프린터 설정</summary>
       <div class="prrow">
         <span>속도</span><select id="prBaud"></select>
@@ -942,7 +975,20 @@ const setDay = v => { day = v; document.getElementById("pickDay").value = v; ren
 pdM.onchange = pdD.onchange = () => setDay(readMD(pdM, pdD));
 document.getElementById("pdPrev").onclick = () => setDay(addDays(day, -1));
 document.getElementById("pdNext").onclick = () => setDay(addDays(day, 1));
-function syncPrintDate() { fillMD(pdM, pdD, day); }
+// 폰 화면: 프린터를 꽂을 수 없는 기기는 COM 연결을 숨기고, 좁은 화면은 날짜를 한 칸으로 보여 줘요
+const NOCOM = !("serial" in navigator);
+const phMq = window.matchMedia("(max-width: 640px)");
+const isPh = () => NOCOM && phMq.matches;
+const phSync = () => { document.body.classList.toggle("nocom", NOCOM); document.body.classList.toggle("ph", isPh()); };
+phSync(); phMq.addEventListener("change", () => { phSync(); prNote(); });
+const pdPick = document.getElementById("pdPick");
+pdPick.onchange = () => { if (pdPick.value) setDay(pdPick.value); };
+function syncPrintDate() {
+  fillMD(pdM, pdD, day);
+  const [, m, d] = day.split("-").map(Number);
+  document.getElementById("pdLabT").textContent = `${m}월 ${d}일 (${"일월화수목금토"[new Date(day + "T00:00").getDay()]})`;
+  pdPick.value = day;
+}
 
 // ----- 자동 출력 ([11월][27일][01시]) -----
 const prHour = document.getElementById("prHour"), prOn = document.getElementById("prOn"), prRep = document.getElementById("prRep");
@@ -1000,6 +1046,17 @@ prBaud.value = String(prSet.baud || 9600); prCols.value = String(prSet.cols || 4
 function prNote() {
   const [, m, d] = prSet.adate.split("-").map(Number);
   const hh = String(Number(prHour.value)).padStart(2, "0");
+  const where = relayAlive() ? "1번 포스 주방 프린터로 나와요" : comPort ? "COM 프린터로 바로 나와요" : "1번 포스 중계기가 꺼져 있어요: 인쇄 창이 떠요";
+  document.getElementById("prWhere").textContent = where;
+  document.getElementById("prAuto").classList.toggle("rep", prRep.checked);
+  document.getElementById("prOnLab").classList.toggle("is", prOn.checked);
+  document.getElementById("prOnT").textContent = isPh() ? (prOn.checked ? "켜짐" : "꺼짐") : "켜기";
+  if (isPh()) {
+    document.getElementById("prNote").textContent = prOn.checked
+      ? `${prRep.checked ? "매일" : `${m}월 ${d}일`} ${hh}시, 이 화면이 켜져 있어야 나와요.`
+      : "이 폰에서는 자동 출력이 꺼져 있어요.";
+    return;
+  }
   document.getElementById("prNote").textContent = (prOn.checked
     ? `${m}월 ${d}일 ${hh}시에 ${m}/${d} 배달 합계를 자동 출력해요${prRep.checked ? " (그다음부터 매일 같은 시각에 그날 것)" : " (한 번만)"}. 이 화면이 켜져(로그인돼) 있어야 해요.`
     : "자동 출력이 꺼져 있어요.")
