@@ -328,6 +328,24 @@
   body.ph .prauto #prHour { order: 5; height: 44px; border-radius: 12px; background: #f4f6f9; padding: 0 8px; }
   body.ph .prauto .pa-what { display: inline; order: 6; font-size: 14px; color: #555; }
   body.ph .prnote { font-size: 13px; color: #555; }
+  /* ----- 폰에서 본 주문 탭 (2026-12-29): 체크 칸·글자 줄 맞춤, 날짜 줄·마감 줄 높이 통일 ----- */
+  .cdlab { display: contents; }
+  .cdlab span { display: none; }
+  body.ph .autobar, body.ph .closebar .ctop { display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; row-gap: 4px; align-items: center; }
+  body.ph .autobar label, body.ph .closebar .ctop label { display: contents; }
+  body.ph .autobar input, body.ph .closebar .ctop input { width: 24px; height: 24px; margin: 0; justify-self: center; }
+  body.ph .autobar b, body.ph .closebar .ctop b { font-size: 17px; line-height: 1.3; }
+  body.ph .autobar > span, body.ph .closebar .ctop > span { grid-column: 2; line-height: 1.4; word-break: keep-all; }
+  body.ph .closebar .cadd { margin-top: 12px; padding-top: 12px; }
+  body.ph .closebar .cadd .cl { font-weight: 700; color: #444; margin-bottom: 8px; }
+  body.ph .closebar .cadd .cr { grid-template-columns: 48px 1fr 48px; gap: 8px; }
+  body.ph .closebar .cadd .cr2 { grid-template-columns: 1fr 96px; gap: 8px; margin-top: 8px; }
+  body.ph .closebar .cadd button, body.ph .closebar .cadd select, body.ph .cdlab { height: 48px; padding: 0; border-radius: 12px; box-sizing: border-box; }
+  body.ph .closebar .cadd select { padding: 0 12px; border: 1px solid #ccc; background-color: #f4f6f9; font-size: 16px; font-weight: 700; }
+  body.ph .cdlab { display: flex; position: relative; align-items: center; justify-content: center; border: 1px solid #ccc; background: #f4f6f9; font-size: 17px; font-weight: 900; }
+  body.ph .cdlab span { display: inline; }
+  body.ph .cdlab input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; }
+  body.ph .closebar .cadd button { font-size: 16px; }
 </style>
 </head>
 <body>
@@ -407,7 +425,7 @@
     <span id="closeTxt">꺼짐 · 손님이 앱에서 신청할 수 있어요</span></div>
     <div class="cadd">
       <div class="cl">날짜·식사만 마감</div>
-      <div class="cr"><button type="button" data-cmv="-1">◀</button><input type="date" id="cDay"><button type="button" data-cmv="1">▶</button></div>
+      <div class="cr"><button type="button" data-cmv="-1">◀</button><label class="cdlab"><span id="cDayT"></span><input type="date" id="cDay" aria-label="마감할 날짜 고르기"></label><button type="button" data-cmv="1">▶</button></div>
       <div class="cr2"><select id="cMeal"><option value="전체">하루 전체</option><option>아침</option><option>점심</option><option>저녁</option></select><button type="button" class="cgo" id="cAdd">마감</button></div>
     </div>
     <div class="clist" id="closeList"></div>
@@ -1089,6 +1107,7 @@ let closeAll = false, closeSlots = [];
 function watchClose() {
   const cd = document.getElementById("cDay");
   if (!cd.value) { const t = new Date(); t.setDate(t.getDate() + 1); cd.value = ymd(t); }
+  cDayShow();
   onSnapshot(doc(db, "settings", "dosirak"), snap => {
     const d = snap.exists() ? snap.data() : {};
     closeAll = !!d.closeAll;
@@ -1114,10 +1133,19 @@ document.getElementById("closeAll").onchange = async e => {
   if (!confirm(on ? "주문을 마감할까요?\n손님 앱에서 새 신청과 수정이 막혀요. (이미 들어온 주문은 그대로예요)" : "주문 마감을 풀까요?\n손님이 다시 앱에서 신청할 수 있어요.")) { e.target.checked = !on; return; }
   await saveClose({ closeAll: on });
 };
+// 폰에서는 마감 날짜를 "12월 30일 (수)"처럼 한 줄로 보여 줘요
+function cDayShow() {
+  const v = document.getElementById("cDay").value, el = document.getElementById("cDayT");
+  if (!v) { el.textContent = "날짜 고르기"; return; }
+  const [, m, d] = v.split("-").map(Number);
+  el.textContent = `${m}월 ${d}일 (${"일월화수목금토"[new Date(v + "T00:00").getDay()]})`;
+}
+document.getElementById("cDay").addEventListener("change", cDayShow);
+cDayShow();
 document.getElementById("closeBar").addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return;
   const cd = document.getElementById("cDay");
-  if (t.dataset.cmv) { cd.value = addDays(cd.value || ymd(new Date()), Number(t.dataset.cmv)); return; }
+  if (t.dataset.cmv) { cd.value = addDays(cd.value || ymd(new Date()), Number(t.dataset.cmv)); cDayShow(); return; }
   if (t.id === "cAdd") {
     const d = cd.value, m = document.getElementById("cMeal").value;
     if (!d) { alert("날짜를 골라 주세요."); return; }
