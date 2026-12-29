@@ -470,7 +470,7 @@ namespace Matbap
             {
                 for (int w = 0; w < 60 && Environment.TickCount - Interlocked.Read(ref lastIn) < 2000; w++) Thread.Sleep(500);   // 내 배달앱 주문지 나오는 중이면 기다림
                 byte[] raw = Convert.FromBase64String(Fs.Str(r.F, "raw") ?? "");
-                byte[] copy = Esc.TextCopy(Fs.Str(r.F, "text")) ?? Esc.Safe(raw);   // 글자만 다시 만든 복사본 (기종 달라도 안 멈추게)
+                byte[] copy = Esc.TextCopy(Fs.Str(r.F, "text"), Fs.Str(r.F, "src") == "쿠팡이츠") ?? Esc.Safe(raw);   // 글자만 다시 만든 복사본 (기종 달라도 안 멈추게)
                 byte[] bytes = Esc.WithHdr(copy, Esc.HdrFor(from), new Esc.HdrState());
                 byte[] shortB = null; bool triedShort = false;
                 foreach (OutPort o in k)

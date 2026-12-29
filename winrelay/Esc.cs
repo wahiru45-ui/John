@@ -64,9 +64,11 @@ namespace Matbap
         }
         // 다른 포스 프린터용 복사본: 원래 데이터(원래 프린터 기종 전용 명령 섞임) 대신 글자만 깨끗하게 다시 만듦
         // → 기종이 달라도(2번 엡손 등) 중간에 멈추지 않음. 그림·QR은 빠짐
-        public static byte[] TextCopy(string text)
+        // taller: 큰 줄(메뉴·주문번호)을 세로 세 배로 (쿠팡이츠 주문지용, 2026-12-30). 가로는 그대로라 줄이 안 밀려요
+        public static byte[] TextCopy(string text, bool taller = false)
         {
             if (string.IsNullOrEmpty(text)) return null;
+            byte tall = (byte)(taller ? 0x02 : 0x01);
             string[] lines = text.Replace("\r", "").Split('\n');
             List<byte> b = new List<byte> { 0x1B, 0x40 };
             int blank = 0; bool inMenu = false, seenHead = false;
@@ -80,7 +82,7 @@ namespace Matbap
                 if (inMenu && Stop(t)) inMenu = false;
                 if (inMenu && t.Length > 0 && !Sep(t))
                 {
-                    b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08 });
+                    b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, tall, 0x1C, 0x21, 0x08 });
                     b.AddRange(Enc(x)); b.Add(0x0A);
                     b.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00 });
                     continue;
@@ -88,7 +90,7 @@ namespace Matbap
                 // 쿠팡이츠는 주문번호가 이름표 없이 "2RBX3L"처럼 혼자 한 줄로 와요 (메뉴 머리줄보다 위). 이것도 메뉴 줄 크기로 크게 찍어요
                 bool code = !seenHead && Regex.IsMatch(t, @"^(?=.*[A-Z])[A-Z0-9]{5,7}$");
                 bool big = code || Regex.IsMatch(x, @"주문\s*번호");
-                if (big) b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08 });
+                if (big) b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, tall, 0x1C, 0x21, 0x08 });
                 b.AddRange(Enc(x)); b.Add(0x0A);
                 if (big) b.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00 });
             }
