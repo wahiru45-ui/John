@@ -40,3 +40,8 @@
 
 ## 올릴 파일
 https://github.com/wahiru45-ui/John/releases/download/android/playstore-matbap-store.aab
+
+## 플레이 콘솔 (앱 번호 4973741647511421131)
+- 개인정보처리방침 주소: https://wahiru45-ui.github.io/John/policy.html#privacy (가게 앱 항목은 #store)
+- 선언 답: 광고 없음 · 대상 18세 이상 · 등급 설문 모두 "아니요" · 뉴스 앱 아님 · 건강 앱 아님 · 금융 기능 없음 · 정부 앱 아님 · 광고 ID 안 씀
+- 데이터 보안: 수집함(이메일 주소, 기기 식별값 — 앱 기능용, 필수) · 전송 중 암호화 · 삭제 요청 가능(#store)
