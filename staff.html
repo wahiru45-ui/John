@@ -55,8 +55,8 @@ h2{grid-column:1/-1;margin:4px 2px -2px;font-size:13px;color:var(--soft)}
 <script type="module" src="alarm.js?v=7"></script>
 <script>
 // 가게 앱(설치 파일로 깐 것)은 스스로 새 버전을 못 받아요. 앱이 오래됐으면 맨 위에 "새 버전 받기"를 띄워요.
-// APP_NEED = 꼭 필요한 앱 버전. 앱 속 기능을 새로 넣을 때마다 이 숫자를 올려요. (30 = 10초 듣기)
-var APP_NEED = 30;
+// APP_NEED = 꼭 필요한 앱 버전. 앱 속 기능을 새로 넣을 때마다 이 숫자를 올려요. (30 = 10초 듣기, 32 = 새 주문 위쪽 알림)
+var APP_NEED = 32;
 try {
   var N = window.MatbapNative;
   if (/MatbapApp\/store/.test(navigator.userAgent) && N) {
