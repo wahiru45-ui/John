@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- 가게 앱은 위치·카메라를 쓰지 않아서 권한을 빼요 (플레이 스토어 심사용). 마이크는 말로 주문 넣기에 써요 -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
     <!-- 가게 앱: 새 주문이 들어오면 화면 위쪽 알림(소리)으로 알려 줘요 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>

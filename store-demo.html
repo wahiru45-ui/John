@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f1a15">
+<title>맛있는밥집 가게 · 예시 화면</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e8;--ink:#1f1a15;--soft:#5f5348;--line:#e3d7c4;--red:#c3321c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+header{background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header div{flex:1;min-width:0}
+header h1{font:400 24px "Do Hyeon",sans-serif;margin:0}
+header p{margin:2px 0 0;color:#d9cfc2;font-size:12px}
+header a{flex:none;height:44px;padding:0 14px;border:1px solid #8a7d70;border-radius:10px;color:#fff;font-weight:700;font-size:14px;text-decoration:none;display:flex;align-items:center}
+main{max-width:640px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.note{background:#fff7e0;border:1px solid #ecd9a6;border-radius:12px;padding:10px 12px;font-size:14px;color:#5c3c00}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tabs button{height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;font:700 15px "Noto Sans KR",sans-serif;color:var(--ink)}
+.tabs button.on{border:2px solid var(--red);color:var(--red)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.card .top{display:flex;align-items:center;gap:8px}
+.card .top b{font-size:17px;flex:1}
+.pill{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:#fde7e2;color:#a3260f}
+.pill.ok{background:#e3f2e6;color:#1f6b46}
+.pill.done{background:#ece7df;color:var(--soft)}
+.card p{margin:0;font-size:15px}
+.card p.s{font-size:14px;color:var(--soft)}
+.card button{margin-top:4px;height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 16px "Noto Sans KR",sans-serif}
+.card button:disabled{background:#cfc6b8}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>맛있는밥집 가게</h1>
+    <p>예시 화면이에요. 진짜 주문이 아니에요.</p>
+  </div>
+  <a href="staff.html">나가기</a>
+</header>
+<main>
+  <div class="note">가게 직원이 손님 주문을 받고 처리하는 앱이에요.<br>아래는 꾸며 낸 예시 주문이에요. 버튼을 눌러 보세요.</div>
+  <div class="tabs" id="tabs">
+    <button type="button" data-t="order" class="on">배달·포장</button>
+    <button type="button" data-t="sub">정기도시락</button>
+    <button type="button" data-t="group">단체도시락</button>
+  </div>
+  <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+</main>
+<script>
+// 구글 플레이 심사용 예시 화면: 서버와 연결하지 않고, 이 화면 안에서만 움직여요
+var DATA = {
+  order: [
+    { t: "배달 · 예시 1", l: ["제육도시락 2개, 공기밥 1개", "19,000원 · 앱카드결제 · 쌍촌동"], st: 0 },
+    { t: "포장 · 예시 2", l: ["생선까스 1개", "9,000원 · 만나서 카드결제"], st: 0 },
+    { t: "배달 · 예시 3", l: ["불고기도시락 1개, 된장찌개 1개", "17,000원 · 계좌이체 · 화정동"], st: 1 }
+  ],
+  sub: [
+    { t: "정기도시락 · 예시 손님", l: ["12월 30일 점심 · 발열도시락 2개", "12월 31일 점심 · 샐러드도시락 1개"], st: 0 }
+  ],
+  group: [
+    { t: "단체도시락 · 예시 회사", l: ["1월 5일 · 보온도시락 30개", "240,000원 · 배송비 무료"], st: 0 }
+  ]
+};
+var STEP = [["새 주문", "", "주문 접수하기"], ["접수됨", "ok", "완료로 바꾸기"], ["완료", "done", "끝난 주문"]];
+var cur = "order", list = document.getElementById("list");
+function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function draw() {
+  list.innerHTML = DATA[cur].map(function (o, i) {
+    var s = STEP[o.st];
+    return '<div class="card"><div class="top"><b>' + esc(o.t) + '</b><span class="pill ' + s[1] + '">' + s[0] + '</span></div>'
+      + '<p>' + esc(o.l[0]) + '</p><p class="s">' + esc(o.l[1]) + '</p>'
+      + '<button type="button" data-i="' + i + '"' + (o.st >= 2 ? " disabled" : "") + '>' + s[2] + '</button></div>';
+  }).join("");
+}
+list.addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-i]"); if (!b) return;
+  var o = DATA[cur][+b.dataset.i]; if (o.st < 2) o.st++; draw();
+});
+document.getElementById("tabs").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-t]"); if (!b) return;
+  cur = b.dataset.t;
+  [].forEach.call(document.querySelectorAll("#tabs button"), function (x) { x.classList.toggle("on", x === b); });
+  draw();
+});
+draw();
+</script>
+</body>
+</html>

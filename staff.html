@@ -25,14 +25,45 @@ a b{font-size:15px;line-height:1.25}
 a span:not(.i){display:none;font-size:12px;color:var(--soft)}
 a.main{border:2px solid var(--red)}
 h2{grid-column:1/-1;margin:4px 2px -2px;font-size:13px;color:var(--soft)}
+header{display:flex;align-items:center;gap:10px}
+header .hd{flex:1;min-width:0}
+header .hd p{word-break:keep-all}
+#logout{flex:none;height:44px;padding:0 14px;border:1px solid #8a7d70;border-radius:10px;background:transparent;color:#fff;font:700 14px "Noto Sans KR",sans-serif}
+#lgView{display:none;max-width:480px;margin:0 auto;padding:24px 20px 20px;flex-direction:column;gap:16px}
+#lgView label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+#lgView input[type=email],#lgView input[type=password]{height:52px;border:1px solid #cdbfa8;border-radius:12px;padding:0 14px;font:inherit;background:#fff;color:var(--ink);width:100%}
+#lgView .auto{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}
+#lgView .auto input{width:24px;height:24px;accent-color:var(--red);margin:0;flex:none}
+#lgBtn{height:56px;border:0;border-radius:14px;background:var(--red);color:#fff;font:700 19px "Noto Sans KR",sans-serif}
+#lgBtn:disabled{opacity:.6}
+#lgErr{margin:0;min-height:21px;font-size:14px;color:#a3260f}
+#lgView .foot{margin:8px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:#5f5348;line-height:1.7}
+/* 로그인 전에는 메뉴를 숨기고 로그인 칸만 보여요 */
+body.out main,body.out #logout,body.wait main{display:none}
+body.out #lgView{display:flex}
 @media (min-width:640px){main{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px}a{min-height:112px;padding:16px 12px}a b{font-size:18px}a span:not(.i){display:block}header{padding:16px 18px}header h1{font-size:28px}header p{font-size:14px}}
 </style>
 </head>
-<body>
+<body class="wait">
+<script>
+// 지난번에 로그인해 둔 폰이면 메뉴를 바로 보여 주고, 아니면 확인이 끝날 때까지 잠깐 비워 둬요
+try { if (localStorage.getItem("mbStaffIn") === "1") document.body.className = ""; } catch (e) {}
+</script>
 <header>
-  <h1>맛있는밥집 가게</h1>
-  <p>쓰실 화면을 누르세요. 뒤로가기를 누르면 이 메뉴로 돌아와요.</p>
+  <div class="hd">
+    <h1>맛있는밥집 가게</h1>
+    <p id="hdMsg">쓰실 화면을 누르세요. 뒤로가기를 누르면 이 메뉴로 돌아와요.</p>
+  </div>
+  <button id="logout" type="button">로그아웃</button>
 </header>
+<form id="lgView" autocomplete="on">
+  <label class="f">아이디 (이메일)<input id="lgId" type="email" placeholder="가게 이메일" autocomplete="username" inputmode="email"></label>
+  <label class="f">비밀번호<input id="lgPw" type="password" placeholder="비밀번호" autocomplete="current-password"></label>
+  <label class="auto"><input id="lgAuto" type="checkbox" checked><span>자동 로그인 (다음부터 바로 들어가기)</span></label>
+  <button id="lgBtn" type="submit">로그인</button>
+  <p id="lgErr" role="alert"></p>
+  <p class="foot">손님이시면 "맛있는밥집" 주문 앱을 받아 주세요.<br>비밀번호를 잊으셨으면 사장님께 물어봐 주세요.</p>
+</form>
 <main>
   <a id="appUp" href="intent://github.com/wahiru45-ui/John/releases/download/android/matbap-store.apk#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=https%3A%2F%2Fgithub.com%2Fwahiru45-ui%2FJohn%2Freleases%2Fdownload%2Fandroid%2Fmatbap-store.apk;end" style="display:none;grid-column:1/-1;min-height:56px;flex-direction:row;gap:8px;background:#fff4d6;border:2px solid #c3321c"><span class="i" style="font-size:22px">📲</span><b style="word-break:keep-all">가게 앱 새 버전이 나왔어요 · 눌러서 받기</b></a>
   <h2>주문</h2>
@@ -53,6 +84,58 @@ h2{grid-column:1/-1;margin:4px 2px -2px;font-size:13px;color:var(--soft)}
   <a href="customers.html"><span class="i">👥</span><b>손님 관리</b><span>자사앱·전화 손님</span></a>
 </main>
 <script type="module" src="alarm.js?v=7"></script>
+<script type="module">
+// 첫 화면 로그인: 직원 계정으로 들어와야 메뉴가 보여요. 자동 로그인을 켜면 다음부터는 바로 들어가요.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const app = initializeApp({
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
+  authDomain: "house-order-a689f.firebaseapp.com",
+  projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app",
+  messagingSenderId: "621901289473",
+  appId: "1:621901289473:web:952c5951744cd9f5b40800"
+});
+const auth = getAuth(app), $ = id => document.getElementById(id);
+const hint = v => { try { v ? localStorage.setItem("mbStaffIn", "1") : localStorage.removeItem("mbStaffIn"); } catch {} };
+const HD = $("hdMsg").textContent;
+// 구글 플레이 심사용 예시 계정: 진짜 계정이 아니라서 가게 자료는 하나도 못 봐요. 예시 화면만 열려요.
+const DEMO_ID = "demo@matbap.kr", DEMO_PW = "matbap-demo";
+function show(inNow) {
+  document.body.className = inNow ? "" : "out";
+  $("hdMsg").textContent = inNow ? HD : "직원만 쓰는 앱이에요. 로그인해 주세요.";
+}
+onAuthStateChanged(auth, u => {
+  const ok = !!u && !u.isAnonymous;
+  hint(ok); show(ok);
+});
+// 확인이 늦어져도 빈 화면으로 오래 두지 않아요
+setTimeout(() => { if (document.body.className === "wait") show(false); }, 6000);
+$("lgView").onsubmit = async e => {
+  e.preventDefault();
+  const id = $("lgId").value.trim(), pw = $("lgPw").value;
+  $("lgErr").textContent = "";
+  if (!id || !pw) { $("lgErr").textContent = "아이디와 비밀번호를 넣어 주세요."; return; }
+  if (id.toLowerCase() === DEMO_ID && pw === DEMO_PW) { location.href = "store-demo.html"; return; }
+  $("lgBtn").disabled = true; $("lgBtn").textContent = "확인하는 중…";
+  try {
+    await setPersistence(auth, $("lgAuto").checked ? browserLocalPersistence : browserSessionPersistence);
+    await signInWithEmailAndPassword(auth, id, pw);
+    $("lgPw").value = "";
+  } catch (err) {
+    const c = String(err && err.code || "");
+    $("lgErr").textContent = /network/.test(c) ? "인터넷 연결을 확인해 주세요."
+      : /too-many/.test(c) ? "여러 번 틀려서 잠깐 막혔어요. 조금 뒤에 다시 해 주세요."
+      : "아이디나 비밀번호가 맞지 않아요.";
+  } finally { $("lgBtn").disabled = false; $("lgBtn").textContent = "로그인"; }
+};
+$("logout").onclick = async () => {
+  if (!confirm("로그아웃할까요? 다시 쓰려면 아이디와 비밀번호를 넣어야 해요.")) return;
+  hint(false);
+  try { await signOut(auth); } catch {}
+  show(false);
+};
+</script>
 <script>
 // 가게 앱(설치 파일로 깐 것)은 스스로 새 버전을 못 받아요. 앱이 오래됐으면 맨 위에 "새 버전 받기"를 띄워요.
 // APP_NEED = 꼭 필요한 앱 버전. 앱 속 기능을 새로 넣을 때마다 이 숫자를 올려요. (30 = 10초 듣기, 32 = 새 주문 위쪽 알림)
