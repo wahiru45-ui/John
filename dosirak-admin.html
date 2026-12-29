@@ -106,6 +106,60 @@
   .addday input { flex: 1; }
   .addday button { padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; }
   .edhead button.dmv, .addday button.dmv { padding: 6px 12px; border-radius: 8px; border: 1px solid #bbb; background: #fff; color: #333; font-size: 15px; font-weight: 700; margin: 0; }
+  /* ----- 신청 수정: 식사 한 줄 요약 + 날짜 여러 개 한 번에 추가 (2026-12-29) ----- */
+  .edcnt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 12px; font-weight: 700; }
+  .edcnt span { font-size: 12px; font-weight: 400; color: #777; white-space: nowrap; }
+  .edsum { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 8px; padding: 6px 12px; border: 1px solid #dfe4eb; border-radius: 12px; background: #fff; font-family: inherit; font-size: 14px; color: #222; text-align: left; }
+  .edsum b { flex: none; width: 72px; font-size: 15px; white-space: nowrap; }
+  .edsum .mtag { flex: none; margin: 0; }
+  .edsum .es { flex: 1; min-width: 0; color: #444; word-break: keep-all; }
+  .edsum .es.zero { color: #c33; font-weight: 700; }
+  .edsum .ar { flex: none; color: #777; font-size: 12px; }
+  .edday.open { border: 2px solid #1f7a3d; border-radius: 12px; background: #fff; margin-top: 8px; padding: 10px 12px; }
+  .edh2 { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+  .edh2 button, .edh2 select, .edh2 .edlab { height: 44px; box-sizing: border-box; border-radius: 10px; border: 1px solid #cfd5de; background: #fff; font-family: inherit; font-size: 15px; font-weight: 700; color: #222; margin: 0; padding: 0; flex: none; }
+  .edh2 button.dmv { width: 34px; }
+  .edh2 .edlab { flex: 1 1 0; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center; background: #f4f6f9; font-weight: 900; white-space: nowrap; letter-spacing: -0.3px; }
+  .ed .edh2 .edlab input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; }
+  .ed .edh2 select { width: 66px; padding: 0 0 0 6px; background: #f4f6f9; }
+  .edh2 button.rm { width: 46px; border-color: #e3a3a0; color: #b3261e; font-size: 14px; }
+  @media (max-width: 340px) {
+    .edh2 button.dmv { width: 28px; font-size: 13px; }
+    .edh2 .edlab { font-size: 14px; }
+    .ed .edh2 select { width: 60px; font-size: 14px; padding-left: 4px; }
+    .edh2 button.rm { width: 40px; font-size: 13px; }
+  }
+  .edday.open .edm { padding: 3px 0; font-size: 15px; }
+  .edday.open .edm .q { gap: 4px; }
+  .edday.open .edm .q button { width: 40px; height: 40px; font-size: 18px; }
+  .edday.open .edm .q span { min-width: 34px; font-size: 17px; }
+  .adopen { width: 100%; min-height: 50px; margin-top: 10px; border: 2px dashed #1f7a3d; border-radius: 12px; background: #fff; color: #1f7a3d; font-family: inherit; font-size: 16px; font-weight: 900; }
+  .adbox { margin-top: 10px; padding: 12px; border: 2px solid #1f7a3d; border-radius: 14px; background: #fff; }
+  .adbox .adt { font-size: 17px; font-weight: 900; }
+  .adbox .adl { font-size: 13px; font-weight: 700; color: #5b6472; margin: 12px 0 6px; }
+  .adbox button { font-family: inherit; }
+  .adg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .adg2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .adg3 button, .adg2 button { min-height: 44px; border: 1px solid #cfd5de; border-radius: 10px; background: #fff; color: #222; font-size: 14px; font-weight: 700; padding: 4px 2px; line-height: 1.3; word-break: keep-all; }
+  .adg3 button.on { border-color: #1f7a3d; background: #1f7a3d; color: #fff; }
+  .adg2 button.on { border: 2px solid #1f7a3d; background: #eef8f1; }
+  .adg2 button small { display: block; font-size: 12px; font-weight: 400; color: #444; }
+  .adg2 button:disabled { opacity: .45; }
+  .adcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+  .adcal i { font-style: normal; font-size: 12px; color: #5b6472; }
+  .adcal i.sat, .adcal button.sat { color: #1d4fa3; }
+  .adcal i.sun, .adcal button.sun { color: #b3261e; }
+  .adcal button, .adcal span { height: 46px; box-sizing: border-box; border-radius: 10px; border: 1px solid #cfd5de; background: #fff; font-size: 15px; font-weight: 700; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+  .adcal span.past { border-color: transparent; background: #f1f3f6; color: #767d89; }
+  .adcal span.has { border-color: #e0a100; background: #fff7dc; color: #222; }
+  .adcal span.has small { font-size: 10px; font-weight: 400; color: #7a5600; }
+  .adcal button.on { border-color: #1f7a3d; background: #1f7a3d; color: #fff; font-weight: 900; }
+  .adnav { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: #5b6472; }
+  .adnav button { min-height: 44px; padding: 0 12px; border: 1px solid #cfd5de; border-radius: 10px; background: #fff; color: #222; font-size: 14px; font-weight: 700; }
+  .adgo { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+  .adgo button { min-height: 52px; border: 1px solid #cfd5de; border-radius: 12px; background: #fff; color: #222; font-size: 16px; font-weight: 700; }
+  .adgo button.go { border: 0; background: #1f7a3d; color: #fff; font-size: 17px; font-weight: 900; }
+  .adgo button.go.none { background: #9bb8a5; }
   .btns .del { color: #c33; border-color: #e0a0a0; }
   .btns .save { background: #2a8a4a; color: #fff; border-color: #2a8a4a; }
   .addbtn { width: 100%; padding: 14px; border-radius: 12px; border: none; background: #d9532b; color: #fff; font-size: 16px; font-weight: 700; }
@@ -1609,6 +1663,8 @@ function editView() {
   const d = draft;
   const days = [...d.orders].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : MEALS.indexOf(a.meal || "점심") - MEALS.indexOf(b.meal || "점심"));
   const total = days.reduce((a, o) => a + MENUS.reduce((b, m) => b + m.price * (o.q[m.name] || 0), 0), 0);
+  // 식사가 하나뿐이면 펼쳐 두고, 여러 개면 누른 것만 펼쳐요
+  const openUid = days.length === 1 ? days[0].uid : (days.some(o => o.uid === edOpen) ? edOpen : null);
   return `
   <div class="sub ed">
     <div class="stitle">${editing === "new" ? "➕ 직접 주문 추가" : "✏️ 신청 수정"}</div>
@@ -1622,23 +1678,60 @@ function editView() {
     <label>연락처</label><input data-f="phone" value="${esc(d.phone)}">
     <label>주소</label><input data-f="addr" value="${esc(d.addr)}">
     <label>요청사항</label><input data-f="memo" value="${esc(d.memo)}">
-    ${days.map(o => `
-      <div class="edday">
-        <div class="edhead"><span><button type="button" class="dmv" data-dmv="${o.uid}" data-dv="-1">◀</button><input type="date" class="dsel" data-dateday="${o.uid}" value="${o.date}"><button type="button" class="dmv" data-dmv="${o.uid}" data-dv="1">▶</button><span class="dw">(${WD[new Date(o.date + "T00:00").getDay()]})</span><button type="button" class="tday" data-tday="${o.uid}">오늘</button><select class="msel" data-mealday="${o.uid}">${MEALS.map(m => `<option ${(o.meal || "점심") === m ? "selected" : ""}>${m}</option>`).join("")}</select></span><button data-rmday="${o.uid}">이 식사 빼기</button></div>
+    <div class="edcnt">신청한 식사 ${days.length}개${days.length > 1 ? `<span>누르면 그 날만 펼쳐져요</span>` : ""}</div>
+    ${days.map(o => o.uid !== openUid ? `
+      <button type="button" class="edsum" data-edopen="${o.uid}"><b>${label(o.date)}</b>${mealTag(o)}<span class="es ${qSum(o.q) ? "" : "zero"}">${qSum(o.q) || "아직 0개"}${o.delivered ? " ✅" : ""}</span><span class="ar">▼</span></button>` : `
+      <div class="edday open">
+        <div class="edh2"><button type="button" class="dmv" data-dmv="${o.uid}" data-dv="-1" aria-label="전날">◀</button><label class="edlab"><span>${label(o.date)}</span><input type="date" data-dateday="${o.uid}" value="${o.date}" aria-label="날짜 고르기"></label><button type="button" class="dmv" data-dmv="${o.uid}" data-dv="1" aria-label="다음 날">▶</button><select class="msel" data-mealday="${o.uid}" aria-label="식사">${MEALS.map(m => `<option ${(o.meal || "점심") === m ? "selected" : ""}>${m}</option>`).join("")}</select><button type="button" class="rm" data-rmday="${o.uid}">빼기</button></div>
         ${MENUS.map(m => `
           <div class="edm"><span>${m.name}</span>
-            <div class="q"><button data-dd="${o.uid}" data-mn="${m.name}" data-v="-1">−</button>
+            <div class="q"><button data-dd="${o.uid}" data-mn="${m.name}" data-v="-1" aria-label="${m.name} 줄이기">−</button>
             <span>${o.q[m.name] || 0}</span>
-            <button data-dd="${o.uid}" data-mn="${m.name}" data-v="1">+</button></div>
+            <button data-dd="${o.uid}" data-mn="${m.name}" data-v="1" aria-label="${m.name} 늘리기">+</button></div>
           </div>`).join("")}
       </div>`).join("")}
-    <div class="addday"><button type="button" class="dmv" data-nmv="-1">◀</button><input type="date" id="newDay" value="${nextFreeDay(d)}"><button type="button" class="dmv" data-nmv="1">▶</button><button data-addday="1">날짜·식사 추가</button></div>
+    ${addUI ? addDayView(days) : `<button type="button" class="adopen" data-aopen="1">+ 날짜 추가</button>`}
     <div class="od" style="font-weight:700;margin-top:10px"><span>합계</span><b>${won(total)}</b></div>
     <div class="btns">
       <button data-cancel="1">닫기</button>
       <button class="save" data-save="1">저장</button>
     </div>
   </div>`}`;
+}
+
+// ----- 식사 한 줄 요약, 날짜 여러 개 한 번에 추가 -----
+let edOpen = null;   // 펼쳐 놓은 식사 칸
+let addUI = null;    // 날짜 추가 칸 { sel: [날짜…], meal, copy, page }
+const qSum = q => MENUS.filter(m => q[m.name] > 0).map(m => `${m.name.replace("도시락", "")} ${q[m.name]}`).join(" · ");
+// 개수를 복사해 올 식사: 개수가 들어 있는 것 중 날짜가 가장 늦은 것
+const copySrc = days => [...days].reverse().find(o => MENUS.some(m => o.q[m.name] > 0)) || null;
+function addDayView(days) {
+  const today = ymd(new Date()), start = addDays(monOf(today), addUI.page * 14);
+  const src = copySrc(days), copy = addUI.copy && !!src;
+  const has = d => draft.orders.some(x => x.date === d && x.meal === addUI.meal);
+  const cells = [...Array(14)].map((_, i) => {
+    const d = addDays(start, i), dt = new Date(d + "T00:00"), n = dt.getDate();
+    const txt = n === 1 ? `${dt.getMonth() + 1}/${n}` : String(n);
+    if (d < today) return `<span class="past">${txt}</span>`;
+    if (has(d)) return `<span class="has">${txt}<small>있음</small></span>`;
+    const wk = dt.getDay() === 6 ? "sat" : dt.getDay() === 0 ? "sun" : "";
+    return `<button type="button" class="${wk} ${addUI.sel.includes(d) ? "on" : ""}" data-ad="${d}" aria-label="${label(d)}" aria-pressed="${addUI.sel.includes(d)}">${txt}</button>`;
+  }).join("");
+  const n = addUI.sel.length;
+  return `
+    <div class="adbox" id="adBox">
+      <div class="adt">날짜 추가</div>
+      <div class="adl">한 번에 고르기</div>
+      <div class="adg3"><button type="button" data-aq="tom">내일</button><button type="button" data-aq="this">이번 주 평일</button><button type="button" data-aq="next">다음 주 평일</button></div>
+      <div class="adl">날짜를 눌러서 고르기 · ${label(start)} ~ ${label(addDays(start, 13))}</div>
+      <div class="adcal"><i>월</i><i>화</i><i>수</i><i>목</i><i>금</i><i class="sat">토</i><i class="sun">일</i>${cells}</div>
+      <div class="adnav">${addUI.page > 0 ? `<button type="button" data-apg="-1">◀ 앞 2주</button>` : `<span>지난 날은 못 골라요</span>`}<button type="button" data-apg="1">다음 2주 ▶</button></div>
+      <div class="adl">식사</div>
+      <div class="adg3">${MEALS.map(m => `<button type="button" class="${addUI.meal === m ? "on" : ""}" data-am="${m}" aria-pressed="${addUI.meal === m}">${m}</button>`).join("")}</div>
+      <div class="adl">도시락 개수</div>
+      <div class="adg2"><button type="button" class="${copy ? "on" : ""}" data-ac="1" ${src ? "" : "disabled"}>${src ? `${label(src.date)}과 같게<small>${qSum(src.q)}</small>` : `같은 개수로<small>먼저 넣은 개수가 없어요</small>`}</button><button type="button" class="${copy ? "" : "on"}" data-ac="0">비워 두기<small>나중에 직접 넣기</small></button></div>
+      <div class="adgo"><button type="button" data-acancel="1">취소</button><button type="button" class="go ${n ? "" : "none"}" data-ago="1">${n ? `고른 ${n}일 추가` : "날짜를 골라 주세요"}</button></div>
+    </div>`;
 }
 
 // 날짜 칸 기본값: 내일부터 시작해서 아직 빈 식사가 있는 첫 날
@@ -1667,6 +1760,7 @@ function customers() {
 function startNew() {
   avReset();
   draft = { name: "", phone: "", addr: "", memo: "", orders: [{ uid: String(++uidSeq), date: addDays(ymd(new Date()), 1), meal: "점심", q: {} }] };
+  addUI = null; edOpen = draft.orders[0].uid;
   editing = "new"; view = "list"; render();
   document.getElementById("newBox").scrollIntoView({ behavior: "smooth" });
 }
@@ -1677,6 +1771,7 @@ function startEdit(id) {
     name: s.name || "", phone: s.phone || "", addr: s.addr || "", memo: s.memo || "",
     orders: s.orders.map(o => ({ uid: String(++uidSeq), date: o.date, meal: mealOf(o), delivered: !!o.delivered, q: Object.fromEntries(o.items.map(i => [i.name, i.qty])) }))
   };
+  addUI = null; edOpen = null;
   editing = id; render();
 }
 
@@ -1905,7 +2000,40 @@ document.addEventListener("click", async e => {
     location.href = `sms:${s.phone.replace(/[^0-9]/g, "")}?body=${encodeURIComponent(msg)}`;
   }
   if (t.dataset.edit) startEdit(t.dataset.edit);
-  if (t.dataset.cancel) { editing = null; draft = null; render(); }
+  if (t.dataset.cancel) { editing = null; draft = null; addUI = null; edOpen = null; render(); }
+  if (t.dataset.edopen && draft) { edOpen = t.dataset.edopen; render(); return; }
+  if (t.dataset.aopen && draft) {
+    addUI = { sel: [], meal: "점심", copy: true, page: 0 }; render();
+    const bx = document.getElementById("adBox"); if (bx) bx.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  if (addUI && draft) {
+    const today = ymd(new Date());
+    const free = d => d >= today && !draft.orders.some(x => x.date === d && x.meal === addUI.meal);
+    if (t.dataset.acancel) { addUI = null; render(); return; }
+    if (t.dataset.ad) { const d = t.dataset.ad; addUI.sel = addUI.sel.includes(d) ? addUI.sel.filter(x => x !== d) : [...addUI.sel, d].sort(); render(); return; }
+    if (t.dataset.apg) { addUI.page = Math.max(0, addUI.page + Number(t.dataset.apg)); render(); return; }
+    if (t.dataset.am) { addUI.meal = t.dataset.am; addUI.sel = addUI.sel.filter(free); render(); return; }
+    if (t.dataset.ac) { addUI.copy = t.dataset.ac === "1"; render(); return; }
+    if (t.dataset.aq) {
+      const mon = monOf(today);
+      const want = t.dataset.aq === "tom" ? [addDays(today, 1)]
+        : [0, 1, 2, 3, 4].map(i => addDays(mon, i + (t.dataset.aq === "next" ? 7 : 0))).filter(d => d > today);
+      const ok = want.filter(free);
+      if (!ok.length) { alert(want.length ? `그 날짜는 ${addUI.meal}이 이미 있어요.` : "이번 주에 남은 평일이 없어요. '다음 주 평일'을 눌러 주세요."); return; }
+      addUI.sel = ok; addUI.page = 0; render(); return;
+    }
+    if (t.dataset.ago) {
+      const list = addUI.sel.filter(free);
+      if (!list.length) { alert("추가할 날짜를 골라 주세요."); return; }
+      const sorted = [...draft.orders].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      const src = addUI.copy ? copySrc(sorted) : null;
+      let first = null;
+      list.forEach(d => { const o = { uid: String(++uidSeq), date: d, meal: addUI.meal, q: src ? { ...src.q } : {} }; draft.orders.push(o); first = first || o.uid; });
+      edOpen = src ? null : first;   // 비워서 추가했으면 첫 날을 펼쳐서 바로 개수를 넣게
+      addUI = null; render(); return;
+    }
+  }
   if (t.dataset.save) saveEdit();
   if (t.dataset.dd) {
     const o = draft.orders.find(x => x.uid === t.dataset.dd);
