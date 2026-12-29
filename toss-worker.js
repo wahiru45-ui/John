@@ -111,6 +111,41 @@ async function push(req, env) {
     return { ok: sent.ok, status: f.status, fcm: sent.status };
   }
 
+  // 1-1) 가게 앱 알림: 손님이 새 주문·신청을 넣었을 때 (가게 앱들이 "store" 주제를 듣고 있어요)
+  if (b.fresh) {
+    const kind = String(b.fresh), id = String(b.id || "");
+    const col = { order: "onlineOrders", sub: "subscriptions", group: "groupOrders" }[kind];
+    if (!col || !/^[A-Za-z0-9_-]{10,40}$/.test(id)) throw Object.assign(new Error("잘못된 번호"), { status: 400 });
+    const { doc, f } = await fsGet(tok, col + "/" + id);
+    if (!doc) return { ok: false, skip: "주문 없음" };
+    if (f.storePushed) return { ok: true, skip: "이미 보냄" };
+    const made = Date.parse(doc.createTime || "") || 0;
+    let title, body, page;
+    const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
+    const menu = items => { const a = Array.isArray(items) ? items : []; return a.length ? `${a[0].name || "메뉴"} ${a[0].qty || 1}개` + (a.length > 1 ? ` 외 ${a.length - 1}개` : "") : "메뉴 확인"; };
+    if (kind === "order") {
+      // 계좌이체는 손님이 '입금했어요'를 누른 뒤에 알려요 (가게 화면 알림과 같은 기준)
+      if (f.status !== "new" || (f.payWait && !f.paySent)) return { ok: true, skip: "아직 알릴 때가 아님" };
+      const pay = { card: "만나서 카드결제", transfer: "계좌이체", cash: "만나서 현금", toss: "앱카드결제" }[(f.payment || {}).method] || "";
+      const dong = (String((f.customer || {}).address || "").match(/[가-힣]+\d*동(?![가-힣])/) || [""])[0];
+      const del = f.type === "delivery";
+      title = `새 ${del ? "배달" : "포장"} 주문이 들어왔어요`;
+      body = `${menu(f.items)} · ${won(f.total)}\n` + [del ? dong || "배달" : "포장", f.reserve && f.reserve.label ? "예약 " + f.reserve.label : "", pay].filter(Boolean).join(" · ");
+      page = "orders.html";
+    } else {
+      if (f.by === "사장님 직접 추가" || Date.now() - made > 15 * 60 * 1000) return { ok: true, skip: "알릴 것 없음" };
+      const os = Array.isArray(f.orders) ? f.orders : [], o = os[0] || {};
+      const day = /^\d{4}-(\d\d)-(\d\d)$/.exec(String(o.date || ""));
+      title = kind === "sub" ? "정기도시락 신청이 들어왔어요" : "단체도시락 주문이 들어왔어요";
+      body = [day ? `${+day[1]}월 ${+day[2]}일${kind === "sub" ? " " + (o.meal || "점심") : ""}` : "", menu(o.items), os.length > 1 ? `외 ${os.length - 1}일` : ""].filter(Boolean).join(" · ");
+      page = kind === "sub" ? "dosirak-admin.html" : "danche-admin.html";
+    }
+    // 먼저 '보냄' 표시 (문서가 그새 바뀌었으면 실패 → 다른 요청이 보냄)
+    if (!(await fsMark(tok, col + "/" + id, doc.updateTime, { storePushed: true }))) return { ok: true, skip: "이미 처리 중" };
+    const sent = await fcm(tok, { topic: "store" }, title, body, SITE + page);
+    return { ok: sent.ok, fcm: sent.status };
+  }
+
   // 1-2) 외부 기사 콜·음식 준비 알림
   if (b.job) {
     const id = String(b.job);

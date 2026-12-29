@@ -49,7 +49,12 @@ android {
         store {
             dimension "role"
             applicationId "kr.matbap.store"
-            buildConfigField "String", "PUSH_TOPIC", "\"\""
+            // 새 주문이 들어오면 화면 위쪽 알림으로 받아요 (서버가 "store" 주제로 보냄)
+            buildConfigField "String", "PUSH_TOPIC", "\"store\""
+            resValue "string", "google_app_id", "1:621901289473:android:5ad62f4e90ec20f4b40800"
+            resValue "string", "google_api_key", "AIzaSyCC4TeGMn52454cexpbcpER6cnuSKTBWfI"
+            resValue "string", "gcm_defaultSenderId", "621901289473"
+            resValue "string", "project_id", "house-order-a689f"
             resValue "string", "app_name", "밥집 가게"
             buildConfigField "String", "START_URL", "\"${BASE}staff.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
@@ -105,7 +110,7 @@ android {
         getByName('customer') { java.srcDir 'src/push/java' }
         getByName('dosirak') { java.srcDir 'src/push/java' }
         getByName('freerider') { java.srcDir 'src/push/java' }
-        getByName('store') { java.srcDir 'src/nopush/java' }
+        getByName('store') { java.srcDir 'src/push/java' }
         getByName('danche') { java.srcDir 'src/nopush/java' }
         getByName('rider') { java.srcDir 'src/nopush/java' }
     }
@@ -121,6 +126,8 @@ dependencies {
     customerImplementation 'com.google.firebase:firebase-messaging'
     dosirakImplementation platform('com.google.firebase:firebase-bom:33.7.0')
     dosirakImplementation 'com.google.firebase:firebase-messaging'
+    storeImplementation platform('com.google.firebase:firebase-bom:33.7.0')
+    storeImplementation 'com.google.firebase:firebase-messaging'
     freeriderImplementation platform('com.google.firebase:firebase-bom:33.7.0')
     freeriderImplementation 'com.google.firebase:firebase-messaging'
 }
