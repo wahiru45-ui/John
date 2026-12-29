@@ -473,7 +473,8 @@
   </div>
   </div>
   <div id="vWeek" style="display:none">
-  <div class="pmode"><button id="pmWeek" class="on">📅 주간 정산</button><button id="pmMonth">💰 월말 결제 정산</button></div>
+  <!-- 주간 정산은 쓰지 않아서 숨김 (2026-12-29). 정산 탭은 결제 정산만 보여요 -->
+  <div class="pmode" style="display:none"><button id="pmWeek">📅 주간 정산</button><button id="pmMonth" class="on">💰 결제 정산</button></div>
   <div class="box all">
     <div class="daynav">
       <button id="wPrev">◀</button>
@@ -1268,7 +1269,7 @@ let custOpen = false;
 document.addEventListener("toggle", e => { if (e.target.id === "custDet") custOpen = e.target.open; }, true);
 const weekDates = () => [...Array(7)].map((_, i) => { const d = new Date(weekMon + "T00:00"); d.setDate(d.getDate() + i); return ymd(d); });
 const moveWeek = n => { const d = new Date(weekMon + "T00:00"); d.setDate(d.getDate() + n * 7); weekMon = ymd(d); render(); };
-let pmode = "week";
+let pmode = "month";   // 정산 탭은 결제 정산만 (주간 정산은 숨김)
 let monFirst = TODAY.slice(0, 8) + "01";
 const monthDates = () => { const [y, m] = monFirst.split("-").map(Number); const n = new Date(y, m, 0).getDate(); return [...Array(n)].map((_, i) => `${monFirst.slice(0, 8)}${String(i + 1).padStart(2, "0")}`); };
 const moveMonth = n => { const [y, m] = monFirst.split("-").map(Number); monFirst = ymd(new Date(y, m - 1 + n, 1)); render(); };
