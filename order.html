@@ -531,7 +531,6 @@ li.flash{animation:flash 1.2s ease}
           <label><input type="radio" name="pay" value="cash"><span>현금</span></label>
         </div>
       </div>
-      <p class="hint hide" id="tossTag2" style="word-break:keep-all">앱 결제: 국민·신한·하나·BC·삼성·롯데·농협·우리·현대카드 가능</p>
       <div id="tossBox" class="hide"><div id="tossMethods"></div><div id="tossAgree"></div></div>
       <div class="soon" aria-disabled="true">💳 <b>앱에서 바로 결제</b> (카드·간편결제) <span>12월 중순 오픈 예정</span></div>
       <p class="hint" id="payHint"></p>
@@ -2291,7 +2290,7 @@ const TOSS_CONFIRM = "https://plain-sunset-1525.wahiru45.workers.dev";   // 결�
 const TOSS_ON = true;   // 카드사 심사를 위해 모든 손님에게 결제창을 보여줘요 (테스트 키일 동안은 "테스트" 표시)
 $("meetPick").addEventListener("click", () => { const r = document.querySelector(`input[name=pay][value="${lastMeet}"]`); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); });
 if (!TOSS_ON) $("paySeg").style.setProperty("--n", 2);
-if (TOSS_ON) { $("tossPick").classList.remove("hide"); $("tossTag2").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
+if (TOSS_ON) { $("tossPick").classList.remove("hide"); document.querySelector("#payBox .soon").classList.add("hide"); $("tossTag").classList.toggle("hide", !TOSS_TEST); }
 let tossW = null, tossReady = null;
 const tossAmount = () => payOf(subTotal());
 function loadTossSdk() {
@@ -2404,7 +2403,7 @@ async function tossConfirm(body) {
   throw Object.assign(new Error(net && net.message || "연결 실패"), { unsure: true });
 }
 
-const PAYHINT = { toss: "국민·신한·하나·BC·삼성·롯데·농협·우리·현대카드로 결제할 수 있어요(SC·IBK기업 등 BC 계열 포함).", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
+const PAYHINT = { toss: "", card: "음식 받을 때 카드로 결제해요.", transfer: "주문 후 3분 안에 입금하고 '입금했어요'를 눌러주세요. 가게에서 입금을 확인하면 주문이 들어가요.", cash: "음식 받을 때 현금으로 결제해요." };
 let lastMeet = "card";   // 만나서 결제에서 마지막으로 고른 것 (카드·현금)
 function syncForm() {
   const pay = val("pay");
@@ -2424,7 +2423,7 @@ function syncForm() {
   $("riderNote").classList.toggle("hide", !noDoor);
   $("riderTxtF").classList.toggle("hide", val("rider") !== "직접 입력");
   reqSum();
-  $("payHint").textContent = PAYHINT[pay];
+  $("payHint").textContent = PAYHINT[pay]; $("payHint").style.display = PAYHINT[pay] ? "" : "none";
   $("bankBox").classList.toggle("hide", pay !== "transfer");
   $("receiptBox").classList.toggle("hide", pay === "card" || pay === "toss");
   $("tossBox").classList.toggle("hide", pay !== "toss");
