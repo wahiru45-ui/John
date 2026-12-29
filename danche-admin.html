@@ -451,7 +451,7 @@ document.addEventListener("click", async e => {
       const rest = Math.max(0, use - done);
       const s0 = mine[0] || {};
       const lines = rows.map(o => `[${mealOf(o)}] ${itemsTxt(o)} → ${won(o.amount)}`).join("\n");
-      const body = `${s0.company || s0.name || ""} 담당자님, 맛있는밥집 단체도시락 ${label(d)} 청구 내역이에요.\n\n${lines}\n\n이용 ${won(use)}${done ? ` · 결제 ${won(done)}` : ""}\n청구 금액 ${won(rest)}\n\n결제 링크: ${CUST_URL}?day=${d}\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
+      const body = `${s0.company || s0.name || ""} 담당자님, 맛있는밥집 단체도시락 ${label(d)} 청구 내역이에요.\n\n${lines}\n\n이용 ${won(use)}${done ? ` · 결제 ${won(done)}` : ""}\n청구 금액 ${won(rest)}\n\n결제 링크: ${CUST_URL}?day=${d}${s0.id ? "&s=" + s0.id : ""}\n농협 352-2231-4028-53 (예금주 민형준·더 맛있는 밥집)\n감사합니다!`;
       location.href = `sms:${String(s0.phone || "").replace(/[^0-9]/g, "")}${/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
     }
     if (t.id === "swAuto") await setDoc(doc(db, "settings", "danche"), { autoAccept: !setting.autoAccept }, { merge: true });
