@@ -322,19 +322,20 @@ namespace Matbap
             if (PosLabel(from) != null) line("준비완료: " + PosLabel(from));
             line("--------------------------------");
             B.AddRange(new byte[] { 0x1D, 0x21, 0x12, 0x1C, 0x21, 0x0C });
-            foreach (string x in items) { line(x); B.AddRange(new byte[] { 0x1B, 0x4A, 0x10 }); }
+            // 2번 포스 엡손 프린터가 짧은 주문지를 찍다가 메뉴 끝·요청사항 띠 근처에서 멈췄어요(2026-12-29, 뒷부분과 자르기가 안 나옴).
+            // 전체 주문지·테이블 주문지에는 없고 여기에만 있던 두 가지(줄 사이 띄움 명령, 검은 띠)를 빼서 잘 나오는 주문지와 같은 명령만 써요.
+            foreach (string x in items) line(x);
             B.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00 });
             if (reqs.Count > 0)   // 요청사항: 검은 띠 "★ 요청사항 ★" + 글씨 가로·세로 두 배 (주방 뒤쪽에서도 보이게)
             {
                 line("--------------------------------");
-                B.AddRange(new byte[] { 0x1D, 0x21, 0x11, 0x1C, 0x21, 0x0C, 0x1D, 0x42, 0x01 });
-                line("     ★ 요청사항 ★     ");
-                B.AddRange(new byte[] { 0x1D, 0x42, 0x00, 0x1B, 0x4A, 0x10 });
+                B.AddRange(new byte[] { 0x1D, 0x21, 0x11, 0x1C, 0x21, 0x0C });
+                line("★ 요청사항 ★");
                 line(string.Join(" ", reqs));
                 B.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00 });
             }
             // 끝맺음을 전체 주문지·테이블 주문지(2번 포스에서 잘 잘리는 것)와 똑같이: 글자 꾸밈을 모두 풀고, 빈 줄 4줄 뒤에 자르기
-            B.AddRange(new byte[] { 0x1D, 0x42, 0x00, 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00, 0x0A, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00 });
+            B.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00, 0x0A, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00 });
             return B.ToArray();
         }
 
