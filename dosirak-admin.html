@@ -153,6 +153,8 @@
   .adcal span.past { border-color: transparent; background: #f1f3f6; color: #767d89; }
   .adcal span.has { border-color: #e0a100; background: #fff7dc; color: #222; }
   .adcal span.has small { font-size: 10px; font-weight: 400; color: #7a5600; }
+  .adcal button.ago { background: #f1f3f6; color: #767d89; }
+  .adcal button.now { text-decoration: underline; }
   .adcal button.on { border-color: #1f7a3d; background: #1f7a3d; color: #fff; font-weight: 900; }
   .adnav { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: #5b6472; }
   .adnav button { min-height: 44px; padding: 0 12px; border: 1px solid #cfd5de; border-radius: 10px; background: #fff; color: #222; font-size: 14px; font-weight: 700; }
@@ -1794,10 +1796,10 @@ function addDayView(days) {
   const cells = [...Array(14)].map((_, i) => {
     const d = addDays(start, i), dt = new Date(d + "T00:00"), n = dt.getDate();
     const txt = n === 1 ? `${dt.getMonth() + 1}/${n}` : String(n);
-    if (d < today) return `<span class="past">${txt}</span>`;
     if (has(d)) return `<span class="has">${txt}<small>있음</small></span>`;
     const wk = dt.getDay() === 6 ? "sat" : dt.getDay() === 0 ? "sun" : "";
-    return `<button type="button" class="${wk} ${addUI.sel.includes(d) ? "on" : ""}" data-ad="${d}" aria-label="${label(d)}" aria-pressed="${addUI.sel.includes(d)}">${txt}</button>`;
+    // 관리자 화면이라 지난 날도 고를 수 있어요 (빠진 주문을 나중에 채워 넣을 때). 지난 날은 글자만 흐리게 보여요
+    return `<button type="button" class="${wk} ${d < today ? "ago" : ""} ${d === today ? "now" : ""} ${addUI.sel.includes(d) ? "on" : ""}" data-ad="${d}" aria-label="${label(d)}" aria-pressed="${addUI.sel.includes(d)}">${txt}</button>`;
   }).join("");
   const n = addUI.sel.length;
   return `
@@ -1807,7 +1809,7 @@ function addDayView(days) {
       <div class="adg3"><button type="button" data-aq="tom">내일</button><button type="button" data-aq="this">이번 주 평일</button><button type="button" data-aq="next">다음 주 평일</button></div>
       <div class="adl">날짜를 눌러서 고르기 · ${label(start)} ~ ${label(addDays(start, 13))}</div>
       <div class="adcal"><i>월</i><i>화</i><i>수</i><i>목</i><i>금</i><i class="sat">토</i><i class="sun">일</i>${cells}</div>
-      <div class="adnav">${addUI.page > 0 ? `<button type="button" data-apg="-1">◀ 앞 2주</button>` : `<span>지난 날은 못 골라요</span>`}<button type="button" data-apg="1">다음 2주 ▶</button></div>
+      <div class="adnav"><button type="button" data-apg="-1">◀ 앞 2주</button><button type="button" data-apg="1">다음 2주 ▶</button></div>
       <div class="adl">식사</div>
       <div class="adg3">${MEALS.map(m => `<button type="button" class="${addUI.meal === m ? "on" : ""}" data-am="${m}" aria-pressed="${addUI.meal === m}">${m}</button>`).join("")}</div>
       <div class="adl">도시락 개수</div>
@@ -2092,10 +2094,10 @@ document.addEventListener("click", async e => {
   }
   if (addUI && draft) {
     const today = ymd(new Date());
-    const free = d => d >= today && !draft.orders.some(x => x.date === d && x.meal === addUI.meal);
+    const free = d => !draft.orders.some(x => x.date === d && x.meal === addUI.meal);   // 지난 날도 넣을 수 있어요 (관리자 화면)
     if (t.dataset.acancel) { addUI = null; render(); return; }
     if (t.dataset.ad) { const d = t.dataset.ad; addUI.sel = addUI.sel.includes(d) ? addUI.sel.filter(x => x !== d) : [...addUI.sel, d].sort(); render(); return; }
-    if (t.dataset.apg) { addUI.page = Math.max(0, addUI.page + Number(t.dataset.apg)); render(); return; }
+    if (t.dataset.apg) { addUI.page = Math.max(-26, addUI.page + Number(t.dataset.apg)); render(); return; }
     if (t.dataset.am) { addUI.meal = t.dataset.am; addUI.sel = addUI.sel.filter(free); render(); return; }
     if (t.dataset.ac) { addUI.copy = t.dataset.ac === "1"; render(); return; }
     if (t.dataset.aq) {
