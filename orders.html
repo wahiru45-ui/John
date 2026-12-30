@@ -131,6 +131,9 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 .modal.on{opacity:1;visibility:visible;transition:opacity .2s}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:0 16px 20px;transform:translateY(30px);transition:transform .25s;overscroll-behavior:contain}
 .modal.on .sheet{transform:none}
+/* 가게 메뉴의 [리뷰 보기·작성]으로 들어오면(주소 끝 #review) 접수 화면을 거치지 않고 리뷰 창만 화면 가득 바로 보여 줘요 */
+.rvdirect #rvModal{opacity:1;visibility:visible;transition:none;background:var(--bg);align-items:stretch}
+.rvdirect #rvModal .sheet{transform:none;transition:none;max-width:640px;max-height:none;height:100%;border-radius:0}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:20px}}
 .shead{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--line);z-index:2}
 .shead h3{font:400 24px "Do Hyeon",sans-serif;margin:0;flex:1}
@@ -248,6 +251,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
 </style>
 </head>
 <body>
+<script>if (location.hash === "#review") document.documentElement.classList.add("rvdirect");</script>
 <div id="loginView" class="login hide">
   <h1 style="font:400 30px 'Do Hyeon',sans-serif">배달·포장 주문 접수</h1>
   <p style="color:var(--soft)">직원용 이메일 계정으로 로그인하세요.</p>
@@ -327,7 +331,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:10px 0;cursor:pointer}
     <div class="shead"><h3>⭐ 손님 리뷰</h3><button id="rvMClose">닫기</button></div>
     <p style="font-size:13px;color:var(--soft);margin:10px 2px">손님이 배달·포장 완료 30분 뒤부터 3일 안에 쓸 수 있어요. 숨기기는 욕설·개인정보가 있을 때만 써 주세요.</p>
     <div id="rvMSum" style="font-size:15px;margin:6px 2px 4px"></div>
-    <div id="rvMList"></div>
+    <div id="rvMList"><p style="text-align:center;color:var(--soft);padding:24px 0">리뷰를 불러오는 중…</p></div>
   </div>
 </div>
 <div class="modal" id="setModal">
@@ -1492,6 +1496,7 @@ let unsub = null, orders = [], filter = "all";
 onAuthStateChanged(auth, user => {
   $("loginView").classList.toggle("hide", !!user);
   $("app").classList.toggle("hide", !user);
+  if (!user) document.documentElement.classList.remove("rvdirect");   // 로그인 화면이 리뷰 창에 가려지지 않게
   if (unsub) { unsub(); unsub = null; }
   if (unsubS) { unsubS(); unsubS = null; }
   if (user) { listen(); listenSettings(); watchPT(); bankListen(); watchAA(); rvListen(); gaListen(); }
@@ -1880,7 +1885,7 @@ function rvDrawM() {
   rvLoadPics();
 }
 $("rvBtn").onclick = () => { $("rvModal").classList.add("on"); document.body.style.overflow = "hidden"; rvDrawM(); };
-const closeRv = () => { $("rvModal").classList.remove("on"); document.body.style.overflow = ""; if (location.hash === "#review") { if (history.length > 1) history.back(); else location.href = "staff.html"; } };   // 메뉴에서 들어왔으면 닫을 때 메뉴로 돌아가요
+const closeRv = () => { $("rvModal").classList.remove("on"); document.body.style.overflow = ""; if (location.hash !== "#review") document.documentElement.classList.remove("rvdirect"); if (location.hash === "#review") { if (history.length > 1) history.back(); else location.href = "staff.html"; } };   // 메뉴에서 들어왔으면 닫을 때 메뉴로 돌아가요
 $("rvMClose").onclick = closeRv;
 $("rvModal").addEventListener("click", async e => {
   if (e.target === $("rvModal")) return closeRv();
