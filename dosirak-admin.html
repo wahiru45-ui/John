@@ -402,6 +402,8 @@
   .prrow.prnow3 .prbig b { font-size: 16px; white-space: nowrap; }
   .prrow.prnow3 .prbig small { font-size: 12px; font-weight: 400; color: #d7dbe2; }
   .prrow.prnow3 .prbig.zero { background: #6b7280; }
+  .pa-save { min-height: 36px; padding: 0 14px; border: none; border-radius: 10px; background: #1d4fa3; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .pa-save.ok { background: #1f7a3d; }
   .pa-meals { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   .pa-meals .pa-ml { font-size: 14px; white-space: nowrap; } .pa-meals .pa-ml i { font-style: normal; color: #777; font-size: 12px; }
   .pa-meals .pa-mb { display: inline-flex; gap: 4px; }
@@ -426,8 +428,10 @@
   body.ph .prrow .prbig { padding: 15px; border-radius: 14px; font-size: 18px; }
   body.ph .prwhere { display: block; margin: -2px 0 12px; text-align: center; font-size: 13px; color: #555; }
   body.ph .prauto { border-top: 1px solid #e3e6ea; padding-top: 12px; gap: 8px; }
-  body.ph .prauto .pa-t { flex: 1 0 55%; font-size: 16px; font-weight: 900; }
+  body.ph .prauto .pa-save { order: 1; flex: none; width: 72px; min-height: 40px; padding: 0; font-size: 15px; border-radius: 12px; }
+  body.ph .prauto .pa-t { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 16px; font-weight: 900; }
   body.ph .prauto .pa-t2 { display: inline; }
+  @media (max-width: 340px) { body.ph .prauto .pa-t2 { display: none; } }
   body.ph .prauto .pa-on { order: 2; flex-direction: row-reverse; gap: 8px; font-weight: 700; color: #777; }
   body.ph .prauto .pa-on.is { color: #1f7a3d; }
   body.ph .prauto #prOn { appearance: none; -webkit-appearance: none; width: 52px; height: 30px; border-radius: 999px; background: #c5cad3; position: relative; margin: 0; flex: none; }
@@ -506,6 +510,7 @@
       <span class="pa-t">⏰ 자동<span class="pa-t2"> 출력</span></span>
       <select id="paM" class="prsel"></select><select id="paD" class="prsel"></select><select id="prHour" class="prsel"></select>
       <label class="prsw pa-rep"><input type="checkbox" id="prRep"> 매일</label>
+      <button type="button" class="pa-save" id="paSave">저장</button>
       <label class="prsw pa-on" id="prOnLab"><input type="checkbox" id="prOn"> <span id="prOnT">켜기</span></label>
       <div class="pa-meals" id="paMeals"><span class="pa-ml">자동으로 찍을 식사 <i>(여러 개 가능)</i></span><span class="pa-mb"><button type="button" data-pam="아침">아침</button><button type="button" data-pam="점심">점심</button><button type="button" data-pam="저녁">저녁</button></span></div>
     </div>
@@ -1234,6 +1239,16 @@ const prSave = () => {
   prSaveSet(); prNote();
 };
 [prHour, prOn, prRep, paM, paD, prCols, prBaud].forEach(el => el.onchange = prSave);
+// 저장 버튼: 지금 고른 자동 출력 설정을 저장하고, 실제로 저장됐는지 다시 읽어 확인해 알려 줌
+document.getElementById("paSave").onclick = e => {
+  const b = e.currentTarget;
+  prSave();
+  let ok = false;
+  try { ok = localStorage.getItem(PR_KEY) === JSON.stringify(prSet); } catch {}
+  if (!ok) { alert("이 기기에 저장하지 못했어요. 저장 공간이나 사생활 보호 모드를 확인해 주세요."); return; }
+  b.textContent = "저장됨"; b.classList.add("ok");
+  clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "저장"; b.classList.remove("ok"); }, 2500);
+};
 prNote();
 setInterval(() => {
   if (!prSet.on || prSet.hour == null || !subs.length) return;
