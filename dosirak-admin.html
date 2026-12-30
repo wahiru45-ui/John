@@ -280,36 +280,36 @@
   .bcard .bc-btns button.bcal { border-color: #a9bfe6; color: #1d4fa3; }
   @media (max-width: 340px) { .bcard .bc-btns button { font-size: 13px; letter-spacing: -0.3px; } }
   /* ----- 손님 한 달 달력 (정산 → 달력, 2026-12-30): 날짜마다 도시락 개수와 금액을 한눈에. 보기만 해요 ----- */
-  .calsh h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; }
-  .calsh h3 button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid #cfd5de; border-radius: 12px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #222; }
-  .caltop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
-  .caltop div { background: #f4f6f9; border-radius: 10px; padding: 8px 2px; min-width: 0; }
-  .caltop i { display: block; font-style: normal; font-size: 12px; color: #4a5361; }
-  .caltop b { display: block; font-size: 16px; white-space: nowrap; letter-spacing: -0.3px; }
-  .calcut { display: flex; justify-content: space-between; font-size: 14px; color: #2a7a2a; margin-top: 8px; }
-  .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; margin-top: 12px; }
-  .calgrid > i { font-style: normal; font-size: 12px; color: #4a5361; }
+  /* 폰 한 화면에 달력·그날 내역·메뉴별 합계가 다 들어오게 촘촘하게 (2026-12-30) */
+  .adjsh.calsh { padding: 12px 14px 14px; max-height: 97vh; }
+  .calsh h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 18px; }
+  .calsh h3 button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid #cfd5de; border-radius: 10px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #222; }
+  .caltop { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; background: #f4f6f9; border-radius: 10px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
+  .caltop b { font-size: 16px; letter-spacing: -0.3px; }
+  .calcut { display: flex; justify-content: space-between; font-size: 13px; color: #2a7a2a; margin-top: 4px; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; margin-top: 6px; }
+  .calgrid > i { font-style: normal; font-size: 11px; line-height: 1.2; color: #4a5361; }
   .calgrid > i.sat { color: #1d4fa3; } .calgrid > i.sun { color: #b3261e; }
-  .calgrid .cd { height: 62px; box-sizing: border-box; border: 1px solid #e3e7ed; border-radius: 10px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 4px 0 0; margin: 0; font-family: inherit; line-height: 1.25; min-width: 0; color: #767d89; }
+  .calgrid .cd { height: 46px; box-sizing: border-box; border: 1px solid #e3e7ed; border-radius: 8px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 2px 0 0; margin: 0; font-family: inherit; line-height: 1.15; min-width: 0; color: #767d89; }
   .calgrid .cd.none { border-color: transparent; background: none; }
-  .calgrid .cd em { font-style: normal; font-size: 12px; }
+  .calgrid .cd em { font-style: normal; font-size: 11px; }
   .calgrid .cd.sat em { color: #1d4fa3; } .calgrid .cd.sun em { color: #b3261e; }
-  .calgrid button.cd { border-color: #b9d3c2; background: #eef8f1; justify-content: center; padding: 3px 0; }
+  .calgrid button.cd { border-color: #b9d3c2; background: #eef8f1; justify-content: center; padding: 0; }
   .calgrid button.cd em { color: #222; }
-  .calgrid button.cd b { font-size: 15px; font-weight: 900; color: #14181f; white-space: nowrap; }
-  .calgrid button.cd small { font-size: 11px; color: #3d4756; white-space: nowrap; letter-spacing: -0.3px; }
+  .calgrid button.cd b { font-size: 14px; font-weight: 900; color: #14181f; white-space: nowrap; }
+  .calgrid button.cd small { font-size: 10.5px; color: #3d4756; white-space: nowrap; letter-spacing: -0.3px; }
   .calgrid button.cd.on { border: 2px solid #1d4fa3; background: #dfeaff; }
   .calgrid .cd.today em { text-decoration: underline; font-weight: 900; }
-  .calnote { font-size: 12px; color: #4a5361; margin-top: 8px; word-break: keep-all; }
-  .calday { margin-top: 12px; padding: 12px 14px; border: 2px solid #1d4fa3; border-radius: 14px; }
-  .calday .ch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; }
-  .calday .cr { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 2px 0; }
+  .calnote { font-size: 11px; color: #4a5361; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .calday { margin-top: 6px; padding: 7px 12px; border: 2px solid #1d4fa3; border-radius: 12px; }
+  .calday .ch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 900; margin-bottom: 2px; white-space: nowrap; }
+  .calday .cr { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; padding: 1px 0; }
   .calday .cr span:first-child { min-width: 0; word-break: keep-all; }
   .calday .cr span:last-child { white-space: nowrap; }
-  .calmenu { margin-top: 12px; padding: 12px 14px; border: 1px solid #dfe4eb; border-radius: 14px; }
-  .calmenu > b { display: block; margin-bottom: 4px; }
-  .calmenu div { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 1px 0; }
-  @media (max-width: 340px) { .caltop b { font-size: 13px; } .calgrid button.cd b { font-size: 14px; } .adjsh.calsh { padding-left: 12px; padding-right: 12px; } }
+  .calmenu { margin-top: 6px; padding: 7px 12px; border: 1px solid #dfe4eb; border-radius: 12px; }
+  .calmenu > b { display: block; font-size: 14px; margin-bottom: 1px; }
+  .calmenu div { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; padding: 0; }
+  @media (max-width: 340px) { .caltop { font-size: 13px; } .caltop b { font-size: 14px; } .calgrid button.cd b { font-size: 13px; } .adjsh.calsh { padding-left: 10px; padding-right: 10px; } }
   .adjbg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
   .adjsh { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px 18px 22px; max-height: 92vh; overflow-y: auto; }
   .adjsh h3 { margin: 0 0 2px; font-size: 19px; }
@@ -1478,10 +1478,10 @@ function openCal(p, ym, mNum) {
     const x = days[sel];
     bg.innerHTML = `<div class="adjsh calsh" role="dialog" aria-label="${esc(p.name || "")}님 ${mNum}월 달력">
       <h3><span>${esc(p.name || "")} · ${mNum}월 달력</span><button type="button" data-cclose="1">닫기</button></h3>
-      <div class="caltop"><div><i>먹은 날</i><b>${dates.length}일</b></div><div><i>도시락</i><b>${boxes}개</b></div><div><i>금액</i><b>${won(money)}</b></div></div>
+      <div class="caltop"><span>먹은 날 <b>${dates.length}일</b></span><span>도시락 <b>${boxes}개</b></span><b>${won(money)}</b></div>
       ${p.adj ? `<div class="calcut"><span>✂️ ${esc(p.adjMemo || "할인")} − ${won(p.adj)}</span><span>청구 ${won(p.bill)}</span></div>` : ""}
       <div class="calgrid"><i>월</i><i>화</i><i>수</i><i>목</i><i>금</i><i class="sat">토</i><i class="sun">일</i>${cells}</div>
-      <div class="calnote">${dates.length ? "초록 칸은 먹은 날이에요. 위 숫자는 도시락 개수, 아래는 금액이에요. 날짜를 누르면 그날 내역이 나와요." : "이 달에는 주문이 없어요."}</div>
+      <div class="calnote">${dates.length ? "초록 칸 = 먹은 날 (개수·금액). 날짜를 누르면 그날 내역이 나와요." : "이 달에는 주문이 없어요."}</div>
       ${x ? `<div class="calday"><div class="ch"><span>${label(sel)}</span><span>${x.boxes}개 · ${won(x.money)}</span></div>${x.rows.map(r => `<div class="cr"><span>${mealTag(r.o)}${esc(r.name)} ${r.qty}${r.o.delivered ? " ✅" : ""}</span><span>${won(r.sum)}</span></div>`).join("")}</div>` : ""}
       ${dates.length ? `<div class="calmenu"><b>이번 달 메뉴별</b>${Object.entries(menu).map(([k, v]) => `<div><span>${esc(k)} ${v.qty}개</span><span>${won(v.sum)}</span></div>`).join("")}</div>` : ""}
     </div>`;
