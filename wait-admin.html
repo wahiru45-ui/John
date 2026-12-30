@@ -260,5 +260,7 @@ try { if (localStorage.getItem("mbj-staff") === "1") {
 } } catch (e) {}
 </script>
 <script type="module" src="alarm.js?v=7"></script>
+<!-- 앱을 열 때마다 서버에서 최신 화면을 받아 오게 해요 (예전 화면이 10분씩 남던 문제, 2026-12-30) -->
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
 </body>
 </html>

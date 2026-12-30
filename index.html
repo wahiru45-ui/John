@@ -2,4 +2,6 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>맛있는밥집 쌍촌본점</title><link rel="canonical" href="https://wahiru45-ui.github.io/John/home.html">
 <meta http-equiv="refresh" content="0; url=home.html"></head>
-<body style="font-family:sans-serif;text-align:center;padding:60px 20px"><a href="home.html">맛있는밥집 홈페이지로 가기</a></body></html>
+<body style="font-family:sans-serif;text-align:center;padding:60px 20px"><a href="home.html">맛있는밥집 홈페이지로 가기</a><!-- 앱을 열 때마다 서버에서 최신 화면을 받아 오게 해요 (예전 화면이 10분씩 남던 문제, 2026-12-30) -->
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
+</body></html>

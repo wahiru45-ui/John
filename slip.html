@@ -418,5 +418,7 @@ document.querySelectorAll("input[name=size],input[name=kind]").forEach(r => r.on
 $("auto").onchange = () => save("auto", $("auto").checked ? "1" : "0");
 $("trim").onchange = () => { save("trim", $("trim").checked ? "1" : "0"); if (SRC) { say(""); build(); } };
 </script>
+<!-- 앱을 열 때마다 서버에서 최신 화면을 받아 오게 해요 (예전 화면이 10분씩 남던 문제, 2026-12-30) -->
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
 </body>
 </html>

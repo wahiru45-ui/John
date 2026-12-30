@@ -51,5 +51,7 @@ footer{text-align:center;color:#5f534b;font-size:13px;padding:30px 20px}footer a
 <div class="info"><b>맛있는밥집 쌍촌본점</b><br>광주 서구 계수로59번길 4, 1층 (쌍촌동 1325번지)<br>문의 <a href="tel:01065725152">010-6572-5152</a></div>
 </main>
 <footer><a href="home.html">홈</a> · <a href="dosirak.html">정기도시락 신청</a> · <a href="danche.html">단체도시락 주문</a> · <a href="order.html">배달 주문</a></footer>
+<!-- 앱을 열 때마다 서버에서 최신 화면을 받아 오게 해요 (예전 화면이 10분씩 남던 문제, 2026-12-30) -->
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
 </body>
 </html>
