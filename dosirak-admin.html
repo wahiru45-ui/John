@@ -1211,7 +1211,7 @@ document.getElementById("paMeals").addEventListener("click", e => {
   const cur = autoMeals(), m = b.dataset.pam;
   if (cur.includes(m) && cur.length === 1) { alert("자동으로 찍을 식사를 하나는 켜 두어야 해요.\n자동 출력을 안 하려면 위의 켜짐 스위치를 꺼 주세요."); return; }
   prSet.meals = cur.includes(m) ? cur.filter(x => x !== m) : MEALS.filter(x => cur.includes(x) || x === m);
-  prSaveSet(); prNote();
+  prSaveSet(); prNote(); paMark(false);
 });
 function prNote() {
   const [, m, d] = prSet.adate.split("-").map(Number);
@@ -1240,7 +1240,9 @@ const prSave = () => {
   fillMD(paM, paD, prSet.adate);
   prSaveSet(); prNote();
 };
-[prHour, prOn, prRep, paM, paD, prCols, prBaud].forEach(el => el.onchange = prSave);
+// 저장 버튼 표시: 초록 '저장됨'은 설정을 바꾸기 전까지 계속 남고, 무언가 바꾸면 파란 '저장'으로 돌아옴
+const paMark = ok => { const b = document.getElementById("paSave"); b.textContent = ok ? "저장됨" : "저장"; b.classList.toggle("ok", ok); };
+[prHour, prOn, prRep, paM, paD, prCols, prBaud].forEach(el => el.onchange = () => { prSave(); paMark(false); });
 // 저장 버튼: 지금 고른 자동 출력 설정을 저장하고, 실제로 저장됐는지 다시 읽어 확인해 알려 줌
 document.getElementById("paSave").onclick = e => {
   const b = e.currentTarget;
@@ -1248,9 +1250,9 @@ document.getElementById("paSave").onclick = e => {
   let ok = false;
   try { ok = localStorage.getItem(PR_KEY) === JSON.stringify(prSet); } catch {}
   if (!ok) { alert("이 기기에 저장하지 못했어요. 저장 공간이나 사생활 보호 모드를 확인해 주세요."); return; }
-  b.textContent = "저장됨"; b.classList.add("ok");
-  clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "저장"; b.classList.remove("ok"); }, 2500);
+  paMark(true);
 };
+paMark(true);   // 화면을 열었을 때는 저장된 설정 그대로이므로 '저장됨'
 prNote();
 setInterval(() => {
   if (!prSet.on || prSet.hour == null || !subs.length) return;
