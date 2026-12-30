@@ -76,9 +76,8 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && exists(/databases/$(database)/documents/onlineOrders/$(orderId))
         && get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.status == 'done'
-        && request.time < get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.createdAt + duration.value(4, 'd')
-        && (!('doneAt' in get(/databases/$(database)/documents/onlineOrders/$(orderId)).data)
-            || request.time > get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.doneAt + duration.value(20, 'm'));
+        // 완료 즉시부터 쓸 수 있어요 (완료 뒤 기다리는 시간 없음, 2026-12-30)
+        && request.time < get(/databases/$(database)/documents/onlineOrders/$(orderId)).data.createdAt + duration.value(4, 'd');
       allow update, delete: if staff();
     }
     // 리뷰 사진 (문서 이름 = 주문 번호): 리뷰를 쓰는 그 순간에만 같이 올릴 수 있어요 (리뷰와 한 묶음 저장).
