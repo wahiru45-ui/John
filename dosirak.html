@@ -166,6 +166,20 @@
   .cutoff { margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px; background: #fff8e6; border: 1px solid #f1d58a; font-size: 14px; line-height: 1.8; }
   .cutoff .ct { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
   .cutoff small { display: block; color: #8a6a1f; font-size: 12px; line-height: 1.5; margin-top: 4px; }
+/* 첫 화면 배너: 정기도시락 광고 장면이 차례로 나와요 (누를 수 없음 · banner/dosirak.json) — 배달주문 앱 배너와 같은 모양 */
+.adB{position:relative;height:96px;background:#2a211b;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}
+.adB .in{position:relative;height:100%;max-width:720px;margin:0 auto}
+.adB .adS{position:absolute;inset:0;display:flex;align-items:center;gap:14px;padding:0 16px;opacity:0;transition:opacity .5s}
+.adB .adS.on{opacity:1}
+.adB .adS.v{padding:0 14px 0 0}
+.adB .adS.w{padding:0;justify-content:center;background:#13132f}
+.adB .adS.w img{width:auto;max-width:100%;height:96px;object-fit:contain;background:#13132f}
+.adB .adS img{flex:none;height:96px;object-fit:cover;display:block;background:#3a2f27}
+.adB .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.adB .bd{align-self:flex-start;background:#f4c542;color:#2a211b;font-size:11px;font-weight:900;border-radius:6px;padding:2px 7px}
+.adB .tx b{font-size:19px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adB .adS.v .tx b{font-size:17px}
+.adB .tx span.sb{font-size:14px;color:#f4e9da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "광주 정기도시락", "serviceType": "광주 정기도시락", "description": "광주 회사·현장·학원 정기도시락. 발열·보온·샐러드도시락을 정해진 날 배달합니다.", "url": "https://wahiru45-ui.github.io/John/dosirak.html", "areaServed": {"@type": "City", "name": "광주광역시"}, "provider": {"@type": "Restaurant", "name": "맛있는밥집 쌍촌본점", "telephone": "+82-10-6572-5152", "url": "https://wahiru45-ui.github.io/John/home.html", "address": {"@type": "PostalAddress", "streetAddress": "계수로59번길 4, 1층 (쌍촌동 1325)", "addressLocality": "서구", "addressRegion": "광주광역시", "addressCountry": "KR"}}}</script>
@@ -176,6 +190,7 @@
     <h1>🍱 광주 정기도시락 신청</h1>
     <p>받고 싶은 날짜를 고르고, 날짜마다 도시락을 골라 주세요</p>
   </header>
+  <div class="adB" id="adBanner" style="display:none" role="img" aria-label="맛있는밥집 정기도시락 광고"><div class="in" id="adIn"></div></div>
   <div class="welcome" id="welcome" style="display:none"></div>
   <div id="closeNote" style="display:none;margin:12px;padding:14px 16px;border-radius:12px;background:#fdeeee;border:1.5px solid #e8a0a0;color:#a22;font-size:15px;font-weight:700;line-height:1.6"></div>
   <section id="menuBox">
@@ -1211,6 +1226,40 @@ if (me.subs.length || new URLSearchParams(location.search).get("s")) loadMine().
   // 말로 신청을 쓸 수 있는 기기에서만 전환 버튼을 보여 줘요 (옛 버전 앱에는 안 보여요)
   Promise.all([import("./voice-listen.js?v=2"), import("./dsr-voice.js?v=2")]).then(([v, m]) => { VL = v; parse = m.parseDsrVoice; if (v.voiceCan()) $("vSwitch").style.display = "flex"; }).catch(() => {});
 }
+</script>
+<script>
+// ===== 첫 화면 배너 =====
+// banner/dosirak.json 의 장면을 차례대로 보여 줘요. 목록을 못 받거나 비어 있으면 배너가 안 보여요. 누를 수 없어요.
+(function () {
+  var box = document.getElementById("adBanner"), inn = document.getElementById("adIn");
+  if (!box || !inn || !window.fetch) return;
+  fetch("banner/dosirak.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    var items = ((d && d.items) || []).filter(function (x) { return x && x.title && (x.kind === "text" || ((x.kind === "video" || x.kind === "wide") && /^[A-Za-z0-9_.-]+\.(webp|gif|jpg|jpeg|png)$/.test(x.src || ""))); }).slice(0, 20);
+    if (!items.length) return;
+    var secs = Math.min(15, Math.max(2, Number(d.secs) || 3)), els = [];
+    items.forEach(function (x) {
+      var s = document.createElement("div"); s.className = "adS" + (x.kind === "video" ? " v" : x.kind === "wide" ? " w" : "");
+      if (x.kind === "wide") { var wi = document.createElement("img"); wi.alt = ""; wi.decoding = "async"; wi.dataset.src = "banner/" + x.src; s.appendChild(wi); inn.appendChild(s); els.push(s); return; }
+      if (x.kind === "video") { var im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.style.width = Math.min(200, Math.max(60, Number(x.w) || 130)) + "px"; im.dataset.src = "banner/" + x.src; s.appendChild(im); }
+      var t = document.createElement("div"); t.className = "tx";
+      if (x.kind === "text") { var bd = document.createElement("span"); bd.className = "bd"; bd.textContent = "맛있는밥집"; t.appendChild(bd); }
+      var b = document.createElement("b"); b.textContent = String(x.title).slice(0, 30); t.appendChild(b);
+      if (x.sub) { var sb = document.createElement("span"); sb.className = "sb"; sb.textContent = String(x.sub).slice(0, 40); t.appendChild(sb); }
+      s.appendChild(t); inn.appendChild(s); els.push(s);
+    });
+    box.setAttribute("aria-label", "맛있는밥집 정기도시락 광고: " + items.map(function (x) { return x.title + (x.sub ? " " + x.sub : ""); }).join(", "));
+    var i = -1, i0 = 0;   // i0: 맨 처음 장면은 방금 받기 시작했으니 다시 틀지 않아요
+    function show(n) {
+      els.forEach(function (e, k) { e.classList.toggle("on", k === n); }); i = n;
+      // 영상(움직이는 그림)은 지금 장면과 바로 다음 장면 것만 미리 받아요 (손님 데이터 아끼기)
+      [n, (n + 1) % els.length].forEach(function (k) { var im = els[k].querySelector("img"); if (im && !im.src && im.dataset.src) im.src = im.dataset.src; });
+      // 지금 장면의 영상은 처음부터 다시 틀어요 (말풍선이 뜨는 순서가 맞게)
+      var cur = els[n].querySelector("img"); if (cur && cur.complete && cur.naturalWidth && n !== i0) { var u = cur.dataset.src; cur.src = ""; cur.src = u; } i0 = -1;
+    }
+    show(0); box.style.display = "";
+    if (els.length > 1) setInterval(function () { if (!document.hidden) show((i + 1) % els.length); }, secs * 1000);
+  }).catch(function () {});
+})();
 </script>
 <script src="biz.js?v=6"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw-board.js",{updateViaCache:"none"}).then(function(g){g.update()}).catch(function(){});</script>
