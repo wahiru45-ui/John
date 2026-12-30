@@ -259,7 +259,7 @@
   .bcard .bc-adj { display: flex; justify-content: space-between; font-size: 14px; color: #2a7a2a; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ddd; }
   .bcard .bc-fin { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #d9532b; margin-top: 2px; }
   .bcard .bc-pay { font-size: 13px; color: #1b64da; margin-top: 4px; text-align: right; }
-  .bcard .bc-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .bcard .bc-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
   .bcard .bc-btns button.calb { font-size: 20px; padding: 6px 0; }
   .hist .hday { padding: 9px 0; border-bottom: 1px solid #eee; }
   .hist .hhead { display: flex; justify-content: space-between; font-weight: 800; font-size: 16px; }
@@ -276,6 +276,40 @@
   .bcard .bc-btns button { padding: 10px 2px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .bcard .bc-btns button.pd { background: #2e8b57; color: #fff; border-color: #2e8b57; }
   .bcard .bc-btns button.adjb { border-color: #9bc29b; color: #2a6a3a; }
+  .bcard .bc-btns button { min-height: 46px; }
+  .bcard .bc-btns button.bcal { border-color: #a9bfe6; color: #1d4fa3; }
+  @media (max-width: 340px) { .bcard .bc-btns button { font-size: 13px; letter-spacing: -0.3px; } }
+  /* ----- 손님 한 달 달력 (정산 → 달력, 2026-12-30): 날짜마다 도시락 개수와 금액을 한눈에. 보기만 해요 ----- */
+  .calsh h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; }
+  .calsh h3 button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid #cfd5de; border-radius: 12px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #222; }
+  .caltop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
+  .caltop div { background: #f4f6f9; border-radius: 10px; padding: 8px 2px; min-width: 0; }
+  .caltop i { display: block; font-style: normal; font-size: 12px; color: #4a5361; }
+  .caltop b { display: block; font-size: 16px; white-space: nowrap; letter-spacing: -0.3px; }
+  .calcut { display: flex; justify-content: space-between; font-size: 14px; color: #2a7a2a; margin-top: 8px; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; margin-top: 12px; }
+  .calgrid > i { font-style: normal; font-size: 12px; color: #4a5361; }
+  .calgrid > i.sat { color: #1d4fa3; } .calgrid > i.sun { color: #b3261e; }
+  .calgrid .cd { height: 62px; box-sizing: border-box; border: 1px solid #e3e7ed; border-radius: 10px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 4px 0 0; margin: 0; font-family: inherit; line-height: 1.25; min-width: 0; color: #767d89; }
+  .calgrid .cd.none { border-color: transparent; background: none; }
+  .calgrid .cd em { font-style: normal; font-size: 12px; }
+  .calgrid .cd.sat em { color: #1d4fa3; } .calgrid .cd.sun em { color: #b3261e; }
+  .calgrid button.cd { border-color: #b9d3c2; background: #eef8f1; justify-content: center; padding: 3px 0; }
+  .calgrid button.cd em { color: #222; }
+  .calgrid button.cd b { font-size: 15px; font-weight: 900; color: #14181f; white-space: nowrap; }
+  .calgrid button.cd small { font-size: 11px; color: #3d4756; white-space: nowrap; letter-spacing: -0.3px; }
+  .calgrid button.cd.on { border: 2px solid #1d4fa3; background: #dfeaff; }
+  .calgrid .cd.today em { text-decoration: underline; font-weight: 900; }
+  .calnote { font-size: 12px; color: #4a5361; margin-top: 8px; word-break: keep-all; }
+  .calday { margin-top: 12px; padding: 12px 14px; border: 2px solid #1d4fa3; border-radius: 14px; }
+  .calday .ch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; }
+  .calday .cr { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 2px 0; }
+  .calday .cr span:first-child { min-width: 0; word-break: keep-all; }
+  .calday .cr span:last-child { white-space: nowrap; }
+  .calmenu { margin-top: 12px; padding: 12px 14px; border: 1px solid #dfe4eb; border-radius: 14px; }
+  .calmenu > b { display: block; margin-bottom: 4px; }
+  .calmenu div { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 1px 0; }
+  @media (max-width: 340px) { .caltop b { font-size: 13px; } .calgrid button.cd b { font-size: 14px; } .adjsh.calsh { padding-left: 12px; padding-right: 12px; } }
   .adjbg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
   .adjsh { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px 18px 22px; max-height: 92vh; overflow-y: auto; }
   .adjsh h3 { margin: 0 0 2px; font-size: 19px; }
@@ -1366,9 +1400,10 @@ function monthSummary() {
       ${p.adj ? `<div class="bc-adj"><span>✂️ ${esc(p.adjMemo || "할인")}</span><span>− ${won(p.adj)}</span></div><div class="bc-fin"><span>청구 금액</span><span>${won(p.bill)}</span></div>` : ""}
       ${doneLine(p)}
       <div class="bc-btns">
-        ${!paid[p.k] && isPaid(p) ? `<button class="pd" disabled>✅ 결제 완료</button>` : `<button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "✅ 입금 완료" : "입금 확인"}</button>`}
-        <button data-bill="${esc(p.k)}" ${p.phone ? "" : "disabled"}>💬 청구 문자</button>
-        <button class="adjb" data-hist="${esc(p.k)}">📅 내역·조절</button>
+        ${!paid[p.k] && isPaid(p) ? `<button class="pd" disabled>결제 완료</button>` : `<button class="${paid[p.k] ? "pd" : ""}" data-pay="${esc(p.k)}">${paid[p.k] ? "입금 완료" : "입금 확인"}</button>`}
+        <button data-bill="${esc(p.k)}" ${p.phone ? "" : "disabled"} aria-label="청구 문자">문자</button>
+        <button class="bcal" data-cal="${esc(p.k)}">달력</button>
+        <button class="adjb" data-hist="${esc(p.k)}">내역·조절</button>
       </div>
     </div>`).join("");
   const lastDay = M[M.length - 1];
@@ -1414,6 +1449,52 @@ function histHtml(p, ym) {
 }
 
 // ===== 금액 조절 창 =====
+// ----- 손님 한 달 달력: 날짜마다 도시락 개수와 금액 (보기만, 고치는 건 [내역·조절]에서) -----
+function openCal(p, ym, mNum) {
+  if (!p) return;
+  const days = {}, menu = {};
+  subs.filter(s => s.status === "진행중" && custKey(s) === p.k).forEach(s => s.orders.filter(o => o.date.startsWith(ym)).forEach(o => {
+    const d = days[o.date] = days[o.date] || { boxes: 0, money: 0, rows: [] };
+    d.money += o.amount || 0;
+    (o.items || []).forEach(i => {
+      d.boxes += i.qty;
+      d.rows.push({ o, name: i.name, qty: i.qty, sum: (i.price || 0) * i.qty });
+      const m = menu[i.name] = menu[i.name] || { qty: 0, sum: 0 }; m.qty += i.qty; m.sum += (i.price || 0) * i.qty;
+    });
+  }));
+  const dates = Object.keys(days).sort(), today = ymd(new Date());
+  const boxes = dates.reduce((a, d) => a + days[d].boxes, 0), money = dates.reduce((a, d) => a + days[d].money, 0);
+  const short = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "만" : n.toLocaleString("ko-KR");
+  let sel = days[today] ? today : (dates[dates.length - 1] || "");
+  const [y, m] = ym.split("-").map(Number), last = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const bg = document.createElement("div"); bg.className = "adjbg";
+  const draw = () => {
+    const cells = [...Array(lead)].map(() => `<span class="cd none"></span>`).concat([...Array(last)].map((_, i) => {
+      const d = `${ym}-${String(i + 1).padStart(2, "0")}`, wd = (lead + i) % 7, x = days[d];
+      const cls = `cd ${wd === 5 ? "sat" : wd === 6 ? "sun" : ""} ${d === today ? "today" : ""}`;
+      return x ? `<button type="button" class="${cls} ${d === sel ? "on" : ""}" data-cd="${d}" aria-label="${label(d)} ${x.boxes}개 ${won(x.money)}" aria-pressed="${d === sel}"><em>${i + 1}</em><b>${x.boxes}개</b><small>${short(x.money)}</small></button>`
+        : `<span class="${cls}"><em>${i + 1}</em></span>`;
+    })).join("");
+    const x = days[sel];
+    bg.innerHTML = `<div class="adjsh calsh" role="dialog" aria-label="${esc(p.name || "")}님 ${mNum}월 달력">
+      <h3><span>${esc(p.name || "")} · ${mNum}월 달력</span><button type="button" data-cclose="1">닫기</button></h3>
+      <div class="caltop"><div><i>먹은 날</i><b>${dates.length}일</b></div><div><i>도시락</i><b>${boxes}개</b></div><div><i>금액</i><b>${won(money)}</b></div></div>
+      ${p.adj ? `<div class="calcut"><span>✂️ ${esc(p.adjMemo || "할인")} − ${won(p.adj)}</span><span>청구 ${won(p.bill)}</span></div>` : ""}
+      <div class="calgrid"><i>월</i><i>화</i><i>수</i><i>목</i><i>금</i><i class="sat">토</i><i class="sun">일</i>${cells}</div>
+      <div class="calnote">${dates.length ? "초록 칸은 먹은 날이에요. 위 숫자는 도시락 개수, 아래는 금액이에요. 날짜를 누르면 그날 내역이 나와요." : "이 달에는 주문이 없어요."}</div>
+      ${x ? `<div class="calday"><div class="ch"><span>${label(sel)}</span><span>${x.boxes}개 · ${won(x.money)}</span></div>${x.rows.map(r => `<div class="cr"><span>${mealTag(r.o)}${esc(r.name)} ${r.qty}${r.o.delivered ? " ✅" : ""}</span><span>${won(r.sum)}</span></div>`).join("")}</div>` : ""}
+      ${dates.length ? `<div class="calmenu"><b>이번 달 메뉴별</b>${Object.entries(menu).map(([k, v]) => `<div><span>${esc(k)} ${v.qty}개</span><span>${won(v.sum)}</span></div>`).join("")}</div>` : ""}
+    </div>`;
+  };
+  draw();
+  document.body.appendChild(bg);
+  bg.addEventListener("click", e => {
+    if (e.target === bg || e.target.closest("[data-cclose]")) { bg.remove(); return; }
+    const c = e.target.closest("[data-cd]");
+    if (c) { const top = bg.querySelector(".adjsh").scrollTop; sel = c.dataset.cd; draw(); bg.querySelector(".adjsh").scrollTop = top; }
+  });
+}
+
 function openAdj(p, ym, mNum) {
   if (!p) return;
   const bg = document.createElement("div"); bg.className = "adjbg";
@@ -1953,6 +2034,7 @@ document.addEventListener("click", async e => {
     return;
   }
   if (t.dataset.hist && billCache) { openAdj(billCache.per[t.dataset.hist], billCache.ym, billCache.mNum); return; }
+  if (t.dataset.cal && billCache) { openCal(billCache.per[t.dataset.cal], billCache.ym, billCache.mNum); return; }
   if (t.dataset.adj && billCache) { openAdj(billCache.per[t.dataset.adj], billCache.ym, billCache.mNum); return; }
   if (t.dataset.bill && billCache) {
     const p = billCache.per[t.dataset.bill];
