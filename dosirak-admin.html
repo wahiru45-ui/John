@@ -284,7 +284,12 @@
   /* ----- 손님 한 달 달력 (정산 → 달력, 2026-12-30): 날짜마다 도시락 개수와 금액을 한눈에. 보기만 해요 ----- */
   /* 폰 한 화면에 달력·그날 내역·메뉴별 합계가 다 들어오게 촘촘하게 (2026-12-30) */
   /* 달력 창은 화면 전체를 덮음: 뒤 화면이 조금도 보이지 않게 (손님께 캡처해 보내기 좋게) */
-  .adjsh.calsh { padding: 12px 14px 14px; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; box-sizing: border-box; }
+  .adjsh.calsh { padding: 12px 14px 14px; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; box-sizing: border-box; display: flex; flex-direction: column; }
+  /* 남는 세로 공간은 달력 칸이 나눠 가짐: 주문이 적은 손님도 아래에 빈 곳 없이 */
+  .adjsh.calsh > * { flex: none; }
+  .adjsh.calsh > .calgrid { flex: 1 1 auto; grid-template-rows: auto; grid-auto-rows: minmax(46px, 1fr); }
+  .adjsh.calsh > .calgrid .cd { height: auto; min-height: 46px; }
+  .adjsh.calsh > .calgrid button.cd { gap: 1px; }
   .calsh h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 18px; }
   .calsh h3 button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid #cfd5de; border-radius: 10px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #222; }
   .caltop { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; background: #f4f6f9; border-radius: 10px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
