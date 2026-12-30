@@ -395,6 +395,24 @@
   }
   /* ----- 폰에서 본 배달 탭 (2026-12-29): 날짜는 한 번만, 프린터 연결은 숨김, 자동 출력은 한 칸으로 ----- */
   .pdlab, .prwhere, .pa-t2, .pa-what { display: none; }
+  /* 합계 출력 버튼 3개(아침·점심·저녁)와 자동 출력할 식사 고르기 (2026-12-30) */
+  .prlab3 { font-size: 13px; font-weight: 700; color: #4a5361; margin: 4px 0 6px; }
+  .prrow.prnow3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .prrow.prnow3 .prbig { min-width: 0; padding: 9px 2px; display: flex; flex-direction: column; align-items: center; line-height: 1.25; font-family: inherit; }
+  .prrow.prnow3 .prbig b { font-size: 16px; white-space: nowrap; }
+  .prrow.prnow3 .prbig small { font-size: 12px; font-weight: 400; color: #d7dbe2; }
+  .prrow.prnow3 .prbig.zero { background: #6b7280; }
+  .pa-meals { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .pa-meals .pa-ml { font-size: 14px; white-space: nowrap; } .pa-meals .pa-ml i { font-style: normal; color: #777; font-size: 12px; }
+  .pa-meals .pa-mb { display: inline-flex; gap: 4px; }
+  .pa-meals button { min-height: 36px; padding: 0 12px; border: 1px solid #cfd5de; border-radius: 10px; background: #fff; color: #222; font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .pa-meals button.on { border-color: #1f7a3d; background: #1f7a3d; color: #fff; }
+  body.ph .prlab3 { margin-top: 12px; }
+  body.ph .prrow.prnow3 .prbig { padding: 10px 2px; border-radius: 14px; }
+  body.ph .prauto .pa-meals { order: 3; flex: 0 0 100%; flex-direction: column; align-items: stretch; gap: 6px; }
+  body.ph .prauto .pa-meals .pa-ml { font-size: 13px; font-weight: 700; color: #4a5361; }
+  body.ph .prauto .pa-meals .pa-mb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  body.ph .prauto .pa-meals button { min-height: 48px; border-radius: 12px; font-size: 16px; padding: 0; }
   body.nocom #prComRow, body.nocom .prset { display: none; }   /* 프린터를 꽂을 수 없는 기기(폰·태블릿)에서는 숨김 */
   body.ph .prbox .prrow:first-child { flex-wrap: nowrap; }
   body.ph #pdM, body.ph #pdD { display: none; }
@@ -416,12 +434,12 @@
   body.ph .prauto #prOn::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
   body.ph .prauto #prOn:checked { background: #1f7a3d; }
   body.ph .prauto #prOn:checked::after { left: 25px; }
-  body.ph .prauto .pa-rep { order: 3; height: 44px; padding: 0 12px; border: 1px solid #ccc; border-radius: 12px; background: #f4f6f9; font-size: 16px; font-weight: 700; gap: 6px; }
+  body.ph .prauto .pa-rep { order: 4; height: 44px; padding: 0 12px; border: 1px solid #ccc; border-radius: 12px; background: #f4f6f9; font-size: 16px; font-weight: 700; gap: 6px; }
   body.ph .prauto .pa-rep input { width: 20px; height: 20px; margin: 0; }
-  body.ph .prauto #paM, body.ph .prauto #paD { order: 4; }
+  body.ph .prauto #paM, body.ph .prauto #paD { order: 5; }
   body.ph .prauto.rep #paM, body.ph .prauto.rep #paD { display: none; }   /* 매일이면 날짜는 필요 없어요 */
-  body.ph .prauto #prHour { order: 5; height: 44px; border-radius: 12px; background: #f4f6f9; padding: 0 8px; }
-  body.ph .prauto .pa-what { display: inline; order: 6; font-size: 14px; color: #555; }
+  body.ph .prauto #prHour { order: 6; height: 44px; border-radius: 12px; background: #f4f6f9; padding: 0 8px; }
+  body.ph .prauto .pa-what { display: inline; order: 7; font-size: 14px; color: #555; }
   body.ph .prnote { font-size: 13px; color: #555; }
   /* ----- 폰에서 본 주문 탭 (2026-12-29): 체크 칸·글자 줄 맞춤, 날짜 줄·마감 줄 높이 통일 ----- */
   .cdlab { display: contents; }
@@ -481,14 +499,15 @@
     <label class="prmemoLbl" for="prMemo">📝 <b id="prMemoDay">이날</b> 출력 메모 <span>합계 아래 네모 칸에 인쇄돼요</span></label>
     <textarea id="prMemo" class="prmemo" rows="3" placeholder="예: 김치 따로 포장 · 3층 회의실로 배달&#10;비워 두면 빈 칸으로 인쇄돼요"></textarea>
     <div class="prmemoBtns"><button type="button" id="prMemoClr">🗑️ 내용 지우기</button><span id="prMemoOk"></span><button type="button" id="prMemoDone">✔ 입력 완료</button></div>
-    <div class="prrow"><button id="prNow" class="prbig">🖨️ 합계 출력</button></div>
+    <div class="prlab3">🖨️ 합계 출력 · 누른 식사만 나와요</div>
+    <div class="prrow prnow3" id="prNow3"><button type="button" class="prbig" data-pm="아침"><b>아침 출력</b><small></small></button><button type="button" class="prbig" data-pm="점심"><b>점심 출력</b><small></small></button><button type="button" class="prbig" data-pm="저녁"><b>저녁 출력</b><small></small></button></div>
     <div class="prwhere" id="prWhere"></div>
     <div class="prrow prauto" id="prAuto">
       <span class="pa-t">⏰ 자동<span class="pa-t2"> 출력</span></span>
       <select id="paM" class="prsel"></select><select id="paD" class="prsel"></select><select id="prHour" class="prsel"></select>
       <label class="prsw pa-rep"><input type="checkbox" id="prRep"> 매일</label>
       <label class="prsw pa-on" id="prOnLab"><input type="checkbox" id="prOn"> <span id="prOnT">켜기</span></label>
-      <span class="pa-what">그날 배달 합계</span>
+      <div class="pa-meals" id="paMeals"><span class="pa-ml">자동으로 찍을 식사 <i>(여러 개 가능)</i></span><span class="pa-mb"><button type="button" data-pam="아침">아침</button><button type="button" data-pam="점심">점심</button><button type="button" data-pam="저녁">저녁</button></span></div>
     </div>
     <div class="prrow" id="prComRow"><button id="prCom" class="prcom">🔌 프린터(COM) 연결</button></div>
     <details class="prset"><summary>프린터 설정</summary>
@@ -887,9 +906,10 @@ const MEMO_KEY = "dosirak_printmemo";
 let prMemos = {};
 try { prMemos = JSON.parse(localStorage.getItem(MEMO_KEY) || "{}"); } catch {}
 const memoOf = d => prMemos[d] || "";
-function printSummaryHtml(d) {
+// meals: 찍을 식사 목록 (예: ["아침","점심"]). 없으면 전체
+function printSummaryHtml(d, meals) {
   const rows = [];
-  subs.forEach(s => s.status === "진행중" && s.orders.filter(o => o.date === d).forEach(o => rows.push({ s, o })));
+  subs.forEach(s => s.status === "진행중" && s.orders.filter(o => o.date === d && (!meals || meals.includes(mealOf(o)))).forEach(o => rows.push({ s, o })));
   const r = countUp(rows.map(x => x.o));
   const byMeal = MEALS.map(m => {
     const n = rows.filter(x => mealOf(x.o) === m).reduce((a, x) => a + x.o.items.reduce((b, i) => b + i.qty, 0), 0);
@@ -900,7 +920,7 @@ function printSummaryHtml(d) {
   const menuP = mm && (mm.main || mm.soup)
     ? `<div class="pmenu">${esc(mm.main || "-")}<br>${esc(mm.soup || "-")}</div>`
     : `<div class="pmenu">식단 미입력</div>`;
-  return `<h2>${label(d)} 배달 · 전체 ${rows.length}곳</h2>
+  return `<h2>${label(d)} 배달 · ${meals ? meals.join("·") : "전체"} ${rows.length}곳</h2>
     ${menuP}
     ${byMeal ? `<div class="pm">${byMeal}</div>` : ""}
     ${lines(r)}
@@ -936,10 +956,10 @@ function encKR(str) {
 }
 const dispW = t => [...t].reduce((a, ch) => a + (ch.codePointAt(0) < 0x80 ? 1 : 2), 0);
 const lr = (l, r, cols) => l + " ".repeat(Math.max(1, cols - dispW(l) - dispW(r))) + r;
-function escposBytes(d) {
+function escposBytes(d, meals) {
   const cols = Number(prSet.cols || 42);
   const rows = [];
-  subs.forEach(s => s.status === "진행중" && s.orders.filter(o => o.date === d).forEach(o => rows.push({ s, o })));
+  subs.forEach(s => s.status === "진행중" && s.orders.filter(o => o.date === d && (!meals || meals.includes(mealOf(o)))).forEach(o => rows.push({ s, o })));
   const r = countUp(rows.map(x => x.o));
   const byMeal = MEALS.map(m => {
     const n = rows.filter(x => mealOf(x.o) === m).reduce((a, x) => a + x.o.items.reduce((b, i) => b + i.qty, 0), 0);
@@ -960,7 +980,7 @@ function escposBytes(d) {
   // 화면 출력 모양 그대로 (글자로): 제목 → 식단 네모 → 식사별 → 메뉴별 → 합계 → 메모 네모 → 출력 시각
   const boxTop = () => text("+" + "-".repeat(cols - 2) + "+");
   const boxLine = t => text("| " + t + " ".repeat(Math.max(0, cols - 4 - dispW(t))) + " |");
-  size(0x01); bold(1); text(`${label(d)} 배달 · 전체 ${rows.length}곳`); bold(0); size(0);
+  size(0x01); bold(1); text(`${label(d)} 배달 · ${meals ? meals.join("·") : "전체"} ${rows.length}곳`); bold(0); size(0);
   boxTop();
   size(0x01); bold(1);
   if (mm && (mm.main || mm.soup)) { boxLine(mm.main || "-"); boxLine(mm.soup || "-"); }
@@ -997,8 +1017,8 @@ function escposBytes(d) {
 // 포트는 '선택'만 기억해 두고, 출력할 때만 잠깐 열었다가 바로 닫음
 // (계속 열어 두면 쿠팡이츠·배민 같은 다른 프로그램이 같은 프린터를 못 씀)
 function useCom(port) { comPort = port; updCom(); }
-async function comPrint(d) {
-  const data = escposBytes(d);
+async function comPrint(d, meals) {
+  const data = escposBytes(d, meals);
   const baud = Number(prSet.baud || 9600);
   // 다른 프로그램이 프린터를 쓰는 중이면 잠깐 기다렸다가 다시 시도 (최대 약 10초)
   let opened = false, lastErr;
@@ -1051,28 +1071,39 @@ let relay1 = null;
 const relayAlive = () => relay1 && relay1.running && Date.now() - (relay1.at || 0) < 90000;
 function watchRelay() { onSnapshot(doc(db, "settings", "relay-pos1"), s => { relay1 = s.exists() ? s.data() : null; prNote(); }, () => {}); }
 const toB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
-async function printDay(d) {
+// meals: 찍을 식사 목록 (없으면 전체), btn: 누른 버튼 (진행 글자를 보여 줄 곳. 자동 출력은 없음)
+const allMeals = ms => !ms || MEALS.every(m => ms.includes(m));
+async function printDay(d, meals, btn) {
+  if (allMeals(meals)) meals = null;
   if (relayAlive()) {
     try {
-      const ref = await addDoc(collection(db, "printJobs"), { target: "pos1", data: toB64(escposBytes(d)), what: "도시락 합계 " + d, at: Date.now(), done: false });
-      const btn = document.getElementById("prNow"), old = btn.textContent;
-      btn.textContent = "1번 포스로 보내는 중…";
+      const ref = await addDoc(collection(db, "printJobs"), { target: "pos1", data: toB64(escposBytes(d, meals)), what: "도시락 합계 " + d + (meals ? " " + meals.join("·") : ""), at: Date.now(), done: false });
+      const lab = btn && btn.querySelector("b"), old = lab ? lab.textContent : "";
+      if (lab) lab.textContent = "보내는 중…";
       let ok = false;
-      const un = onSnapshot(ref, s => { if (s.exists() && s.data().done) { ok = true; btn.textContent = "✅ 1번 포스에서 출력됨"; } });
-      setTimeout(() => { un(); btn.textContent = old; if (!ok) alert("1번 포스가 아직 출력하지 않았어요.\n1번 포스의 '주방 주문지 공유' 페이지가 켜져 있고 '작동 중'인지 확인해 주세요.\n(켜지면 30분 안에 자동으로 출력돼요)"); }, 20000);
+      const un = onSnapshot(ref, s => { if (s.exists() && s.data().done) { ok = true; if (lab) lab.textContent = "✅ 출력됨"; } });
+      setTimeout(() => { un(); if (lab) lab.textContent = old; if (!ok) alert("1번 포스가 아직 출력하지 않았어요.\n1번 포스의 '주방 주문지 공유' 페이지가 켜져 있고 '작동 중'인지 확인해 주세요.\n(켜지면 30분 안에 자동으로 출력돼요)"); }, 20000);
       return;
     } catch (e) { alert("1번 포스로 출력 보내기 실패: " + e.message); }
   }
   if (comPort) {
-    try { await comPrint(d); return; }
+    try { await comPrint(d, meals); return; }
     catch (e) { alert("COM 프린터 출력 실패: " + e.message + "\n일반 인쇄 창으로 대신 열게요."); }
   }
   let pa = document.getElementById("printArea");
   if (!pa) { pa = document.createElement("div"); pa.id = "printArea"; document.body.appendChild(pa); }
-  pa.innerHTML = printSummaryHtml(d);
+  pa.innerHTML = printSummaryHtml(d, meals);
   setTimeout(() => window.print(), 100);
 }
-document.getElementById("prNow").onclick = () => printDay(day);
+// 합계 출력 버튼 3개 (아침·점심·저녁): 누른 식사의 합계만 한 장
+const mealBoxes = (d, m) => subs.reduce((a, x) => a + (x.status === "진행중" ? x.orders.filter(o => o.date === d && mealOf(o) === m).reduce((b, o) => b + o.items.reduce((c, i) => c + i.qty, 0), 0) : 0), 0);
+function prMealCounts() { document.querySelectorAll("#prNow3 [data-pm]").forEach(b => { const n = mealBoxes(day, b.dataset.pm); b.querySelector("small").textContent = n + "개"; b.classList.toggle("zero", !n); }); }
+document.getElementById("prNow3").addEventListener("click", e => {
+  const b = e.target.closest("[data-pm]"); if (!b) return;
+  if (!mealBoxes(day, b.dataset.pm)) { alert(`${label(day)} ${b.dataset.pm} 주문이 없어서 출력할 내용이 없어요.`); return; }
+  printDay(day, [b.dataset.pm], b);
+});
+
 
 // ----- 날짜 고르기 칸 ([11월][27일]) -----
 const MONTHS = [...Array(12)].map((_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("");
@@ -1166,8 +1197,19 @@ rollAuto();
 prHour.value = String(prSet.hour ?? 3); prOn.checked = !!prSet.on; prRep.checked = !!prSet.rep;
 fillMD(paM, paD, prSet.adate);
 prBaud.value = String(prSet.baud || 9600); prCols.value = String(prSet.cols || 42);
+// 자동으로 찍을 식사 (기기마다 기억). 아무것도 안 정했으면 전체
+const autoMeals = () => { const ms = MEALS.filter(m => (prSet.meals || MEALS).includes(m)); return ms.length ? ms : [...MEALS]; };
+document.getElementById("paMeals").addEventListener("click", e => {
+  const b = e.target.closest("[data-pam]"); if (!b) return;
+  const cur = autoMeals(), m = b.dataset.pam;
+  if (cur.includes(m) && cur.length === 1) { alert("자동으로 찍을 식사를 하나는 켜 두어야 해요.\n자동 출력을 안 하려면 위의 켜짐 스위치를 꺼 주세요."); return; }
+  prSet.meals = cur.includes(m) ? cur.filter(x => x !== m) : MEALS.filter(x => cur.includes(x) || x === m);
+  prSaveSet(); prNote();
+});
 function prNote() {
   const [, m, d] = prSet.adate.split("-").map(Number);
+  const am = autoMeals(), amTxt = allMeals(am) ? "아침·점심·저녁(전체)" : am.join("·");
+  document.querySelectorAll("#paMeals [data-pam]").forEach(b => { const on = am.includes(b.dataset.pam); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   const hh = String(Number(prHour.value)).padStart(2, "0");
   const where = relayAlive() ? "1번 포스 주방 프린터로 나와요" : comPort ? "COM 프린터로 바로 나와요" : "1번 포스 중계기가 꺼져 있어요: 인쇄 창이 떠요";
   document.getElementById("prWhere").textContent = where;
@@ -1176,12 +1218,12 @@ function prNote() {
   document.getElementById("prOnT").textContent = isPh() ? (prOn.checked ? "켜짐" : "꺼짐") : "켜기";
   if (isPh()) {
     document.getElementById("prNote").textContent = prOn.checked
-      ? `${prRep.checked ? "매일" : `${m}월 ${d}일`} ${hh}시, 이 화면이 켜져 있어야 나와요.`
+      ? `${prRep.checked ? "매일" : `${m}월 ${d}일`} ${hh}시에 ${amTxt} 합계가 한 장으로 나와요. 이 화면이 켜져 있어야 해요.`
       : "이 폰에서는 자동 출력이 꺼져 있어요.";
     return;
   }
   document.getElementById("prNote").textContent = (prOn.checked
-    ? `${m}월 ${d}일 ${hh}시에 ${m}/${d} 배달 합계를 자동 출력해요${prRep.checked ? " (그다음부터 매일 같은 시각에 그날 것)" : " (한 번만)"}. 이 화면이 켜져(로그인돼) 있어야 해요.`
+    ? `${m}월 ${d}일 ${hh}시에 ${m}/${d} ${amTxt} 배달 합계를 자동 출력해요${prRep.checked ? " (그다음부터 매일 같은 시각에 그날 것)" : " (한 번만)"}. 이 화면이 켜져(로그인돼) 있어야 해요.`
     : "자동 출력이 꺼져 있어요.")
     + (relayAlive() ? " · 1번 포스 주방 프린터로 출력" : comPort ? " · COM 프린터로 바로 출력" : " · 1번 포스 중계기 꺼짐: 인쇄 창이 떠요");
 }
@@ -1202,7 +1244,7 @@ setInterval(() => {
     const target = prSet.adate;
     if (prSet.rep) prSet.adate = addDays(today, 1); else { prSet.on = false; prOn.checked = false; }
     prSaveSet(); fillMD(paM, paD, prSet.adate); prNote();
-    printDay(target);
+    printDay(target, autoMeals());
   }
 }, 20000);
 
@@ -1677,6 +1719,7 @@ function render() {
     if (pm && document.activeElement !== pm) { pm.value = memoOf(day); pm.dataset.day = day; }
     const pmd = document.getElementById("prMemoDay"); if (pmd) { const dd = new Date(day + "T00:00:00"); pmd.textContent = isNaN(dd) ? "이날" : `${dd.getMonth() + 1}/${dd.getDate()}`; }
     syncPrintDate();
+    prMealCounts();
   }
   if (view === "week") document.getElementById("allSum").innerHTML = allSummary();
 
