@@ -283,7 +283,8 @@
   @media (max-width: 340px) { .bcard .bc-btns button { font-size: 13px; letter-spacing: -0.3px; } }
   /* ----- 손님 한 달 달력 (정산 → 달력, 2026-12-30): 날짜마다 도시락 개수와 금액을 한눈에. 보기만 해요 ----- */
   /* 폰 한 화면에 달력·그날 내역·메뉴별 합계가 다 들어오게 촘촘하게 (2026-12-30) */
-  .adjsh.calsh { padding: 12px 14px 14px; max-height: 97vh; min-height: var(--calmin, 0px); box-sizing: border-box; }
+  /* 달력 창은 화면 전체를 덮음: 뒤 화면이 조금도 보이지 않게 (손님께 캡처해 보내기 좋게) */
+  .adjsh.calsh { padding: 12px 14px 14px; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; box-sizing: border-box; }
   .calsh h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 18px; }
   .calsh h3 button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid #cfd5de; border-radius: 10px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #222; }
   .caltop { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; background: #f4f6f9; border-radius: 10px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
@@ -1551,9 +1552,6 @@ function openCal(p, ym, mNum) {
     </div>`;
   };
   draw();
-  // 달력 창은 위쪽 메뉴 탭(배달·주문·정산·식단) 바로 아래까지 꽉 차게 (주문이 적은 손님도 빈 틈 없이)
-  { const nb = document.getElementById("nav")?.getBoundingClientRect().bottom || 0;
-    if (nb > 0 && nb < innerHeight * 0.5) bg.style.setProperty("--calmin", Math.round(innerHeight - nb - 4) + "px"); }
   document.body.appendChild(bg);
   bg.addEventListener("click", e => {
     if (e.target === bg || e.target.closest("[data-cclose]")) { bg.remove(); return; }
