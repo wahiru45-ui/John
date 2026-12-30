@@ -1508,7 +1508,8 @@ function openCal(p, ym, mNum) {
   }));
   const dates = Object.keys(days).sort(), today = ymd(new Date());
   const boxes = dates.reduce((a, d) => a + days[d].boxes, 0), money = dates.reduce((a, d) => a + days[d].money, 0);
-  const short = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "만" : n.toLocaleString("ko-KR");
+  // 금액은 줄이지 않고 그대로 (손님께 캡처해 보낼 때 오해 없게). 자리가 길면 글자만 조금 작게
+  const short = n => { const t = n.toLocaleString("ko-KR"); return t.length >= 9 ? `<span style="font-size:8px;letter-spacing:-.5px">${t}</span>` : t.length >= 7 ? `<span style="font-size:9.5px;letter-spacing:-.5px">${t}</span>` : t; };
   let sel = days[today] ? today : (dates[dates.length - 1] || "");
   const [y, m] = ym.split("-").map(Number), last = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const bg = document.createElement("div"); bg.className = "adjbg";
