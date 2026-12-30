@@ -64,7 +64,7 @@ namespace Matbap
         }
         // 다른 포스 프린터용 복사본: 원래 데이터(원래 프린터 기종 전용 명령 섞임) 대신 글자만 깨끗하게 다시 만듦
         // → 기종이 달라도(2번 엡손 등) 중간에 멈추지 않음. 그림·QR은 빠짐
-        // taller: 큰 줄(메뉴·주문번호)을 세로 세 배로 (쿠팡이츠 주문지용, 2026-12-30). 가로는 그대로라 줄이 안 밀려요
+        // taller: 주문번호 줄만 세로 세 배로 (쿠팡이츠 주문지용, 2026-12-30). 메뉴 줄은 두 배 그대로, 가로도 그대로라 줄이 안 밀려요
         public static byte[] TextCopy(string text, bool taller = false)
         {
             if (string.IsNullOrEmpty(text)) return null;
@@ -82,7 +82,7 @@ namespace Matbap
                 if (inMenu && Stop(t)) inMenu = false;
                 if (inMenu && t.Length > 0 && !Sep(t))
                 {
-                    b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, tall, 0x1C, 0x21, 0x08 });
+                    b.AddRange(new byte[] { 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01, 0x1C, 0x21, 0x08 });
                     b.AddRange(Enc(x)); b.Add(0x0A);
                     b.AddRange(new byte[] { 0x1D, 0x21, 0x00, 0x1C, 0x21, 0x00, 0x1B, 0x45, 0x00 });
                     continue;
