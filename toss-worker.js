@@ -120,6 +120,8 @@ async function push(req, env) {
     const kind = String(b.fresh), id = String(b.id || "");
     const col = { order: "onlineOrders", sub: "subscriptions", group: "groupOrders" }[kind];
     if (!col || !/^[A-Za-z0-9_-]{10,40}$/.test(id)) throw Object.assign(new Error("잘못된 번호"), { status: 400 });
+    // 가게 화면의 자동 접수·자동 출력이 주문서를 바로 고치면 '보냄' 표시가 튕겨요 → 다시 읽어서 최대 4번까지 해 봐요
+    for (let turn = 0; turn < 4; turn++) {
     const { doc, f } = await fsGet(tok, col + "/" + id);
     if (!doc) return { ok: false, skip: "주문 없음" };
     const made = Date.parse(doc.createTime || "") || 0;
@@ -132,7 +134,9 @@ async function push(req, env) {
     const menu = items => { const a = Array.isArray(items) ? items : []; return a.length ? `${a[0].name || "메뉴"} ${a[0].qty || 1}개` + (a.length > 1 ? ` 외 ${a.length - 1}개` : "") : "메뉴 확인"; };
     if (kind === "order") {
       // 계좌이체는 손님이 '입금했어요'를 누른 뒤에 알려요 (가게 화면 알림과 같은 기준)
-      if (f.status !== "new" || (f.payWait && !f.paySent)) return { ok: true, skip: "아직 알릴 때가 아님" };
+      // 자동 접수가 켜져 있으면 주문이 들어오자마자 '접수'로 바뀌어요 → 그런 주문도 새 주문으로 알려요 (들어온 지 15분 안)
+      const autoNow = f.status === "accepted" && f.autoAccepted === true && Date.now() - made < 15 * 60 * 1000;
+      if (!(f.status === "new" || autoNow) || (f.payWait && !f.paySent)) return { ok: true, skip: "아직 알릴 때가 아님" };
       const pay = { card: "만나서 카드결제", transfer: "계좌이체", cash: "만나서 현금", toss: "앱카드결제" }[(f.payment || {}).method] || "";
       const dong = (String((f.customer || {}).address || "").match(/[가-힣]+\d*동(?![가-힣])/) || [""])[0];
       const del = f.type === "delivery";
@@ -150,12 +154,14 @@ async function push(req, env) {
       page = kind === "sub" ? "dosirak-admin.html?new=" + id : "danche-admin.html";
     }
     // 먼저 '보냄' 표시 (문서가 그새 바뀌었으면 실패 → 다른 요청이 보냄)
-    if (!(await fsMark(tok, col + "/" + id, doc.updateTime, { storePushed: true, storePushedAt: Date.now() }))) return { ok: true, skip: "이미 처리 중" };
+    if (!(await fsMark(tok, col + "/" + id, doc.updateTime, { storePushed: true, storePushedAt: Date.now() }))) { await new Promise(r => setTimeout(r, 400 + turn * 400)); continue; }
     const sent = await fcm(tok, { topic: "store" }, title, body, SITE + page);
     // 배달 주문이면 가게 배달기사 앱("밥집 배달")에도 같은 내용으로 알려요 (실패해도 가게 알림 결과는 그대로)
     let riderFcm = null;
     if (kind === "order" && f.type === "delivery") { try { riderFcm = (await fcm(tok, { topic: "rider" }, title, body, SITE + "deliverider.html")).status; } catch { riderFcm = "실패"; } }
     return { ok: sent.ok, fcm: sent.status, rider: riderFcm };
+    }
+    return { ok: true, skip: "이미 처리 중" };
   }
 
   // 1-2) 외부 기사 콜·음식 준비 알림

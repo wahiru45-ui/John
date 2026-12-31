@@ -752,6 +752,8 @@ async function findMore() {
     ids.forEach(id => { if (!me.subs.includes(id)) me.subs.push(id); });
   } catch {}
 }
+// 가게 앱에 단체도시락 주문 알림(새로 넣음·바꿈·취소)을 보내 달라고 서버에 알려요. 실패해도 주문은 그대로예요
+const tellShopGroup = id => { try { fetch("https://plain-sunset-1525.wahiru45.workers.dev/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fresh: "group", id }), keepalive: true }).catch(() => {}); } catch {} };
 async function loadMine() {
   await findMore();
   const keep = [];
@@ -865,6 +867,7 @@ document.getElementById("submit").addEventListener("click", async () => {
           ...info, orders, total: sum(orders),
           status: orders.length ? NEW : "종료", editedAt: serverTimestamp(), ...autoTag, lastChange
         });
+        tellShopGroup(L.id);   // 가게 앱에 '주문이 바뀌었어요 / 취소됐어요' 알림
         if (!orders.length) me.subs = me.subs.filter(x => x !== L.id);
       } else {
         // 지난 주문(이미 확인·배달된 것)은 그대로 두고, 바뀐 것만 새 신청으로 다시 확인받기
@@ -879,6 +882,7 @@ document.getElementById("submit").addEventListener("click", async () => {
         me.subs = me.subs.filter(x => x !== L.id);
         if (nref) {
           me.subs.push(nref.id);
+          tellShopGroup(nref.id);   // 바뀐 부분이 새 주문서로 들어갔어요 → 가게 앱에 알림
         }
       }
     }
@@ -894,7 +898,7 @@ document.getElementById("submit").addEventListener("click", async () => {
       me.subs.push(ref.id);
       listen(ref.id);
       // 가게 앱에 새 신청 알림 보내 달라고 서버에 알려요
-      try { fetch("https://plain-sunset-1525.wahiru45.workers.dev/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fresh: "group", id: ref.id }), keepalive: true }).catch(() => {}); } catch {}
+      tellShopGroup(ref.id);
     }
     me = { ...me, phone: v("phone"), ...info, addrMain: v("addrMain"), addrDetail: v("addrDetail"),
            booked: [...new Set([...me.booked, ...pickedSlots().map(slotDate)])].filter(d => d >= ymd(new Date())) };

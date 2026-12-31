@@ -75,7 +75,7 @@ bar.addEventListener("click", e => {
   const x = e.target.closest("[data-x]"), a = e.target.closest("[data-k]");
   const k = x ? x.dataset.x : a ? a.dataset.k : null; if (!k) return;
   LIST[k].forEach(i => muted.add(k + i.id + i.at));
-  if (k !== "order") { markSeen(k); LIST[k] = []; }
+  if (k !== "order") { markSeen(k); LIST[k] = []; } else dropAuto();
   draw(); stopIfQuiet();
   if (a && PAGE[k] === here) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 });
@@ -105,7 +105,9 @@ function ringOnce() {
   ding(k0); setTimeout(() => say(words), 900);
   try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
 }
-function check() { draw(); if (ringing().length && !timer) { ringOnce(); timer = setInterval(ringOnce, EVERY_MS); } stopIfQuiet(); }
+// 자동 접수된 주문은 2분이 지났거나 '확인'을 눌렀으면 띠에서 빼요 (이미 접수된 주문이라 계속 띄워 둘 필요가 없어요)
+const dropAuto = () => { LIST.order = LIST.order.filter(i => !i.auto || (Date.now() - i.at < RING_MS && !muted.has("order" + i.id + i.at))); };
+function check() { dropAuto(); draw(); if (ringing().length && !timer) { ringOnce(); timer = setInterval(ringOnce, EVERY_MS); } stopIfQuiet(); }
 function stopIfQuiet() { if (!ringing().length && timer) { clearInterval(timer); timer = null; } }
 if (IN_APP) setInterval(check, 15000);
 
@@ -113,11 +115,20 @@ if (IN_APP) setInterval(check, 15000);
 function listen() {
   const since = Timestamp.fromMillis(Date.now() - 2 * 864e5);
   if (!SKIP.includes("order")) {
+    // 새 주문(new) + 자동 접수로 들어오자마자 '접수'가 된 주문(2분 동안만). 자동 접수가 켜져 있으면 새 주문이 바로 접수로 바뀌어서 예전엔 안 울렸어요
+    const got = { n: [], a: [] };
+    const merge = () => { LIST.order = [...got.n, ...got.a]; check(); };
     onSnapshot(query(collection(db, "onlineOrders"), where("status", "==", "new")), s => {
-      LIST.order = s.docs.map(d => ({ id: d.id, ...d.data() }))
+      got.n = s.docs.map(d => ({ id: d.id, ...d.data() }))
         .filter(o => !o.payWait || o.paySent)
         .map(o => ({ id: o.id, at: o.payWait ? ms(o.paySentAt) || ms(o.createdAt) : ms(o.paidAt) || ms(o.createdAt) }));
-      check();
+      merge();
+    }, e => console.warn("alarm order", e.message));
+    onSnapshot(query(collection(db, "onlineOrders"), where("status", "==", "accepted")), s => {
+      got.a = s.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(o => o.autoAccepted)
+        .map(o => ({ id: o.id, auto: true, at: ms(o.acceptedAt) || ms(o.paidAt) || ms(o.createdAt) }));
+      merge();
     }, e => console.warn("alarm order", e.message));
   }
   for (const [k, col] of [["dosirak", "subscriptions"], ["group", "groupOrders"]]) {
