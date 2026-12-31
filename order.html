@@ -2266,7 +2266,8 @@ function renderSheet() {
   $("sheetMsg").style.color = sh ? "var(--red)" : "#1f6b3a";
 }
 $("openCart").onclick = () => { renderSheet(); $("cartSheet").classList.add("on"); document.body.style.overflow = "hidden"; pushLayer("sheet"); };
-$("goCheckout").onclick = () => { swapLayer("sheet", "checkout"); $("checkout").classList.add("on"); $("checkout").scrollTop = 0; document.body.style.overflow = "hidden"; renderCart(); syncForm(); $("err").textContent = ""; editing = false; showInfo(); checkGeo(true); };
+$("goCheckout").onclick = () => { logStep("checkout");   /* 접속 기록의 '주문 화면': 주문서에서 주문하기를 눌러 넘어온 때 (예전엔 안 세어져서 늘 0이었어요) */
+  swapLayer("sheet", "checkout"); $("checkout").classList.add("on"); $("checkout").scrollTop = 0; document.body.style.overflow = "hidden"; renderCart(); syncForm(); $("err").textContent = ""; editing = false; showInfo(); checkGeo(true); };
 $("cartSheet").addEventListener("click", e => {
   if (e.target.closest("[data-sclose]")) { popLayer("sheet"); return; }
   const d = e.target.closest("[data-del]");
