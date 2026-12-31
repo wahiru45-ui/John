@@ -15,23 +15,9 @@
       "sub": "받고 싶은 날만 골라서 신청해요"
     },
     {
-      "kind": "video",
-      "src": "food-rice.webp",
-      "w": 115,
-      "title": "갓 지은 밥",
-      "sub": "매일 새로 짓는"
-    },
-    {
       "kind": "text",
       "title": "발열도시락 7,500원",
       "sub": "보온·샐러드도시락 6,600원"
-    },
-    {
-      "kind": "video",
-      "src": "food-table.webp",
-      "w": 115,
-      "title": "맛있는밥집",
-      "sub": "집밥이 그리운 날엔"
     },
     {
       "kind": "text",
