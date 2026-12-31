@@ -142,7 +142,8 @@ async function push(req, env) {
       const day = /^\d{4}-(\d\d)-(\d\d)$/.exec(String(o.date || ""));
       title = kind === "sub" ? "정기도시락 신청이 들어왔어요" : "단체도시락 주문이 들어왔어요";
       body = [day ? `${+day[1]}월 ${+day[2]}일${kind === "sub" ? " " + (o.meal || "점심") : ""}` : "", menu(o.items), os.length > 1 ? `외 ${os.length - 1}일` : ""].filter(Boolean).join(" · ");
-      page = kind === "sub" ? "dosirak-admin.html" : "danche-admin.html";
+      // 정기도시락은 알림을 누르면 그 신청이 있는 날짜로 바로 가요 (주소 끝의 new=신청번호)
+      page = kind === "sub" ? "dosirak-admin.html?new=" + id : "danche-admin.html";
     }
     // 먼저 '보냄' 표시 (문서가 그새 바뀌었으면 실패 → 다른 요청이 보냄)
     if (!(await fsMark(tok, col + "/" + id, doc.updateTime, { storePushed: true }))) return { ok: true, skip: "이미 처리 중" };

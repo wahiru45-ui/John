@@ -375,6 +375,18 @@
   .dlhead { font-weight: 700; padding: 6px 0 8px; border-bottom: 2px solid #eee; }
   .dlrow { padding: 10px 0; border-bottom: 1px solid #eee; }
   .dlrow.past { opacity: .5; }
+  /* 새로 들어온 신청 (손님이 앱으로 넣은 지 하루 안 된 것) */
+  .newtag { display: inline-block; margin-left: 5px; padding: 1px 7px; border-radius: 999px; background: #d9532b; color: #fff; font-size: 11.5px; font-weight: 700; white-space: nowrap; vertical-align: 1px; }
+  .dlrow.fresh { background: #fff6ef; margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 10px; }
+  .dlrow.flash { outline: 3px solid #d9532b; outline-offset: -1px; }
+  .newbar { margin: 0 12px 10px; padding: 10px 12px; background: #fff6ef; border: 2px solid #d9532b; border-radius: 12px; }
+  .newbar .nbt { font-size: 15px; font-weight: 900; color: #b53d18; margin-bottom: 4px; }
+  .newbar .nbr { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-top: 1px solid #f3d9c9; }
+  .newbar .nbr .tx { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; word-break: keep-all; }
+  .newbar .nbr .tx small { display: block; color: #6b5a4f; font-size: 12.5px; }
+  .newbar .nbr button { flex: none; min-height: 40px; padding: 0 12px; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .newbar .nbr .go { border: none; background: #d9532b; color: #fff; }
+  .newbar .nbr .ok { border: 1px solid #cfd5de; background: #fff; color: #333; }
   .dlrow .dl1 { font-size: 15px; line-height: 1.5; }
   .dlrow .dl1 .badge { margin-left: 4px; white-space: nowrap; display: inline-block; }
   .dlrow .dl1 .dli { white-space: nowrap; }   /* "샐러드도시락 2"가 이름과 개수로 갈라지지 않게 */
@@ -500,6 +512,7 @@
     <button data-view="week">📊 정산</button>
     <button data-view="menu">🍱 식단</button>
   </div>
+  <div id="newBar"></div>
   <div id="vDay">
   <div class="box prbox">
     <div class="prrow">
@@ -765,6 +778,7 @@ onAuthStateChanged(auth, user => {
     unsub = onSnapshot(query(collection(db, "subscriptions"), orderBy("createdAt", "desc")), snap => {
       subs = snap.docs.map(d => normalize({ ...clean(d.data()), id: d.id })).map(s => ({ ...s, orders: s.orders.filter(o => o && typeof o.date === "string" && Array.isArray(o.items)) }));
       render();
+      if (jumpNew && subs.length) { const j = jumpNew; jumpNew = null; if (/^[A-Za-z0-9_-]{10,40}$/.test(j)) goSub(j); try { history.replaceState(null, "", location.pathname); } catch {} }
       autoConfirmPending();
       pushSync();
     }, err => { document.getElementById("list").innerHTML = `<div class="empty">불러오기 실패: ${esc(err.message)}</div>`; });
@@ -1705,6 +1719,40 @@ function allSummary() {
     ${wait.boxes ? `<div class="pend">⚠️ 이 주에 아직 확인 안 한 신청: ${wait.boxes}개 · ${won(wait.money)} (정산에 미포함)</div>` : ""}`;
 }
 
+// ===== 새 신청 표시 =====
+// 손님이 앱으로 넣은 지 하루 안 된 신청. 자동 수락이면 바로 '확인됨'으로 들어가서 어느 게 새 것인지 안 보였어요.
+const FRESH_MS = 864e5, SEEN_KEY = "dosirak_new_seen";
+let seenNew = []; try { seenNew = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]").slice(-200); } catch {}
+const madeMs = x => x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0;
+const isFresh = x => x.by !== "사장님 직접 추가" && x.status !== "종료" && Date.now() - madeMs(x) < FRESH_MS;
+function goSub(id) {
+  const x = subs.find(s => s.id === id); if (!x) return false;
+  const d = x.orders.map(o => o.date).sort().find(v => v >= TODAY) || x.orders.map(o => o.date).sort()[0];
+  if (!d) return false;
+  view = "list"; lmode = "date"; tab = "전체"; lday = d; q = ""; editing = null;
+  const qi = document.getElementById("q"); if (qi) qi.value = "";
+  render();
+  const row = document.querySelector(`#list [data-row="${id}"]`);
+  if (row) { row.scrollIntoView({ block: "center" }); row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 4000); }
+  return true;
+}
+function newBar() {
+  const el = document.getElementById("newBar"); if (!el) return;
+  const fresh = subs.filter(x => isFresh(x) && !seenNew.includes(x.id)).sort((a, b) => madeMs(b) - madeMs(a));
+  const hm = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  el.innerHTML = fresh.length ? `<div class="newbar"><div class="nbt">🆕 새 신청 ${fresh.length}건</div>${fresh.map(x => {
+    const ds = x.orders.map(o => o.date).sort(), n = x.orders.reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0);
+    return `<div class="nbr"><span class="tx"><b>${esc(x.name || "-")}</b> · ${ds[0] ? label(ds[0]) : ""}${ds.length > 1 ? ` 외 ${ds.length - 1}일` : ""} · ${n}개<small>${hm(madeMs(x))} 신청 · ${x.status === "신청" ? "확인 대기" : "자동으로 확인됨"}</small></span><button type="button" class="go" data-newgo="${x.id}">보기</button><button type="button" class="ok" data-newok="${x.id}">확인</button></div>`;
+  }).join("")}</div>` : "";
+}
+document.getElementById("newBar").addEventListener("click", e => {
+  const g = e.target.closest("[data-newgo]"), k = e.target.closest("[data-newok]");
+  if (g) goSub(g.dataset.newgo);
+  if (k) { seenNew.push(k.dataset.newok); try { localStorage.setItem(SEEN_KEY, JSON.stringify(seenNew.slice(-200))); } catch {} newBar(); }
+});
+// 알림을 눌러서 들어오면(주소 끝에 ?new=신청번호) 그 신청이 있는 날짜의 주문 탭으로 바로 가요 (한 번만)
+let jumpNew = new URLSearchParams(location.search).get("new");
+
 // ===== 주문 탭: 날짜별 한 줄씩 =====
 function dateList() {
   const kw = q.trim().replace(/-/g, "");
@@ -1720,8 +1768,8 @@ function dateList() {
   const r = countUp(rows.filter(x => x.s.status !== "종료").map(x => x.o));
   const head = rows.length ? `<div class="dlhead">${rows.length}건 · ${r.boxes}개 · ${won(r.money)}</div>` : "";
   return `<div class="box dlist">${head}${rows.map(({ s: x, o }) => `
-    <div class="dlrow ${x.status === "종료" ? "past" : ""}">
-      <div class="dl1"><span class="dlt">${mealTag(o)}<b>${esc(x.name || "-")}</b> · ${o.items.map(i => `<span class="dli">${esc(i.name)} ${i.qty}</span>`).join(", ")}${o.delivered ? " ✅" : ""}</span>
+    <div class="dlrow ${x.status === "종료" ? "past" : ""} ${isFresh(x) ? "fresh" : ""}" data-row="${x.id}">
+      <div class="dl1"><span class="dlt">${mealTag(o)}<b>${esc(x.name || "-")}</b>${isFresh(x) ? '<span class="newtag">새 신청</span>' : ""} · ${o.items.map(i => `<span class="dli">${esc(i.name)} ${i.qty}</span>`).join(", ")}${o.delivered ? " ✅" : ""}</span>
         <span class="badge ${x.status}">${BADGE[x.status] || x.status}</span></div>
       <div class="dl2">📞 <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a> · <b>${won(o.amount)}</b></div>
       ${x.addr ? `<div class="dl2"><a class="map" href="${mapUrl(x.addr)}" target="_blank">📍 ${esc(x.addr)}</a></div>` : ""}
@@ -1735,6 +1783,7 @@ function dateList() {
     </div>`).join("") || `<div class="empty">${label(lday)}에 ${kw ? "찾는 주문이" : "주문이"} 없어요</div>`}</div>`;
 }
 function render() {
+  newBar();
   ["day", "week", "list", "menu"].forEach(v => document.getElementById("v" + v[0].toUpperCase() + v.slice(1)).style.display = v === view ? "block" : "none");
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
   const waitN = subs.filter(s => s.status === "신청").length;
