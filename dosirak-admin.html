@@ -1744,7 +1744,8 @@ function goSub(id) {
 }
 function newBar() {
   const el = document.getElementById("newBar"); if (!el) return;
-  const fresh = subs.filter(x => isFresh(x) && !seenNew.includes(seenKey(x))).sort((a, b) => lastMs(b) - lastMs(a));
+  // 확인을 누른 것은 다시 안 보여요 (예전 방식으로 적힌 '신청 번호만' 기록도 확인한 것으로 쳐요)
+  const fresh = subs.filter(x => isFresh(x) && !seenNew.includes(seenKey(x)) && !seenNew.includes(x.id)).sort((a, b) => lastMs(b) - lastMs(a));
   const hm = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const cnt = { new: 0, edit: 0, end: 0 }; fresh.forEach(x => cnt[freshKind(x)]++);
   const headTxt = ["new", "edit", "end"].filter(k => cnt[k]).map(k => `${FRESH_TAG[k]} ${cnt[k]}건`).join(" · ");
