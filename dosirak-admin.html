@@ -1724,7 +1724,13 @@ function allSummary() {
 const FRESH_MS = 864e5, SEEN_KEY = "dosirak_new_seen";
 let seenNew = []; try { seenNew = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]").slice(-200); } catch {}
 const madeMs = x => x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0;
-const isFresh = x => x.by !== "사장님 직접 추가" && x.status !== "종료" && Date.now() - madeMs(x) < FRESH_MS;
+const editMs = x => x.editedAt && x.editedAt.toMillis ? x.editedAt.toMillis() : 0;
+const lastMs = x => Math.max(madeMs(x), editMs(x));
+// 손님이 한 일: new(새로 넣음) / edit(바꿈) / end(취소). 가게가 직접 넣은 것, 가게가 끝낸 것, 하루 지난 것은 표시 안 함
+const freshKind = x => x.by === "사장님 직접 추가" || Date.now() - lastMs(x) >= FRESH_MS ? "" : x.status === "종료" ? (editMs(x) ? "end" : "") : editMs(x) > madeMs(x) + 60000 ? "edit" : "new";
+const isFresh = x => !!freshKind(x);
+const FRESH_TAG = { new: "새 신청", edit: "바뀜", end: "취소" };
+const seenKey = x => x.id + ":" + lastMs(x);
 function goSub(id) {
   const x = subs.find(s => s.id === id); if (!x) return false;
   const d = x.orders.map(o => o.date).sort().find(v => v >= TODAY) || x.orders.map(o => o.date).sort()[0];
@@ -1738,11 +1744,14 @@ function goSub(id) {
 }
 function newBar() {
   const el = document.getElementById("newBar"); if (!el) return;
-  const fresh = subs.filter(x => isFresh(x) && !seenNew.includes(x.id)).sort((a, b) => madeMs(b) - madeMs(a));
+  const fresh = subs.filter(x => isFresh(x) && !seenNew.includes(seenKey(x))).sort((a, b) => lastMs(b) - lastMs(a));
   const hm = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-  el.innerHTML = fresh.length ? `<div class="newbar"><div class="nbt">🆕 새 신청 ${fresh.length}건</div>${fresh.map(x => {
+  const cnt = { new: 0, edit: 0, end: 0 }; fresh.forEach(x => cnt[freshKind(x)]++);
+  const headTxt = ["new", "edit", "end"].filter(k => cnt[k]).map(k => `${FRESH_TAG[k]} ${cnt[k]}건`).join(" · ");
+  el.innerHTML = fresh.length ? `<div class="newbar"><div class="nbt">🆕 ${headTxt}</div>${fresh.map(x => {
+    const kd = freshKind(x), did = { new: "신청", edit: "손님이 바꿈", end: "손님이 취소" }[kd];
     const ds = x.orders.map(o => o.date).sort(), n = x.orders.reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0);
-    return `<div class="nbr"><span class="tx"><b>${esc(x.name || "-")}</b> · ${ds[0] ? label(ds[0]) : ""}${ds.length > 1 ? ` 외 ${ds.length - 1}일` : ""} · ${n}개<small>${hm(madeMs(x))} 신청 · ${x.status === "신청" ? "확인 대기" : "자동으로 확인됨"}</small></span><button type="button" class="go" data-newgo="${x.id}">보기</button><button type="button" class="ok" data-newok="${x.id}">확인</button></div>`;
+    return `<div class="nbr"><span class="tx"><b>${esc(x.name || "-")}</b>${ds[0] ? ` · ${label(ds[0])}` : ""}${ds.length > 1 ? ` 외 ${ds.length - 1}일` : ""}${n ? ` · ${n}개` : ""}<small>${hm(lastMs(x))} ${did}${kd === "end" ? "" : ` · ${x.status === "신청" ? "확인 대기" : "자동으로 확인됨"}`}</small></span>${ds.length ? `<button type="button" class="go" data-newgo="${x.id}">보기</button>` : ""}<button type="button" class="ok" data-newok="${seenKey(x)}">확인</button></div>`;
   }).join("")}</div>` : "";
 }
 document.getElementById("newBar").addEventListener("click", e => {
@@ -1769,7 +1778,7 @@ function dateList() {
   const head = rows.length ? `<div class="dlhead">${rows.length}건 · ${r.boxes}개 · ${won(r.money)}</div>` : "";
   return `<div class="box dlist">${head}${rows.map(({ s: x, o }) => `
     <div class="dlrow ${x.status === "종료" ? "past" : ""} ${isFresh(x) ? "fresh" : ""}" data-row="${x.id}">
-      <div class="dl1"><span class="dlt">${mealTag(o)}<b>${esc(x.name || "-")}</b>${isFresh(x) ? '<span class="newtag">새 신청</span>' : ""} · ${o.items.map(i => `<span class="dli">${esc(i.name)} ${i.qty}</span>`).join(", ")}${o.delivered ? " ✅" : ""}</span>
+      <div class="dl1"><span class="dlt">${mealTag(o)}<b>${esc(x.name || "-")}</b>${isFresh(x) ? `<span class="newtag">${FRESH_TAG[freshKind(x)]}</span>` : ""} · ${o.items.map(i => `<span class="dli">${esc(i.name)} ${i.qty}</span>`).join(", ")}${o.delivered ? " ✅" : ""}</span>
         <span class="badge ${x.status}">${BADGE[x.status] || x.status}</span></div>
       <div class="dl2">📞 <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a> · <b>${won(o.amount)}</b></div>
       ${x.addr ? `<div class="dl2"><a class="map" href="${mapUrl(x.addr)}" target="_blank">📍 ${esc(x.addr)}</a></div>` : ""}

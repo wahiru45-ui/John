@@ -122,8 +122,11 @@ async function push(req, env) {
     if (!col || !/^[A-Za-z0-9_-]{10,40}$/.test(id)) throw Object.assign(new Error("잘못된 번호"), { status: 400 });
     const { doc, f } = await fsGet(tok, col + "/" + id);
     if (!doc) return { ok: false, skip: "주문 없음" };
-    if (f.storePushed) return { ok: true, skip: "이미 보냄" };
     const made = Date.parse(doc.createTime || "") || 0;
+    // 정기·단체도시락: 손님이 나중에 신청을 바꾸거나 취소하면 한 번 더 알려요 (바꾼 시각보다 뒤에 보낸 적이 없을 때만)
+    const edited = kind === "order" ? 0 : Date.parse(f.editedAt || "") || 0;
+    const again = edited > made + 60000 && (+f.storePushedAt || 0) < edited;
+    if (f.storePushed && !again) return { ok: true, skip: "이미 보냄" };
     let title, body, page;
     const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
     const menu = items => { const a = Array.isArray(items) ? items : []; return a.length ? `${a[0].name || "메뉴"} ${a[0].qty || 1}개` + (a.length > 1 ? ` 외 ${a.length - 1}개` : "") : "메뉴 확인"; };
@@ -137,16 +140,17 @@ async function push(req, env) {
       body = `${menu(f.items)} · ${won(f.total)}\n` + [del ? dong || "배달" : "포장", f.reserve && f.reserve.label ? "예약 " + f.reserve.label : "", pay].filter(Boolean).join(" · ");
       page = "orders.html";
     } else {
-      if (f.by === "사장님 직접 추가" || Date.now() - made > 15 * 60 * 1000) return { ok: true, skip: "알릴 것 없음" };
+      if (f.by === "사장님 직접 추가" || Date.now() - Math.max(made, edited) > 15 * 60 * 1000) return { ok: true, skip: "알릴 것 없음" };
       const os = Array.isArray(f.orders) ? f.orders : [], o = os[0] || {};
       const day = /^\d{4}-(\d\d)-(\d\d)$/.exec(String(o.date || ""));
-      title = kind === "sub" ? "정기도시락 신청이 들어왔어요" : "단체도시락 주문이 들어왔어요";
-      body = [day ? `${+day[1]}월 ${+day[2]}일${kind === "sub" ? " " + (o.meal || "점심") : ""}` : "", menu(o.items), os.length > 1 ? `외 ${os.length - 1}일` : ""].filter(Boolean).join(" · ");
+      const what = kind === "sub" ? "정기도시락 신청" : "단체도시락 주문";
+      title = !again ? (kind === "sub" ? "정기도시락 신청이 들어왔어요" : "단체도시락 주문이 들어왔어요") : f.status === "종료" ? `${what}이 취소됐어요` : `${what}이 바뀌었어요`;
+      body = again && !os.length ? "신청 관리에서 확인해 주세요" : [day ? `${+day[1]}월 ${+day[2]}일${kind === "sub" ? " " + (o.meal || "점심") : ""}` : "", menu(o.items), os.length > 1 ? `외 ${os.length - 1}일` : ""].filter(Boolean).join(" · ");
       // 정기도시락은 알림을 누르면 그 신청이 있는 날짜로 바로 가요 (주소 끝의 new=신청번호)
       page = kind === "sub" ? "dosirak-admin.html?new=" + id : "danche-admin.html";
     }
     // 먼저 '보냄' 표시 (문서가 그새 바뀌었으면 실패 → 다른 요청이 보냄)
-    if (!(await fsMark(tok, col + "/" + id, doc.updateTime, { storePushed: true }))) return { ok: true, skip: "이미 처리 중" };
+    if (!(await fsMark(tok, col + "/" + id, doc.updateTime, { storePushed: true, storePushedAt: Date.now() }))) return { ok: true, skip: "이미 처리 중" };
     const sent = await fcm(tok, { topic: "store" }, title, body, SITE + page);
     // 배달 주문이면 가게 배달기사 앱("밥집 배달")에도 같은 내용으로 알려요 (실패해도 가게 알림 결과는 그대로)
     let riderFcm = null;
