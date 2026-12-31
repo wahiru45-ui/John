@@ -17,6 +17,7 @@ import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
+import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -45,6 +46,10 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingWebPermission;
     private long lastBack = 0;
+    // 화면 받기에 실패했을 때 스스로 다시 받아 보기 (순간 끊김에 안내 화면이 뜨지 않게)
+    private String retryUrl = null;
+    private int retryCount = 0;
+    private boolean loadFailed = false;
     private long pausedAt = 0;
     /** 이만큼 쉬었다가 다시 열면 최신 화면으로 새로고침 */
     private static final long REFRESH_AFTER = 10 * 60 * 1000L;
@@ -415,9 +420,17 @@ public class MainActivity extends Activity {
 
     private class Client extends WebViewClient {
         @Override
+        public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+            super.onPageStarted(view, url, favicon);
+            loadFailed = false;
+        }
+
+        @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             if (!view.hasFocus()) view.requestFocus(android.view.View.FOCUS_DOWN);
+            // 제대로 열렸으면 다시 받기 횟수를 처음으로
+            if (!loadFailed && url != null && url.startsWith("http")) { retryUrl = null; retryCount = 0; }
         }
 
         @Override
@@ -428,7 +441,26 @@ public class MainActivity extends Activity {
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) {
-                String retry = request.getUrl().toString().replace("'", "%27");
+                loadFailed = true;
+                final String failed = request.getUrl().toString();
+                // 순간 끊김일 수 있으니 안내 화면을 띄우기 전에 두 번까지 스스로 다시 받아 봐요
+                if (failed.startsWith("http")) {
+                    if (!failed.equals(retryUrl)) { retryUrl = failed; retryCount = 0; }
+                    if (retryCount < 2) {
+                        retryCount++;
+                        String wait = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                                + "<body style='font-family:sans-serif;text-align:center;padding:90px 20px;background:#f6f1e8;color:#6f6358'>"
+                                + "<p style='font-size:17px'>다시 연결하는 중이에요…</p></body></html>";
+                        view.loadDataWithBaseURL(null, wait, "text/html", "utf-8", null);
+                        view.postDelayed(new Runnable() {
+                            @Override
+                            public void run() { if (!isFinishing() && failed.equals(retryUrl)) web.loadUrl(failed); }
+                        }, 1500L * retryCount);
+                        return;
+                    }
+                    retryCount = 0;   // 손으로 '다시 시도'를 누르면 처음부터 다시 세요
+                }
+                String retry = failed.replace("'", "%27");
                 String html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
                         + "<body style='font-family:sans-serif;text-align:center;padding:60px 20px;background:#f6f1e8;color:#1f1a15'>"
                         + "<div style='font-size:48px'>📶</div>"
@@ -547,8 +579,21 @@ public class MainActivity extends Activity {
 
     private void handleBack() {
         if (web.canGoBack()) {
-            web.goBack();
-            return;
+            // '인터넷 연결을 확인해 주세요'·'다시 연결하는 중' 안내 화면은 지나온 화면 목록에 남아 있어도 건너뛰어요.
+            // (예전엔 뒤로가기를 누르다 그 자리에 닿으면 인터넷이 멀쩡해도 안내 화면이 다시 보였어요)
+            WebBackForwardList list = web.copyBackForwardList();
+            int cur = list.getCurrentIndex(), steps = 0;
+            for (int i = cur - 1; i >= 0; i--) {
+                String u = list.getItemAtIndex(i).getUrl();
+                if (u != null && u.startsWith("http")) { steps = cur - i; break; }
+            }
+            if (steps > 0) { web.goBackOrForward(-steps); return; }
+            // 뒤에 진짜 화면이 없는데 지금이 안내 화면이면 시작 화면을 다시 열어요
+            String nowUrl = web.getUrl();
+            if (nowUrl == null || !nowUrl.startsWith("http")) {
+                web.loadUrl(BuildConfig.START_URL + "?v=" + System.currentTimeMillis());
+                return;
+            }
         }
         long now = System.currentTimeMillis();
         if (now - lastBack < 2000) {
