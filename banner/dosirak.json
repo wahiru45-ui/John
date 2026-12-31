@@ -1,5 +1,5 @@
 {
-  "설명": "정기도시락 신청 화면 맨 위 배너에 차례대로 나오는 장면 목록이에요. 쓰는 법은 banner/list.json 과 같아요 (kind: text=글자 장면, video=왼쪽 영상·오른쪽 글자, wide=영상이 가득). 영상은 배달앱 배너의 것을 같이 써요. 가격을 바꾸면 여기 글자도 같이 고쳐 주세요.",
+  "설명": "정기도시락 신청 화면 맨 위 배너에 차례대로 나오는 장면 목록이에요. 쓰는 법은 banner/list.json 과 같아요 (kind: text=글자 장면, video=왼쪽 영상·오른쪽 글자, wide=영상이 가득). 영상은 배달앱 배너의 것을 같이 써요. 가격을 바꾸면 여기 글자도 같이 고쳐 주세요. 밈 광고 두 편(12/31) 장면 일곱 개는 배달주문 앱 배너와 같은 그림을 같이 써요.",
   "secs": 3,
   "items": [
     {
@@ -37,6 +37,55 @@
       "kind": "text",
       "title": "아침·점심·저녁 골라서",
       "sub": "날짜마다 따로 담을 수 있어요"
+    },
+    {
+      "kind": "video",
+      "src": "meme-think.webp",
+      "w": 99,
+      "title": "점심 뭐 먹지…",
+      "sub": "오늘도 고민 중"
+    },
+    {
+      "kind": "video",
+      "src": "meme-firm.webp",
+      "w": 99,
+      "title": "난 여기서?",
+      "sub": "이런 선택을"
+    },
+    {
+      "kind": "video",
+      "src": "meme-press.webp",
+      "w": 98,
+      "title": "해버려",
+      "sub": "주문하기 꾹"
+    },
+    {
+      "kind": "video",
+      "src": "meme-tray.webp",
+      "w": 132,
+      "title": "생선구이 백반",
+      "sub": "시켜버렸다"
+    },
+    {
+      "kind": "video",
+      "src": "meme-desk.webp",
+      "w": 112,
+      "title": "눈 떠 보니 회사 와졌어",
+      "sub": "정신 차려 보니 점심시간"
+    },
+    {
+      "kind": "video",
+      "src": "meme-order.webp",
+      "w": 98,
+      "title": "생선구이 백반 시켜졌어",
+      "sub": "나도 모르게 손이 알아서"
+    },
+    {
+      "kind": "video",
+      "src": "meme-done.webp",
+      "w": 108,
+      "title": "어느새 다 먹어졌어",
+      "sub": "맛있는밥집 쌍촌본점"
     }
   ]
 }
