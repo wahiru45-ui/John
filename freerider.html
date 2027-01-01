@@ -87,6 +87,7 @@ button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;min
     <p class="note" style="text-align:center">배달이 끝나면 손님 정보는 자동으로 지워져서 다시 볼 수 없어요.</p>
   </section>
 </main>
+<script src="loc-share.js?v=1"></script>
 <script>
 const API = "https://plain-sunset-1525.wahiru45.workers.dev/rider";
 const KEY = "mbjFreeRiderKey";
@@ -150,13 +151,25 @@ async function load() {
   finally { busy = false; }
 }
 
+// ===== 한집 배달: 위치 보내기 =====
+// 출발할 때 서버가 준 열쇠를 이 폰에 적어 두었다가, 화면을 다시 열어도 배달 중이면 이어서 보내요
+const LOCK = "mbjFreeLoc"; let locKeys = {}; try { locKeys = JSON.parse(localStorage.getItem(LOCK) || "{}") || {}; } catch {}
+const locSave = () => { try { localStorage.setItem(LOCK, JSON.stringify(locKeys)); } catch {} };
+const jobOrder = {};   // 일감 번호 → 주문 번호
+const locLine = j => { if (j.status !== "out" || !j.orderId) return ""; const l = LocShare.label(j.orderId); return l ? `<div class="memo" style="background:${l.ok ? "#e8f4ec;color:#14532d" : "#fff1d6;color:#7a4b00"};font-weight:700">${l.ok ? "🟢" : "⚠"} ${l.text}</div>` : ""; };
+let lastMine = [];
+LocShare.onChange(() => drawMine(lastMine));
 function drawMine(list) {
+  lastMine = list;
+  list.forEach(j => { if (j.orderId) jobOrder[j.id] = j.orderId; if (j.solo && j.status === "out" && j.orderId && locKeys[j.orderId]) LocShare.start(j.orderId, locKeys[j.orderId]); });
+  Object.keys(locKeys).forEach(oid => { if (!list.some(j => j.orderId === oid && j.status === "out")) { LocShare.stop(oid); delete locKeys[oid]; locSave(); } });
   $("mine").innerHTML = list.length ? list.map(j => {
     const p = j.priv || {};
     const map = encodeURIComponent(p.address || "");
     return `<div class="card job">
-      <div class="top"><span class="area">주문 ${esc(j.code)} <span class="badge">${j.status === "out" ? "배달 중" : "배정됨"}</span></span>${j.fee ? `<span class="fee">${won(j.fee)}</span>` : ""}</div>
+      <div class="top"><span class="area">주문 ${esc(j.code)} <span class="badge">${j.status === "out" ? "배달 중" : "배정됨"}</span>${j.solo ? ` <span class="badge" style="background:#c3321c;color:#fff">한집 배달</span>` : ""}</span>${j.fee ? `<span class="fee">${won(j.fee)}</span>` : ""}</div>
       ${j.ready ? `<div class="ready" style="margin-top:8px">🍱 음식 준비 완료! 가지러 와 주세요</div>` : (j.status === "taken" ? `<div class="wait" style="margin-top:8px">음식 준비 중이에요. 다 되면 알림이 가요</div>` : "")}
+      ${j.solo ? `<div class="memo" style="background:#fdecea;color:#a32814;font-weight:700">🏠 한집 배달 · 묶지 말고 바로 가 주세요</div>${locLine(j)}` : ""}
       <div class="addr">${esc(p.address)}</div>
       ${p.door ? `<div class="door">🔑 공동현관 ${esc(p.door)}</div>` : ""}
       ${p.collect ? `<div class="collect">💰 ${esc(p.collect)}</div>` : ""}
@@ -181,7 +194,7 @@ function drawOpen(list) {
   firstLoad = false;
   if (fresh) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {} beep(); }
   $("open").innerHTML = list.length ? list.map(j => `<div class="card job">
-      <div class="top"><span class="area">📍 ${esc(j.area || "배달")}</span><span class="fee">${j.fee ? won(j.fee) : "배달료 가게 문의"}</span></div>
+      <div class="top"><span class="area">📍 ${esc(j.area || "배달")}${j.solo ? ` <span class="badge" style="background:#c3321c;color:#fff">한집 배달</span>` : ""}</span><span class="fee">${j.fee ? won(j.fee) : "배달료 가게 문의"}</span></div>
       <div class="note">메뉴 ${Number(j.items) || 0}개 · ${ago(j.created)}${j.ready ? " · 🍱 음식 준비 완료" : ""}</div>
       <div class="row"><button class="go" data-take="${j.id}">🙋 이 콜 받기</button></div>
     </div>`).join("") : `<div class="empty">새 콜이 없어요. 콜이 오면 알림이 가요</div>`;
@@ -207,6 +220,9 @@ document.addEventListener("click", async e => {
   try {
     const d = await api({ act, key, job });
     if (!d.ok) alert(d.message || "처리하지 못했어요");
+    // 한집 배달: 출발하면 손님에게 위치를 보내기 시작하고, 완료하면 멈춰요
+    if (d.ok && act === "out" && d.loc && d.loc.id && d.loc.k) { locKeys[d.loc.id] = d.loc.k; locSave(); LocShare.start(d.loc.id, d.loc.k); }
+    if (d.ok && act === "done") { const oid = jobOrder[job]; if (oid) { LocShare.stop(oid); delete locKeys[oid]; locSave(); } }
   } catch { alert("인터넷 연결을 확인해 주세요"); }
   b.disabled = false;
   load();

@@ -81,6 +81,16 @@ service cloud.firestore {
       allow update, delete: if staff();
     }
     // 리뷰 사진 (문서 이름 = 주문 번호): 리뷰를 쓰는 그 순간에만 같이 올릴 수 있어요 (리뷰와 한 묶음 저장).
+    // 한집 배달: 배달 중인 기사 위치 (주문 하나에 한 장). 주문 번호를 아는 손님만 읽어요.
+    // 쓰는 것은 알림 서버(기사 앱이 보낸 위치)와 가게 직원(배달 완료 때 지우기)만 해요.
+    match /riderLoc/{orderId} {
+      allow get: if true;
+      allow list, write: if staff();
+    }
+    // 기사 위치를 보낼 때 쓰는 열쇠. 가게 직원과 알림 서버만 봐요 (손님은 못 읽어요)
+    match /riderLocKey/{orderId} {
+      allow read, write: if staff();
+    }
     // 작게 줄인 사진 1~3장, 한 장에 26만 글자 이하. 가게는 지울 수 있어요
     match /reviewPhotos/{orderId} {
       allow read: if true;

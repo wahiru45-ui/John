@@ -92,10 +92,11 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:14px 0 8px;cursor:pointer}
   <details><summary id="doneTitle">오늘 완료</summary><div id="doneList"></div></details>
 </div>
 
+<script src="loc-share.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA",
@@ -209,6 +210,7 @@ function card(o) {
     : isReady(o) ? `<button class="main" data-to="out" data-id="${o.id}">🛵 배달 출발</button>` : "";
   return `<div class="card ${o.status === "out" ? "go" : ""} ${wait ? "wait" : ""}">
     <div class="head"><span class="code">${esc(o.code)}</span><span class="st ${o.status}">${{ new: "가게 확인 중", accepted: "출발 대기", ready: "출발 대기", out: "배달 중" }[o.status] || ""}</span><span class="time">${time}</span></div>
+    ${o.solo ? `<div class="memo" style="background:#fdecea;color:#a32814;font-size:18px;font-weight:700">🏠 한집 배달 · 묶지 말고 바로 가 주세요</div>${locLine(o)}` : ""}
     <div class="addr">${esc(c.address)}</div>${c.door ? `<div class="memo" style="font-size:18px;font-weight:700">🔑 공동현관 ${esc(c.door)}</div>` : ""}
     <div class="who"><span>${esc(c.name || "손님")} · ${esc(fmtPhone(c.phone))}</span></div>
     ${collect(o)}
@@ -224,7 +226,30 @@ function card(o) {
     ${btn}
   </div>`;
 }
+// ===== 한집 배달: 손님에게 내 위치 보내기 =====
+// 출발할 때 열쇠를 만들어 riderLocKey/<주문번호>에 적고(가게 직원만 읽어요), 배달 중인 동안 위치를 보내요. 완료하면 위치와 열쇠를 지워요.
+const locLine = o => { if (o.status !== "out") return ""; const l = LocShare.label(o.id); return l ? `<div class="memo" style="background:${l.ok ? "#e8f4ec;color:#14532d" : "#fff1d6;color:#7a4b00"};font-weight:700">${l.ok ? "🟢" : "⚠"} ${l.text}</div>` : ""; };
+const locOn = new Set();
+async function locStart(id, fresh) {
+  try {
+    let k = "";
+    if (fresh) { k = LocShare.key(); await setDoc(doc(db, "riderLocKey", id), { k, at: Date.now() }); }
+    else { const d = await getDoc(doc(db, "riderLocKey", id)); k = d.exists() ? d.data().k || "" : ""; if (!k) { k = LocShare.key(); await setDoc(doc(db, "riderLocKey", id), { k, at: Date.now() }); } }
+    LocShare.start(id, k);
+  } catch (e) { console.warn("loc", e); locOn.delete(id); }
+}
+function locStop(id) {
+  LocShare.stop(id); locOn.delete(id);
+  deleteDoc(doc(db, "riderLoc", id)).catch(() => {}); deleteDoc(doc(db, "riderLocKey", id)).catch(() => {});
+}
+// 화면을 다시 열었을 때 배달 중인 한집 배달이 있으면 이어서 보내고, 끝난 주문은 멈춰요
+function locSync() {
+  orders.forEach(o => { if (o.solo && o.status === "out" && !locOn.has(o.id)) { locOn.add(o.id); locStart(o.id, false); } });
+  [...locOn].forEach(id => { const o = orders.find(x => x.id === id); if (!o || o.status !== "out") locStop(id); });
+}
+LocShare.onChange(() => render());
 function render() {
+  locSync();
   const go = orders.filter(o => o.status === "out"), ready = orders.filter(isReady), wait = orders.filter(o => o.status === "new"), done = orders.filter(o => o.status === "done");
   $("goTitle").textContent = `배달 중 (${go.length})`;
   $("readyTitle").textContent = `출발 대기 (${ready.length})`;
@@ -262,6 +287,7 @@ document.addEventListener("click", async e => {
   const stampIt = b.dataset.to === "done" && o && !o.stamped && o.customer?.phone;
   const save = updateDoc(doc(db, "onlineOrders", b.dataset.id), b.dataset.to === "out" ? { status: "out", outAt: serverTimestamp() } : { status: "done", doneAt: serverTimestamp(), doneBy: "rider", ...(stampIt ? { stamped: true } : {}) });
   if (stampIt) save.then(() => giveStamp(o)).catch(() => {});
+  if (o && o.solo) { if (b.dataset.to === "out") { locOn.add(o.id); locStart(o.id, true); } else locStop(o.id); }
   if (b.dataset.to === "done" && o?.customer?.phone) location.href = doneSms(o);
   try { await save; }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "다시 눌러주세요"; }

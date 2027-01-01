@@ -45,6 +45,7 @@ android {
             buildConfigField "String", "START_URL", "\"${BASE}order.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
             buildConfigField "boolean", "ASK_LOCATION", "false"
+            buildConfigField "boolean", "LOC_SHARE", "false"
         }
         store {
             dimension "role"
@@ -59,6 +60,7 @@ android {
             buildConfigField "String", "START_URL", "\"${BASE}staff.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
             buildConfigField "boolean", "ASK_LOCATION", "false"
+            buildConfigField "boolean", "LOC_SHARE", "false"
         }
         dosirak {
             dimension "role"
@@ -72,6 +74,7 @@ android {
             buildConfigField "String", "START_URL", "\"${BASE}dosirak.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
             buildConfigField "boolean", "ASK_LOCATION", "false"
+            buildConfigField "boolean", "LOC_SHARE", "false"
         }
         danche {
             dimension "role"
@@ -81,6 +84,7 @@ android {
             buildConfigField "String", "START_URL", "\"${BASE}danche.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "false"
             buildConfigField "boolean", "ASK_LOCATION", "false"
+            buildConfigField "boolean", "LOC_SHARE", "false"
         }
         freerider {
             dimension "role"
@@ -89,6 +93,7 @@ android {
             buildConfigField "String", "START_URL", "\"${BASE}freerider.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
             buildConfigField "boolean", "ASK_LOCATION", "false"
+            buildConfigField "boolean", "LOC_SHARE", "false"
             buildConfigField "String", "PUSH_TOPIC", "\"\""
             resValue "string", "google_app_id", "1:621901289473:android:a59b8f8c356eda26b40800"
             resValue "string", "google_api_key", "AIzaSyCC4TeGMn52454cexpbcpER6cnuSKTBWfI"
@@ -108,6 +113,7 @@ android {
             buildConfigField "String", "START_URL", "\"${BASE}deliverider.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
             buildConfigField "boolean", "ASK_LOCATION", "true"
+            buildConfigField "boolean", "LOC_SHARE", "true"   // 한집 배달: 배달 중 위치 보내기
         }
     }
 

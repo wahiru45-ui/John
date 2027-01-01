@@ -46,6 +46,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingWebPermission;
     private long lastBack = 0;
+    private static final int REQ_PERM_LOC = 7302;
+    private String[] pendingLoc = null;   // 위치 허용을 기다리는 한집 배달 (주문번호, 열쇠)
     // 화면 받기에 실패했을 때 스스로 다시 받아 보기 (순간 끊김에 안내 화면이 뜨지 않게)
     private String retryUrl = null;
     private int retryCount = 0;
@@ -303,6 +305,33 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface
         public void stopVoiceTimed() {
             runOnUiThread(() -> voiceTimedFinish());
+        }
+
+        // ===== 한집 배달: 배달 중인 기사 위치 보내기 (밥집 배달 앱만) =====
+        // 화면에서 '배달 출발'을 누르면 불러요. 폰 화면을 꺼도 계속 보내요.
+        @android.webkit.JavascriptInterface
+        public boolean canLoc() {
+            return BuildConfig.LOC_SHARE;
+        }
+
+        @android.webkit.JavascriptInterface
+        public void startLoc(String id, String k) {
+            if (!BuildConfig.LOC_SHARE || id == null || k == null) return;
+            if (!id.matches("[A-Za-z0-9_-]{10,40}") || !k.matches("[a-f0-9]{32}")) return;
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    pendingLoc = new String[]{id, k};   // 위치를 허용하면 그때 시작해요
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERM_LOC);
+                    return;
+                }
+                try { LocService.start(MainActivity.this, id, k); } catch (Exception ignored) { }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void stopLoc(String id) {
+            if (!BuildConfig.LOC_SHARE || id == null) return;
+            runOnUiThread(() -> LocService.stop(MainActivity.this, id));
         }
 
         // 지금 깔린 앱이 몇 번째 버전인지 (가게 메뉴가 새 버전 안내를 띄울 때 봐요)
@@ -563,6 +592,12 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_PERM_LOC && pendingLoc != null) {
+            String[] p = pendingLoc; pendingLoc = null;
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                try { LocService.start(this, p[0], p[1]); } catch (Exception ignored) { }
+            }
+        }
         if (requestCode == REQ_PERM_WEB && pendingWebPermission != null) {
             boolean ok = true;
             for (int g : grantResults) if (g != PackageManager.PERMISSION_GRANTED) ok = false;

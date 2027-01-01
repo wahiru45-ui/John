@@ -100,6 +100,7 @@ h2{font:400 22px "Do Hyeon",sans-serif;margin:18px 16px 8px}
 .line a{color:var(--blue);font-weight:700}
 .pay{font-weight:700}
 .resvBig{margin:8px 0 4px;padding:10px 12px;border-radius:10px;font-weight:800;font-size:17px;background:#e8f1ff;color:#1f4f9a;border:2px solid #7aa7e6}
+.resvBig.soloBig{background:#fdecea;color:#a32814;border-color:#c3321c}
 .payBig{margin:8px 0 4px;padding:9px 12px;border-radius:10px;font-weight:800;font-size:16px;line-height:1.35}
 .pb-card{background:#e3eefc;color:#174a8b;border:1.5px solid #9cc0ef}
 .pb-cash{background:#e6f4e3;color:#25602a;border:1.5px solid #9fd09a}
@@ -1590,7 +1591,7 @@ function receiptHTML(o) {
   </style></head><body>
     <div class="c">맛있는밥집 쌍촌본점</div>
     <h1>[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${esc(o.code)}</h1>
-    <div class="c">${when}</div>${o.reserve ? `<div class="c big" style="border:2px solid #000;padding:1.5mm;margin-top:1.5mm">예약 배달<br>${esc(o.reserve.label || "")}</div>` : ""}<hr>
+    <div class="c">${when}</div>${o.reserve ? `<div class="c big" style="border:2px solid #000;padding:1.5mm;margin-top:1.5mm">예약 배달<br>${esc(o.reserve.label || "")}</div>` : ""}${o.solo ? `<div class="c big" style="border:2px solid #000;padding:1.5mm;margin-top:1.5mm">★ 한집 배달 ★<br><span style="font-size:11pt">이 주문만 바로 배달</span></div>` : ""}<hr>
     ${c.name ? `<div>이름: ${esc(c.name)}</div>` : ""}
     ${c.phone ? `<div class="big">${esc(fmtPhone(c.phone))}</div>` : ""}
     ${o.type === "delivery" ? `<div class="big" style="font-size:1.2em">${esc(c.address)}</div>` : ""}${o.type === "delivery" && c.door ? `<div class="big">🔑 공동현관 ${esc(c.door)}</div>` : ""}
@@ -1604,6 +1605,7 @@ function receiptHTML(o) {
       ${o.creditUsed ? `<tr><td>적립금 사용</td><td class="r">-${won(o.creditUsed)}</td></tr>` : ""}
       ${o.baseFee ? `<tr><td>기본 배달비</td><td class="r">+${won(o.baseFee)}</td></tr>` : ""}
       ${o.deliveryTip ? `<tr><td>배달팁</td><td class="r">+${won(o.deliveryTip)}</td></tr>` : ""}
+      ${o.soloFee ? `<tr><td>한집 배달</td><td class="r">+${won(o.soloFee)}</td></tr>` : ""}
       <tr><td><b>결제 금액</b></td><td class="r big">${won(o.total)}</td></tr>
     </table>
     <div>${pay}</div>${rc ? `<div>${rc}</div>` : ""}<hr>
@@ -1682,6 +1684,7 @@ function orderBytes(o) {
   size(0x11); bold(1); text(`[${o.type === "delivery" ? "배달" : o.type === "pickup" ? "포장" : "매장"}] ${o.code || ""}`); bold(0); size(0);
   text(when);
   if (o.reserve) { line("*"); size(0x11); bold(1); text("예약 배달"); text(o.reserve.label || ""); bold(0); size(0); text("(배달비 0원)"); line("*"); }
+  if (o.solo) { line("*"); size(0x11); bold(1); text("★ 한집 배달 ★"); bold(0); size(0); text("이 주문만 바로 배달"); line("*"); }
   align(0); line("-");
   // 순서: 손님(이름·전화·주소) → 요청사항 → 메뉴 → 금액
   if (c.name) text("이름: " + c.name);
@@ -1704,6 +1707,7 @@ function orderBytes(o) {
   if (o.creditUsed) text(lr("적립금 사용", "-" + won(o.creditUsed)));
   if (o.baseFee) text(lr("기본 배달비", "+" + won(o.baseFee)));
   if (o.deliveryTip) text(lr("배달팁", "+" + won(o.deliveryTip)));
+  if (o.soloFee) text(lr("한집 배달", "+" + won(o.soloFee)));
   size(0x01); bold(1); text(lr("결제 금액", won(o.total))); bold(0); size(0);
   if (pay) text(pay);
   if (p.receipt) text(`현금영수증 ${p.receiptType === "business" ? "사업자" : "개인"} ${p.receiptNo || ""}`);
@@ -2182,7 +2186,7 @@ document.addEventListener("click", async e => {
       b.disabled = true;
       const ref = await addDoc(collection(db, "riderJobs"), {
         orderId: o.id, code: o.code || "", area: areaOf(c.address), items: (o.items || []).reduce((a, i) => a + (Number(i.qty) || 1), 0),
-        fee: Math.max(0, parseInt(String(feeTxt).replace(/\D/g, ""), 10) || 0), status: "open", ready: o.status === "ready", createdAt: serverTimestamp(),
+        fee: Math.max(0, parseInt(String(feeTxt).replace(/\D/g, ""), 10) || 0), status: "open", ready: o.status === "ready", createdAt: serverTimestamp(), ...(o.solo ? { solo: true } : {}),
         priv: { name: c.name || "", phone: c.phone || "", address: c.address || "", door: c.door || "", memo: o.memo || "", riderReq: o.riderReq || "",
                 collect: o.payment?.method === "toss" || o.payment?.paid ? "앱 결제 완료 · 돈 받지 마세요" : payText(o).replace(/<[^>]+>/g, "") }
       });
@@ -2306,7 +2310,7 @@ function sgdBytes(o) {
   const pay = p.method === "card" ? "후불카드" : p.method === "cash" ? "후불현금" : "선결제";
   const items = o.items || [], qty = items.reduce((a, i) => a + (+i.qty || 0), 0);
   const sub = o.subtotal ?? items.reduce((a, i) => a + i.price * i.qty, 0);
-  const tip = (+o.baseFee || 0) + (+o.deliveryTip || 0);
+  const tip = (+o.baseFee || 0) + (+o.deliveryTip || 0) + (+o.soloFee || 0);
   raw(0x1B, 0x40); raw(0x1C, 0x26);
   raw(0x1B, 0x61, 2); text("[고객용]"); raw(0x1B, 0x61, 1);
   text("배달 주문전표"); text("주문번호 " + code); raw(0x1B, 0x61, 0);
@@ -2545,8 +2549,8 @@ function card(o) {
   return `<div class="card ${o.status === "new" ? "new" : ""}">
     <div class="head"><span class="code">${esc(o.code)}</span><span class="tag t-${o.type}">${TYPE[o.type] || ""}${o.type === "table" ? " " + esc(o.table) + "번" : ""}</span><span class="st">${o.source === "phone" ? "전화주문 · " : o.type !== "table" && !o.source ? (o.iosHome ? "🍎 아이폰앱 · " : o.fromApp ? "📱 앱 · " : "🌐 인터넷 · ") : ""}${ST[o.status] || ""}</span>${o.editedAt ? `<span class="edited">수정됨</span>` : ""}<span class="time">${time}</span></div>
     <div class="body"><div class="cl">
-    ${o.reserve ? `<div class="resvBig">📅 예약 배달 · ${esc(o.reserve.label || "")} 도착 (배달비 0원)</div>` : ""}<ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>${(() => { const ps = payShort(o); return ps ? `<div class="payBig pb-${ps.k}">${ps.t}</div>` : ""; })()}${warnLine(o)}
-    ${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed || o.baseFee || o.deliveryTip || o.tipCheck ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.appDiscount ? `<div class="line dc"><span>${o.fromApp ? "📱 앱" : "🌐 인터넷"} 주문 할인</span><b>−${won(o.appDiscount)}</b></div>` : ""}${o.creditUsed ? `<div class="line dc"><span>💰 적립금 사용</span><b>−${won(o.creditUsed)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
+    ${o.reserve ? `<div class="resvBig">📅 예약 배달 · ${esc(o.reserve.label || "")} 도착 (배달비 0원)</div>` : ""}${o.solo ? `<div class="resvBig soloBig">🏠 한집 배달 · 이 주문만 따로 바로 보내 주세요</div>` : ""}<ul class="items">${(o.items || []).map(i => `<li><span>${esc(i.name)}</span><b>× ${i.qty}</b></li>`).join("")}</ul>${(() => { const ps = payShort(o); return ps ? `<div class="payBig pb-${ps.k}">${ps.t}</div>` : ""; })()}${warnLine(o)}
+    ${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed || o.baseFee || o.deliveryTip || o.tipCheck || o.soloFee ? `<div class="money"><div class="line"><span>상품 금액</span><b>${won(o.subtotal)}</b></div>${o.discount ? `<div class="line dc"><span>할인</span><b>−${won(o.discount)}</b></div>` : ""}${o.stampDiscount ? `<div class="line dc"><span>🎟 스탬프 할인</span><b>−${won(o.stampDiscount)}</b></div>` : ""}${o.appDiscount ? `<div class="line dc"><span>${o.fromApp ? "📱 앱" : "🌐 인터넷"} 주문 할인</span><b>−${won(o.appDiscount)}</b></div>` : ""}${o.creditUsed ? `<div class="line dc"><span>💰 적립금 사용</span><b>−${won(o.creditUsed)}</b></div>` : ""}${o.baseFee ? `<div class="line"><span>기본 배달비</span><b>+${won(o.baseFee)}</b></div>` : ""}${o.soloFee ? `<div class="line"><span>🏠 한집 배달</span><b>+${won(o.soloFee)}</b></div>` : ""}${o.type === "delivery" && (o.deliveryTip != null || o.tipCheck) ? `<div class="line"><span>배달팁${o.distKm != null ? ` (약 ${o.distKm}km)` : ""}</span><b>${o.tipCheck ? "⚠ 주소 확인 후 안내" : o.deliveryTip ? "+" + won(o.deliveryTip) : "무료"}</b></div>` : ""}</div>` : ""}
     <div class="total">${o.discount || o.stampDiscount || o.appDiscount || o.creditUsed ? "결제 " : ""}${won(o.total)}</div>
     </div><div class="cr">
     ${o.type !== "table" ? `
@@ -2668,7 +2672,7 @@ const radio = (name, v) => { const r = document.querySelector(`input[name=${name
 const val = name => document.querySelector(`input[name=${name}]:checked`)?.value;
 function openEdit(id) {
   const o = orders.find(x => x.id === id); if (!o) return;
-  edit = { id, type: o.type, pay0: o.payment || {}, cust0: o.customer || {}, phone: o.source === "phone", resv: !!o.reserve, discount: o.discount || 0, sd: o.stampDiscount || 0, ad: o.appDiscount || 0, cr: Math.floor(+o.creditUsed || 0), tip: o.deliveryTip || 0, paid: !!o.payment?.paid, items: (o.items || []).map(i => ({ ...i, price: Number(i.price ?? ALL.find(m => m.name === i.name)?.price) || 0 })) };
+  edit = { id, type: o.type, pay0: o.payment || {}, cust0: o.customer || {}, phone: o.source === "phone", resv: !!o.reserve, solo: +o.soloFee || 0, discount: o.discount || 0, sd: o.stampDiscount || 0, ad: o.appDiscount || 0, cr: Math.floor(+o.creditUsed || 0), tip: o.deliveryTip || 0, paid: !!o.payment?.paid, items: (o.items || []).map(i => ({ ...i, price: Number(i.price ?? ALL.find(m => m.name === i.name)?.price) || 0 })) };
   $("eTitle").textContent = `${o.code} 주문 수정`;
   const c = o.customer || {}, p = o.payment || {};
   radio("eHow", o.type === "delivery" ? "delivery" : "pickup");
@@ -2695,7 +2699,8 @@ const baseFeeOf = sub => { let f = 0; (Array.isArray(S.baseFee) ? S.baseFee : DE
 const eTip = () => (edit.type !== "table" && val("eHow") !== "delivery" ? 0 : edit.tip || 0);   // 포장으로 바꾸면 배달팁도 빼요
 const eBase = () => (edit.type === "table" || edit.resv || edit.phone ? 0 : val("eHow") === "delivery" ? baseFeeOf(eSub()) : 0);
 const eAd = () => Math.max(0, Math.min(edit.ad || 0, eSub() - eDisc() - eSd()));
-const eTotal = () => Math.max(0, eSub() - eDisc() - eSd() - eAd() + eBase() + eTip() - (edit.cr || 0));
+const eSolo = () => (edit.type !== "table" && val("eHow") === "delivery" ? edit.solo || 0 : 0);   // 한집 배달 요금: 포장으로 바꾸면 빼요
+const eTotal = () => Math.max(0, eSub() - eDisc() - eSd() - eAd() + eBase() + eTip() + eSolo() - (edit.cr || 0));
 function drawItems() {
   $("eItems").innerHTML = edit.items.map((i, k) => `<div class="erow"><span class="nm">${esc(i.name)}<small>${won(i.price)}</small></span>
     <div class="step"><button data-eq="${k}" data-d="-1" aria-label="빼기">−</button><b>${i.qty}</b><button data-eq="${k}" data-d="1" aria-label="더하기">+</button></div>
@@ -2739,6 +2744,7 @@ $("eSave").onclick = async () => {
     if (type === "delivery" && address.length < 5) { $("eErr").textContent = "배달 주소를 입력해 주세요."; return; }
     upd.type = type;
     upd.deliveryTip = eTip();
+    if (edit.solo) { upd.soloFee = eSolo(); upd.solo = eSolo() > 0; }
     // 주소를 안 바꿨으면 공동현관·지번·도로명 주소를 그대로 두고, 주소를 바꿨으면 옛 주소는 지워요
     const { jibunAddr, roadAddr, door, ...rest } = edit.cust0, same = type === "delivery" && address === (edit.cust0.address || "");
     upd.customer = { ...rest, ...(same ? { ...(jibunAddr ? { jibunAddr } : {}), ...(roadAddr ? { roadAddr } : {}) } : {}), ...(type === "delivery" && door ? { door } : {}),

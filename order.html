@@ -99,6 +99,14 @@ header{background:var(--red);color:#fff;padding:14px 0 12px}
 .wh em{flex:none;font-style:normal;font-weight:800;font-size:12.5px;color:#fff;background:#2e8b57;border-radius:999px;padding:4px 8px;white-space:nowrap}
 .wh:has(input:checked){border-color:var(--red);background:#fff6f3}
 .wh.off{opacity:.45;cursor:default}
+.strk{background:#fff;border:2px solid var(--red);border-radius:14px;padding:10px 12px;margin:8px 0}
+.strk .st1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px}.strk .st1 b:last-child{color:var(--red);white-space:nowrap}
+.strk .st2{font-size:13px;color:var(--soft);margin-top:2px}
+#soloMap{height:220px;border-radius:10px;margin-top:8px;background:#e9efe4;overflow:hidden;position:relative;z-index:0}
+#soloMap:empty{display:none}
+.smk{border-radius:999px;color:#fff;font:700 12px/1 "Noto Sans KR",sans-serif;padding:5px 8px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35);transform:translate(-50%,-50%);display:inline-block}
+.smk.r{background:#c3321c;font-size:13px;padding:6px 10px}.smk.h{background:#1f6b3f}
+.wh em.zero{background:#f4eadb;color:var(--ink)}.wh em.plus{background:var(--red)}
 .crBox{display:flex;gap:10px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff8e1;border:1.5px solid #f0d77a;cursor:pointer}
 .crBox input{width:22px;height:22px;accent-color:#c4321f;flex:none}
 .crBox b{display:block;font-size:15px;color:#6b4e00}
@@ -416,6 +424,8 @@ li.flash{animation:flash 1.2s ease}
   </div>
 </div>
 <div class="wrap hide" id="trackBar"></div>
+<!-- 한집 배달: 기사가 출발하면 기사 위치를 보여 줘요 (배달이 끝나면 사라져요) -->
+<div class="wrap hide" id="soloTrk"><div class="strk"><div class="st1"><b id="soloT1">🛵 배달기사가 오고 있어요</b><b id="soloEta"></b></div><div class="st2" id="soloT2">기사 위치를 받아 오는 중이에요</div><div id="soloMap"></div></div></div>
 <div class="wrap hide" id="rvBar"></div>
 <div class="closed" id="closed"></div>
 <div class="bar"><div class="wrap">
@@ -488,6 +498,12 @@ li.flash{animation:flash 1.2s ease}
         <label class="wh"><input type="radio" name="when" value="now" checked><span><b>지금 바로</b><small>주문하면 바로 만들어 배달해요</small></span></label>
         <label class="wh" id="whLunch"><input type="radio" name="when" value="lunch"><span><b>📅 점심 예약 1~3시</b><small id="whLunchS"></small></span><em>배달비 0원</em></label>
         <label class="wh" id="whDinner"><input type="radio" name="when" value="dinner"><span><b>📅 저녁 예약 7~9시</b><small id="whDinnerS"></small></span><em>배달비 0원</em></label>
+      </div>
+      <!-- 배달 방식 (한집 배달 베타): 지금 바로 배달일 때만, 가게가 켰거나 시험 주소로 들어온 손님에게만 보여요 -->
+      <div class="whenBox hide" id="soloBox">
+        <div class="whenT">배달 방식</div>
+        <label class="wh"><input type="radio" name="dway" value="shop" checked><span><b>가게 배달</b></span><em class="zero">추가 0원</em></label>
+        <label class="wh"><input type="radio" name="dway" value="solo"><span><b>한집 배달</b><small>우리 집만 바로 · 위치 보여요</small></span><em class="plus" id="soloFeeT">+1,500원</em></label>
       </div>
       <div class="saved hide" id="savedCard">
         <div class="sv"><small>받는 곳</small><b id="svAddr"></b><span id="svWho"></span><span id="svDoor"></span></div>
@@ -577,6 +593,7 @@ li.flash{animation:flash 1.2s ease}
         <div class="row disc hide" id="mStampRow"><span>🎟 스탬프 할인</span><span id="mStamp"></span></div>
         <div class="row disc hide" id="mAppRow"><span id="mAppLbl">📱 앱 주문 할인</span><span id="mApp"></span></div>
         <div class="row hide" id="mBaseRow"><span>배달비<small class="sub" id="mBaseHint"></small></span><span id="mBase"></span></div>
+        <div class="row hide" id="mSoloRow"><span>한집 배달<small class="sub">우리 집만 바로</small></span><span id="mSolo"></span></div>
         <div class="row disc hide" id="mCrRow"><span>💰 적립금 사용</span><span id="mCr"></span></div>
         <div class="row final"><span>결제 금액</span><span id="mTotal"></span></div>
       </div>
@@ -1856,7 +1873,7 @@ function drawAppTop() {
 }
 // ===== 적립금: 가게가 손님 관리 화면에서 준 금액 (전화번호 기준, 기한 없음, 다른 할인과 같이 써요) =====
 let crBal = null, crPhone = "";
-const crBefore = sub => Math.max(0, sub - discountOf(sub) - stampOf(sub) - appOf(sub) + baseNow(sub) + tipNow());
+const crBefore = sub => Math.max(0, sub - discountOf(sub) - stampOf(sub) - appOf(sub) + baseNow(sub) + tipNow() + soloNow());
 const creditOf = sub => crBal > 0 && $("crUse")?.checked !== false ? Math.min(crBal, crBefore(sub)) : 0;
 const payOf = sub => crBefore(sub) - creditOf(sub);
 async function loadCredit(ph) {
@@ -1914,7 +1931,7 @@ function updateBar(bump) {
   const n = [...cart.values()].reduce((a, b) => a + b, 0), sub = subTotal(), dc = discountOf(sub);
   $("cartbar").classList.toggle("show", n > 0);
   $("cartN").textContent = n;
-  const pay = payOf(sub), bf = baseNow(sub) + tipNow();
+  const pay = payOf(sub), bf = baseNow(sub) + tipNow() + soloNow();
   // 큰 글씨 = 결제 예정 금액(할인·배달비 반영), 작은 글씨 = 메뉴 합계와 받은 할인
   $("cartSum").textContent = n ? "결제 " + won(pay) : "";
   const nx = nextTier(S, sub), ts = tiersOf(S), sv = dc + stampOf(sub) + appOf(sub);
@@ -2147,6 +2164,19 @@ setInterval(() => { if ($("checkout").classList.contains("on")) { const was = va
 const baseNow = sub => val("how") === "delivery" && !resvNow() ? baseFeeOf(sub) : 0;
 const baseHint = sub => { const nx = baseList().find(t => t.min > sub && (+t.fee || 0) < baseFeeOf(sub)); return nx ? `${won(nx.min - sub)} 더 담으면 ${nx.fee ? won(nx.fee) : "무료"}` : ""; };
 const tipNow = () => val("how") === "delivery" && !resvNow() && G.status === "ok" ? G.tip : 0;
+// ===== 한집 배달 (베타) =====
+// 가게 설정(settings/shop 의 solo.on)이 켜져 있거나, 시험 주소(?solo=1)로 한 번 들어온 기기에서만 보여요. ?solo=0 이면 다시 숨겨요.
+try { const q = new URLSearchParams(location.search).get("solo"); if (q === "1") localStorage.setItem("mbjSolo", "1"); else if (q === "0") localStorage.removeItem("mbjSolo"); } catch {}
+const soloBeta = () => { try { return localStorage.getItem("mbjSolo") === "1"; } catch { return false; } };
+const soloFee = () => { const f = S.solo && +S.solo.fee; return f > 0 && f <= 10000 ? Math.round(f) : 1500; };
+const soloShown = () => ((S.solo && S.solo.on === true) || soloBeta()) && val("how") === "delivery" && !resvNow();
+const soloNow = () => soloShown() && val("dway") === "solo" ? soloFee() : 0;
+function drawSolo() {
+  const on = soloShown();
+  $("soloBox").classList.toggle("hide", !on);
+  $("soloFeeT").textContent = "+" + won(soloFee());
+  if (!on) document.querySelector('input[name=dway][value=shop]').checked = true;   // 안 보일 때는 늘 가게 배달
+}
 function renderCart() {
   tossSync();
   $("cartList").innerHTML = cartLines().map(l => `<div class="row"><span>${esc(l.name)}${l.note ? `<span class="note">${esc(l.note)}</span>` : ""}<small style="display:block;color:var(--soft)">${l.price ? won(l.price * l.qty) : "서비스 (무료)"}</small></span><div class="step"><button data-minus="${l.id}" aria-label="빼기">−</button><b>${l.qty}</b><button class="plus" data-plus="${l.id}" aria-label="더하기">+</button></div></div>`).join("");
@@ -2159,7 +2189,8 @@ function renderCart() {
   // 배달비 한 줄: 기본 배달비 + 거리 배달팁을 합쳐서 보여 줘요
   $("mBaseRow").classList.toggle("hide", !dlv);
   $("mBase").textContent = fee ? "+" + won(fee) : "무료";
-  drawWhen();
+  drawWhen(); drawSolo();
+  { const so = soloNow(); $("mSoloRow").classList.toggle("hide", !so); $("mSolo").textContent = "+" + won(so); }
   if (resvNow() && G.status === "fail") $("geoInfo").classList.add("hide");
   $("mBaseHint").textContent = !dlv ? "" : resvNow() ? `예약 배달 ${RESV[resvNow()].label} · 배달비·배달팁 0원`
     : G.status === "ok"
@@ -2552,6 +2583,7 @@ loadInfo();
 $("cPhone").addEventListener("input", () => { clearTimeout(window.__stT); window.__stT = setTimeout(() => loadStamp(), 500); });
 $("crUse").addEventListener("change", () => { renderCart(); updateBar(); });
 document.querySelectorAll("input[name=when]").forEach(r => r.addEventListener("change", () => { renderCart(); updateBar(); }));
+document.querySelectorAll("input[name=dway]").forEach(r => r.addEventListener("change", () => { renderCart(); updateBar(); }));
 loadStamp();
 
 $("submit").onclick = async () => {
@@ -2569,13 +2601,14 @@ $("submit").onclick = async () => {
   { const ab = areaBlock(); if (ab) { $("err").textContent = areaMsg(ab).replace("⚠ ", ""); drawGeo(); return; } }
   if (val("when") !== "now" && val("how") === "delivery" && (!resvOpen(val("when")) || !resvItemsOK())) { drawWhen(); renderCart(); updateBar(); $("err").textContent = "예약 배달을 할 수 없어요 (시간이 지났거나 반찬 외 메뉴가 있어요). 배달 시간을 다시 골라 주세요."; $("whenBox").scrollIntoView({ block: "center" }); return; }
   if (val("how") === "delivery" && G.status === "far") { $("err").textContent = `배달 가능 거리(${S.maxKm}km)를 넘었어요. 포장으로 주문해 주세요.`; return; }
-  const sub = subTotal(), dc = discountOf(sub), tip = tipNow(), sdc = stampOf(sub), adc = appOf(sub), base = baseNow(sub), cr = creditOf(sub);
+  const sub = subTotal(), dc = discountOf(sub), tip = tipNow(), sdc = stampOf(sub), adc = appOf(sub), base = baseNow(sub), cr = creditOf(sub), solo = soloNow();
   if (short(sub)) { $("err").textContent = `최소 주문금액은 ${won(minOrder())}이에요. ${won(short(sub))} 더 담아주세요.`; return; }
   const order = {
     type: val("how"),
     table: null,
     items: cartLines().map(l => ({ name: l.name, price: l.price, qty: l.qty })),
-    subtotal: sub, discount: dc, deliveryTip: tip, total: sub - dc - sdc - adc + base + tip - cr,
+    subtotal: sub, discount: dc, deliveryTip: tip, total: sub - dc - sdc - adc + base + tip + solo - cr,
+    ...(solo ? { solo: true, soloFee: solo } : {}),   // 한집 배달: 이 주문만 바로 배달 (기사 위치를 손님에게 보여 줘요)
     ...(adc ? { appDiscount: adc } : {}), ...(IS_APP ? { fromApp: true } : {}), ...(IS_IOS_HOME ? { iosHome: true } : {}), channel: IS_IOS_HOME ? "ios" : IS_APP ? "app" : "web",
     ...(cr ? { creditUsed: cr } : {}),
     ...(val("how") === "delivery" ? { baseFee: base } : {}),
@@ -2672,7 +2705,66 @@ function bigAlert(rec, st) {
   let i = 0; const f = setInterval(() => { document.title = i++ % 2 ? `${a.icon} ${a.title}` : "맛있는밥집 주문하기"; if (i > 16) { clearInterval(f); document.title = "맛있는밥집 주문하기"; } }, 800);
 }
 $("alertOk").onclick = () => popLayer("alert");
+// ===== 한집 배달: 기사 위치 지도 =====
+// 기사가 출발한 한집 배달 주문이 있으면 riderLoc/<주문번호>를 지켜보다가 지도에 찍어요. 지도(Leaflet)는 그때만 받아와요.
+let soloFor = null, soloSince = 0, soloUn = null, soloLoc = null, soloHome = null, LM = null, LR = null, LH = null, leafletWait = null;
+const kmBetween = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(true);
+  if (leafletWait) return leafletWait;
+  return leafletWait = new Promise(ok => {
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
+    const j = document.createElement("script"); j.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"; j.onload = () => ok(true); j.onerror = () => { leafletWait = null; ok(false); }; document.head.appendChild(j);
+    setTimeout(() => ok(!!window.L), 8000);
+  });
+}
+function soloText() {
+  if (!soloFor) return;
+  if (!soloLoc) { $("soloT2").textContent = Date.now() - soloSince > 60000 ? "기사 위치가 아직 안 들어와요. 배달은 우리 집으로만 바로 오고 있어요" : "기사 위치를 받아 오는 중이에요"; $("soloEta").textContent = ""; return; }
+  const sec = Math.max(0, Math.round((Date.now() - soloLoc.at) / 1000)), old = sec > 120;
+  const agoT = sec < 60 ? `${sec}초 전 위치` : `${Math.round(sec / 60)}분 전 위치`;
+  const km = soloHome ? kmBetween([soloLoc.lat, soloLoc.lng], soloHome) : null;
+  $("soloT2").textContent = `우리 집으로만 바로 가는 중이에요 · ${agoT}${old ? " (잠시 위치가 안 들어와요)" : ""}`;
+  $("soloEta").textContent = km == null ? "" : km < 0.15 ? "곧 도착" : `약 ${Math.max(1, Math.round(km * 1.4 / 20 * 60))}분`;
+}
+async function soloDraw() {
+  soloText();
+  if (!soloLoc || !(await loadLeaflet()) || !soloFor) return;
+  const L = window.L, here = [soloLoc.lat, soloLoc.lng];
+  try {
+    if (!LM) {
+      LM = L.map("soloMap", { zoomControl: false, attributionControl: true, dragging: true }).setView(here, 15);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(LM);
+      const ic = (cls, t) => L.divIcon({ className: "", html: `<span class="smk ${cls}">${t}</span>`, iconSize: [0, 0] });
+      LR = L.marker(here, { icon: ic("r", "배달기사"), zIndexOffset: 1000 }).addTo(LM);
+      if (soloHome) LH = L.marker(soloHome, { icon: ic("h", "우리 집") }).addTo(LM);
+    }
+    LR.setLatLng(here);
+    if (soloHome) LM.fitBounds([here, soloHome], { padding: [36, 36], maxZoom: 17 }); else LM.panTo(here);
+  } catch (e) { console.warn("solo map", e); }
+}
+function soloStop() {
+  if (soloUn) { try { soloUn(); } catch {} soloUn = null; }
+  soloFor = null; soloLoc = null; soloHome = null;
+  if (LM) { try { LM.remove(); } catch {} LM = null; LR = null; LH = null; }
+  $("soloMap").innerHTML = ""; $("soloTrk").classList.add("hide");
+}
+function soloSync() {
+  const r = mine.find(r => live[r.id] === "out" && r.so);
+  if (!r) { if (soloFor) soloStop(); return; }
+  if (soloFor === r.id) return;
+  soloStop();
+  soloFor = r.id; soloSince = Date.now(); soloHome = Array.isArray(r.g) ? r.g : null;
+  $("soloT1").textContent = "🛵 배달기사가 오고 있어요";
+  $("soloTrk").classList.remove("hide"); soloText();
+  soloUn = onSnapshot(doc(db, "riderLoc", r.id), d => {
+    const v = d.exists() ? d.data() : null;
+    if (v && isFinite(+v.lat) && isFinite(+v.lng) && Math.abs(+v.lat) <= 90 && Math.abs(+v.lng) <= 180) { soloLoc = { lat: +v.lat, lng: +v.lng, at: +v.at || Date.now() }; soloDraw(); }
+  }, () => {});
+}
+setInterval(soloText, 5000);
 function renderTrack() {
+  soloSync();
   const act = mine.filter(r => live[r.id] && live[r.id] !== "done" || !live[r.id]);
   $("trackBar").innerHTML = mine.map(r => {
     const st = live[r.id] || "new";
@@ -2688,6 +2780,7 @@ function track(rec) {
     const st = !s.exists() ? "canceled" : d.status === "new" && d.payWait ? "paywait" : (d.status || "new");
     const prev = live[rec.id]; live[rec.id] = st;
     rec.ps = !!d.paySent; if (d.cancelReason) rec.why = d.cancelReason;
+    if (d.solo) { rec.so = 1; if (d.geo && isFinite(+d.geo.lat)) rec.g = [+d.geo.lat, +d.geo.lng]; }
     if (prev === "paywait" && st === "new") { if (doneId === rec.id) payPanel(rec, false); bigAlert(rec, "payok"); }
     if (doneId === rec.id) payPanel(rec, st === "paywait");
     if (rec.st !== st) { rec.st = st; saveMine(mine); if (st === "done" || st === "canceled") setTimeout(() => loadStamp(true), 2500); }
@@ -2885,14 +2978,14 @@ function showDone(id, order) {
   swapLayer("checkout", "done"); cart.clear(); ids.forEach(updateRow); updateBar();
   $("doneCode").textContent = order.code;
   $("doneStatus").textContent = TRACK.new; $("doneStatus").classList.remove("ok");
-  $("doneInfo").textContent = `${order.type === "delivery" ? "배달" : "포장"} · 결제 금액 ${won(order.total)}${order.discount || order.stampDiscount || order.appDiscount ? ` (${won((order.discount || 0) + (order.stampDiscount || 0) + (order.appDiscount || 0))} 할인${order.stampDiscount ? " · 스탬프 포함" : ""}${order.appDiscount ? (IS_APP ? " · 앱 할인 포함" : " · 인터넷 주문 할인 포함") : ""})` : ""}${order.baseFee ? ` · 기본 배달비 ${won(order.baseFee)}` : ""}${order.deliveryTip ? ` · 배달팁 ${won(order.deliveryTip)}` : ""}${order.tipCheck ? " · 배달팁은 가게에서 안내" : ""}${order.creditUsed ? ` · 적립금 ${won(order.creditUsed)} 사용` : ""}${order.reserve ? ` · 📅 예약 배달 ${order.reserve.label}` : ""} · ${order.total ? PAYNAME[order.payment.method] : "낼 돈 없음"}${order.payment.receipt ? " · 현금영수증 신청" : ""}`;
+  $("doneInfo").textContent = `${order.type === "delivery" ? (order.solo ? "한집 배달" : "배달") : "포장"} · 결제 금액 ${won(order.total)}${order.discount || order.stampDiscount || order.appDiscount ? ` (${won((order.discount || 0) + (order.stampDiscount || 0) + (order.appDiscount || 0))} 할인${order.stampDiscount ? " · 스탬프 포함" : ""}${order.appDiscount ? (IS_APP ? " · 앱 할인 포함" : " · 인터넷 주문 할인 포함") : ""})` : ""}${order.baseFee ? ` · 기본 배달비 ${won(order.baseFee)}` : ""}${order.deliveryTip ? ` · 배달팁 ${won(order.deliveryTip)}` : ""}${order.tipCheck ? " · 배달팁은 가게에서 안내" : ""}${order.creditUsed ? ` · 적립금 ${won(order.creditUsed)} 사용` : ""}${order.reserve ? ` · 📅 예약 배달 ${order.reserve.label}` : ""} · ${order.total ? PAYNAME[order.payment.method] : "낼 돈 없음"}${order.payment.receipt ? " · 현금영수증 신청" : ""}`;
   const db_ = $("doneBank");
   if (order.payment.method === "transfer") {
     db_.classList.remove("hide");
     db_.innerHTML = `<div>아래 계좌로 <b>${won(order.total)}</b>을 보내주세요.</div><div style="margin-top:6px">${SHOP.bank}</div><button type="button" id="copyBank2">계좌번호 복사</button>`;
     $("copyBank2").onclick = async () => { try { await navigator.clipboard.writeText(SHOP.bankNo); $("copyBank2").textContent = "복사됐어요"; } catch { $("copyBank2").textContent = "길게 눌러 복사하세요"; } };
   } else db_.classList.add("hide");
-  const rec = { id, code: order.code, type: order.type, t: Date.now(), its: order.items.map(i => i.name).slice(0, 30), nm: order.customer.name || "", ...(order.stampDiscount ? { sd: 1 } : {}), ...(order.payWait ? { pw: 1 } : {}) };
+  const rec = { id, code: order.code, type: order.type, t: Date.now(), its: order.items.map(i => i.name).slice(0, 30), nm: order.customer.name || "", ...(order.solo ? { so: 1, ...(order.geo ? { g: [order.geo.lat, order.geo.lng] } : {}) } : {}), ...(order.stampDiscount ? { sd: 1 } : {}), ...(order.payWait ? { pw: 1 } : {}) };
   $("doneHead").textContent = order.payWait ? "입금하면 주문이 들어가요" : "주문이 들어갔어요";
   if (order.payWait) { $("doneStatus").textContent = "입금을 기다리고 있어요 (3분 안에)"; }
   mine.unshift(rec); saveMine(mine);

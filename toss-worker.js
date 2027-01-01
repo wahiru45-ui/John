@@ -22,6 +22,10 @@ export default {
       try { return json(await mine(req, env)); }
       catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
     }
+    if (new URL(req.url).pathname === "/loc") {
+      try { return json(await loc(req, env)); }
+      catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
+    }
     if (new URL(req.url).pathname === "/push") {
       try { return json(await push(req, env)); }
       catch (e) { return json({ ok: false, message: String(e.message || e) }, e.status || 500); }
@@ -323,9 +327,9 @@ async function rider(req, env) {
     const jobs = await fsRecent(tok, "riderJobs", "createdAt", new Date(Date.now() - 12 * 3600e3).toISOString());
     const dayAgo = Date.now() - 12 * 3600e3;
     const open = jobs.filter(j => j.f.status === "open" && Date.parse(j.f.createdAt || 0) > dayAgo)
-      .map(j => ({ id: j.id, area: j.f.area, items: j.f.items, fee: j.f.fee, created: j.f.createdAt, ready: j.f.ready === true }));
+      .map(j => ({ id: j.id, area: j.f.area, items: j.f.items, fee: j.f.fee, created: j.f.createdAt, ready: j.f.ready === true, solo: j.f.solo === true }));
     const mine = jobs.filter(j => j.f.riderId === rid && ACTIVE.includes(j.f.status))
-      .map(j => ({ id: j.id, status: j.f.status, code: j.f.code, area: j.f.area, fee: j.f.fee, ready: j.f.ready === true, items: j.f.items, priv: j.f.priv || {} }));
+      .map(j => ({ id: j.id, status: j.f.status, code: j.f.code, area: j.f.area, fee: j.f.fee, ready: j.f.ready === true, items: j.f.items, priv: j.f.priv || {}, solo: j.f.solo === true, ...(j.f.solo === true && j.f.orderId ? { orderId: j.f.orderId } : {}) }));
     return { ok: true, me: profile, open, mine };
   }
 
@@ -350,11 +354,39 @@ async function rider(req, env) {
       const order = b.act === "out" ? { status: "out" } : { status: "done", doneBy: "외부기사 " + (me.name || ""), doneAt: new Date() };
       await fsPatch(tok, "onlineOrders/" + job.orderId, order).catch(() => {});
       try { await push(new Request("https://x/push", { method: "POST", body: JSON.stringify({ order: job.orderId }) }), env); } catch {}
+      // 한집 배달: 출발하면 위치 보낼 열쇠를 만들어 기사 앱에 주고, 완료하면 위치·열쇠를 지워요
+      if (job.solo === true) {
+        if (b.act === "out") { const k = locKeyNew(); try { await fsSet(tok, "riderLocKey/" + job.orderId, { k, at: Date.now() }); return { ok: true, loc: { id: job.orderId, k } }; } catch {} }
+        else await locClear(tok, job.orderId);
+      }
     }
     return { ok: true };
   }
   throw Object.assign(new Error("잘못된 요청"), { status: 400 });
 }
+
+// ===== 한집 배달: 기사 앱이 보낸 위치를 저장 (손님 앱이 riderLoc/<주문번호>를 읽어 지도에 찍어요) =====
+// 열쇠(riderLocKey/<주문번호>.k)가 맞고, 그 주문이 한집 배달이며 '배달 중'일 때만 받아요. 아니면 stop:true 로 기사 앱에 그만 보내라고 알려요.
+async function loc(req, env) {
+  if (req.method !== "POST") throw Object.assign(new Error("POST만 돼요"), { status: 405 });
+  const b = await req.json().catch(() => ({}));
+  const id = String(b.id || ""), k = String(b.k || ""), lat = Number(b.lat), lng = Number(b.lng);
+  if (!/^[A-Za-z0-9_-]{10,40}$/.test(id) || !/^[a-f0-9]{32}$/.test(k)) throw Object.assign(new Error("잘못된 요청"), { status: 400 });
+  if (!(lat >= 32 && lat <= 39.5 && lng >= 123 && lng <= 132.5)) throw Object.assign(new Error("위치가 이상해요"), { status: 400 });   // 우리나라 밖 좌표는 안 받아요
+  const tok = await gToken(env);
+  const { doc: kd, f: kf } = await fsGet(tok, "riderLocKey/" + id);
+  if (!kd || kf.k !== k) return { ok: false, stop: true };
+  const { doc, f } = await fsGet(tok, "onlineOrders/" + id);
+  if (!doc || f.solo !== true || !["new", "accepted", "ready", "out"].includes(f.status)) { await locClear(tok, id); return { ok: false, stop: true }; }   // 끝났거나 취소된 주문
+  if (f.status !== "out") return { ok: false, wait: true };   // '배달 출발'이 아직 저장되는 중이에요. 조금 뒤 다시 보내요
+  await fsSet(tok, "riderLoc/" + id, { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: Date.now() });
+  return { ok: true };
+}
+// 배달이 끝나면 위치와 열쇠를 지워요 (기사 위치는 배달 중에만 남겨요)
+async function locClear(tok, id) {
+  for (const col of ["riderLoc/", "riderLocKey/"]) { try { await fetch(FS + col + id, { method: "DELETE", headers: { Authorization: "Bearer " + tok } }); } catch {} }
+}
+const locKeyNew = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("");
 
 // ===== 심사용 시험 기사: 예시 콜 2개만 보이고, 진짜 주문·손님 정보에는 닿지 않아요 =====
 const DEMO_JOBS = [
