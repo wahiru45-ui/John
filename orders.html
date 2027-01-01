@@ -2180,13 +2180,14 @@ document.addEventListener("click", async e => {
   try {
     if (b.dataset.frcall) {
       const o = orders.find(x => x.id === b.dataset.frcall); if (!o) return;
-      const feeTxt = prompt(`주문 ${o.code} 외부 기사 콜을 보낼까요?\n\n기사님께 줄 배달료(원)를 적어 주세요. 비워 두면 "가게 문의"로 보여요.`, "");
+      const SOLO_PAY = 1500;   // 한집 배달은 기사 배달료를 1,500원 더 줘요
+      const feeTxt = prompt(`주문 ${o.code} 외부 기사 콜을 보낼까요?\n\n기사님께 줄 배달료(원)를 적어 주세요. 비워 두면 "가게 문의"로 보여요.${o.solo ? `\n\n🏠 한집 배달이라 적은 금액에 ${won(SOLO_PAY)}이 자동으로 더해져요.` : ""}`, "");
       if (feeTxt === null) return;
       const c = o.customer || {};
       b.disabled = true;
       const ref = await addDoc(collection(db, "riderJobs"), {
         orderId: o.id, code: o.code || "", area: areaOf(c.address), items: (o.items || []).reduce((a, i) => a + (Number(i.qty) || 1), 0),
-        fee: Math.max(0, parseInt(String(feeTxt).replace(/\D/g, ""), 10) || 0), status: "open", ready: o.status === "ready", createdAt: serverTimestamp(), ...(o.solo ? { solo: true } : {}),
+        fee: (f => f > 0 && o.solo ? f + SOLO_PAY : f)(Math.max(0, parseInt(String(feeTxt).replace(/\D/g, ""), 10) || 0)), status: "open", ready: o.status === "ready", createdAt: serverTimestamp(), ...(o.solo ? { solo: true } : {}),
         priv: { name: c.name || "", phone: c.phone || "", address: c.address || "", door: c.door || "", memo: o.memo || "", riderReq: o.riderReq || "",
                 collect: o.payment?.method === "toss" || o.payment?.paid ? "앱 결제 완료 · 돈 받지 마세요" : payText(o).replace(/<[^>]+>/g, "") }
       });

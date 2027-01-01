@@ -87,7 +87,7 @@ button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;min
     <p class="note" style="text-align:center">배달이 끝나면 손님 정보는 자동으로 지워져서 다시 볼 수 없어요.</p>
   </section>
 </main>
-<script src="loc-share.js?v=1"></script>
+<script src="loc-share.js?v=2"></script>
 <script>
 const API = "https://plain-sunset-1525.wahiru45.workers.dev/rider";
 const KEY = "mbjFreeRiderKey";
@@ -169,7 +169,7 @@ function drawMine(list) {
     return `<div class="card job">
       <div class="top"><span class="area">주문 ${esc(j.code)} <span class="badge">${j.status === "out" ? "배달 중" : "배정됨"}</span>${j.solo ? ` <span class="badge" style="background:#c3321c;color:#fff">한집 배달</span>` : ""}</span>${j.fee ? `<span class="fee">${won(j.fee)}</span>` : ""}</div>
       ${j.ready ? `<div class="ready" style="margin-top:8px">🍱 음식 준비 완료! 가지러 와 주세요</div>` : (j.status === "taken" ? `<div class="wait" style="margin-top:8px">음식 준비 중이에요. 다 되면 알림이 가요</div>` : "")}
-      ${j.solo ? `<div class="memo" style="background:#fdecea;color:#a32814;font-weight:700">🏠 한집 배달 · 묶지 말고 바로 가 주세요</div>${locLine(j)}` : ""}
+      ${j.solo ? `<div class="memo" style="background:#fdecea;color:#a32814;font-weight:700">🏠 한집 배달 · 묶지 말고 바로 가 주세요<br>배달료에 +1,500원 들어 있어요</div>${locLine(j)}` : ""}
       <div class="addr">${esc(p.address)}</div>
       ${p.door ? `<div class="door">🔑 공동현관 ${esc(p.door)}</div>` : ""}
       ${p.collect ? `<div class="collect">💰 ${esc(p.collect)}</div>` : ""}
@@ -221,7 +221,7 @@ document.addEventListener("click", async e => {
     const d = await api({ act, key, job });
     if (!d.ok) alert(d.message || "처리하지 못했어요");
     // 한집 배달: 출발하면 손님에게 위치를 보내기 시작하고, 완료하면 멈춰요
-    if (d.ok && act === "out" && d.loc && d.loc.id && d.loc.k) { locKeys[d.loc.id] = d.loc.k; locSave(); LocShare.start(d.loc.id, d.loc.k); }
+    if (d.ok && act === "out" && d.loc && d.loc.id && d.loc.k) { locKeys[d.loc.id] = d.loc.k; locSave(); }   // 목록을 다시 받으면(바로 아래 load) 위치 보내기가 시작돼요
     if (d.ok && act === "done") { const oid = jobOrder[job]; if (oid) { LocShare.stop(oid); delete locKeys[oid]; locSave(); } }
   } catch { alert("인터넷 연결을 확인해 주세요"); }
   b.disabled = false;
