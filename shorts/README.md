@@ -2,6 +2,7 @@
 
 | 날짜 | 영상 | 유튜브 |
 |---|---|---|
+| 2027-01-01 점심 고민? 딸깍 한 번에 따뜻한 백반 한 상 (AI 인물 광고, 초안 → 공개, 변경·합성 콘텐츠 표시) | — | https://youtube.com/shorts/EAI3ci__lv4 |
 | 2026-12-26 장성 폭설, 그래도 배달은 갑니다 (국밥 vs 김치찌개 투표) | snow-1226/ | https://youtube.com/shorts/opsSOHRx5go |
 | 2026-12-25 | 3d-premium-1225/2026-12-25_집밥이그리운날_고급3D광고.mp4 (밥·생선구이·육개장 고급 3D 광고, 할인 날짜 1월 31일 표시) | https://youtube.com/shorts/OhqDM6jBL4Y |
 | 2026-12-25 | 3d-delivery-1225/2026-12-25_자전거배달_3D광고.mp4 (3D 배달기사와 밥돌이, 할인 날짜 1월 31일 표시) | https://youtube.com/shorts/-jw7AGJWnMs |
