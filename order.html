@@ -499,7 +499,7 @@ li.flash{animation:flash 1.2s ease}
         <label class="wh" id="whLunch"><input type="radio" name="when" value="lunch"><span><b>📅 점심 예약 1~3시</b><small id="whLunchS"></small></span><em>배달비 0원</em></label>
         <label class="wh" id="whDinner"><input type="radio" name="when" value="dinner"><span><b>📅 저녁 예약 7~9시</b><small id="whDinnerS"></small></span><em>배달비 0원</em></label>
       </div>
-      <!-- 배달 방식 (한집 배달 베타): 지금 바로 배달일 때만, 가게가 켰거나 시험 주소로 들어온 손님에게만 보여요 -->
+      <!-- 배달 방식 (한집 배달): 지금 바로 배달일 때만 보여요 -->
       <div class="whenBox hide" id="soloBox">
         <div class="whenT">배달 방식</div>
         <label class="wh"><input type="radio" name="dway" value="shop" checked><span><b>가게 배달</b></span><em class="zero">추가 0원</em></label>
@@ -2169,7 +2169,7 @@ const tipNow = () => val("how") === "delivery" && !resvNow() && G.status === "ok
 try { const q = new URLSearchParams(location.search).get("solo"); if (q === "1") localStorage.setItem("mbjSolo", "1"); else if (q === "0") localStorage.removeItem("mbjSolo"); } catch {}
 const soloBeta = () => { try { return localStorage.getItem("mbjSolo") === "1"; } catch { return false; } };
 const soloFee = () => { const f = S.solo && +S.solo.fee; return f > 0 && f <= 10000 ? Math.round(f) : 1500; };
-const soloShown = () => ((S.solo && S.solo.on === true) || soloBeta()) && val("how") === "delivery" && !resvNow();
+const soloShown = () => (!(S.solo && S.solo.on === false) || soloBeta()) && val("how") === "delivery" && !resvNow();   // 모든 손님에게 보여요 (가게 설정 solo.on 을 false 로 두면 꺼져요)
 const soloNow = () => soloShown() && val("dway") === "solo" ? soloFee() : 0;
 function drawSolo() {
   const on = soloShown();
