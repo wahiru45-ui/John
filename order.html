@@ -425,7 +425,7 @@ li.flash{animation:flash 1.2s ease}
 </div>
 <div class="wrap hide" id="trackBar"></div>
 <!-- 한집 배달: 기사가 출발하면 기사 위치를 보여 줘요 (배달이 끝나면 사라져요) -->
-<div class="wrap hide" id="soloTrk"><div class="strk"><div class="st1"><b id="soloT1">🛵 배달기사가 오고 있어요</b><b id="soloEta"></b></div><div class="st2" id="soloT2">기사 위치를 받아 오는 중이에요</div><div id="soloMap"></div></div></div>
+<div class="wrap hide" id="soloTrk"><div class="strk"><div class="st1"><b id="soloT1">🛵 배달기사가 오고 있어요</b><b id="soloEta"></b></div><div class="st2" id="soloT2">우리 집으로만 바로 오고 있어요</div><div id="soloMap"></div></div></div>
 <div class="wrap hide" id="rvBar"></div>
 <div class="closed" id="closed"></div>
 <div class="bar"><div class="wrap">
@@ -2720,7 +2720,7 @@ function loadLeaflet() {
 }
 function soloText() {
   if (!soloFor) return;
-  if (!soloLoc) { $("soloT2").textContent = Date.now() - soloSince > 60000 ? "기사 위치가 아직 안 들어와요. 배달은 우리 집으로만 바로 오고 있어요" : "기사 위치를 받아 오는 중이에요"; $("soloEta").textContent = ""; return; }
+  if (!soloLoc) { $("soloT2").textContent = "우리 집으로만 바로 오고 있어요"; $("soloEta").textContent = ""; return; }
   const sec = Math.max(0, Math.round((Date.now() - soloLoc.at) / 1000)), old = sec > 120;
   const agoT = sec < 60 ? `${sec}초 전 위치` : `${Math.round(sec / 60)}분 전 위치`;
   const km = soloHome ? kmBetween([soloLoc.lat, soloLoc.lng], soloHome) : null;

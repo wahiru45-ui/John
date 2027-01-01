@@ -93,7 +93,7 @@ android {
             buildConfigField "String", "START_URL", "\"${BASE}freerider.html\""
             buildConfigField "boolean", "KEEP_SCREEN_ON", "true"
             buildConfigField "boolean", "ASK_LOCATION", "false"
-            buildConfigField "boolean", "LOC_SHARE", "true"   // 한집 배달: 배달 중 위치 보내기 (처음 출발할 때 안내하고 권한을 물어요)
+            buildConfigField "boolean", "LOC_SHARE", "false"
             buildConfigField "String", "PUSH_TOPIC", "\"\""
             resValue "string", "google_app_id", "1:621901289473:android:a59b8f8c356eda26b40800"
             resValue "string", "google_api_key", "AIzaSyCC4TeGMn52454cexpbcpER6cnuSKTBWfI"

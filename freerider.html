@@ -153,15 +153,16 @@ async function load() {
 
 // ===== 한집 배달: 위치 보내기 =====
 // 출발할 때 서버가 준 열쇠를 이 폰에 적어 두었다가, 화면을 다시 열어도 배달 중이면 이어서 보내요
+const LOC_ON = false;   // 외부 기사 앱은 아직 위치를 보내지 않아요 (구글 플레이 신고를 마치면 true로)
 const LOCK = "mbjFreeLoc"; let locKeys = {}; try { locKeys = JSON.parse(localStorage.getItem(LOCK) || "{}") || {}; } catch {}
 const locSave = () => { try { localStorage.setItem(LOCK, JSON.stringify(locKeys)); } catch {} };
 const jobOrder = {};   // 일감 번호 → 주문 번호
-const locLine = j => { if (j.status !== "out" || !j.orderId) return ""; const l = LocShare.label(j.orderId); return l ? `<div class="memo" style="background:${l.ok ? "#e8f4ec;color:#14532d" : "#fff1d6;color:#7a4b00"};font-weight:700">${l.ok ? "🟢" : "⚠"} ${l.text}</div>` : ""; };
+const locLine = j => { if (!LOC_ON || j.status !== "out" || !j.orderId) return ""; const l = LocShare.label(j.orderId); return l ? `<div class="memo" style="background:${l.ok ? "#e8f4ec;color:#14532d" : "#fff1d6;color:#7a4b00"};font-weight:700">${l.ok ? "🟢" : "⚠"} ${l.text}</div>` : ""; };
 let lastMine = [];
 LocShare.onChange(() => drawMine(lastMine));
 function drawMine(list) {
   lastMine = list;
-  list.forEach(j => { if (j.orderId) jobOrder[j.id] = j.orderId; if (j.solo && j.status === "out" && j.orderId && locKeys[j.orderId]) LocShare.start(j.orderId, locKeys[j.orderId]); });
+  list.forEach(j => { if (j.orderId) jobOrder[j.id] = j.orderId; if (LOC_ON && j.solo && j.status === "out" && j.orderId && locKeys[j.orderId]) LocShare.start(j.orderId, locKeys[j.orderId]); });
   Object.keys(locKeys).forEach(oid => { if (!list.some(j => j.orderId === oid && j.status === "out")) { LocShare.stop(oid); delete locKeys[oid]; locSave(); } });
   $("mine").innerHTML = list.length ? list.map(j => {
     const p = j.priv || {};
@@ -221,7 +222,7 @@ document.addEventListener("click", async e => {
     const d = await api({ act, key, job });
     if (!d.ok) alert(d.message || "처리하지 못했어요");
     // 한집 배달: 출발하면 손님에게 위치를 보내기 시작하고, 완료하면 멈춰요
-    if (d.ok && act === "out" && d.loc && d.loc.id && d.loc.k) { locKeys[d.loc.id] = d.loc.k; locSave(); }   // 목록을 다시 받으면(바로 아래 load) 위치 보내기가 시작돼요
+    if (LOC_ON && d.ok && act === "out" && d.loc && d.loc.id && d.loc.k) { locKeys[d.loc.id] = d.loc.k; locSave(); }   // 목록을 다시 받으면(바로 아래 load) 위치 보내기가 시작돼요
     if (d.ok && act === "done") { const oid = jobOrder[job]; if (oid) { LocShare.stop(oid); delete locKeys[oid]; locSave(); } }
   } catch { alert("인터넷 연결을 확인해 주세요"); }
   b.disabled = false;
