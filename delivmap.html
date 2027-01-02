@@ -108,7 +108,7 @@ function listen() {
     draw();
   }, e => { console.error(e); $("list").innerHTML = `<div class="none">주문을 읽지 못했어요. 직원 계정인지 확인해 주세요.</div>`; }));
   subs.push(onSnapshot(collection(db, "riderShop"), snap => {
-    locs = {}; snap.forEach(d => { const v = d.data(); if (isFinite(+v.lat) && isFinite(+v.lng)) locs[d.id] = { lat: +v.lat, lng: +v.lng, at: +v.at || 0, d: String(v.d || "") }; });
+    locs = {}; snap.forEach(d => { const v = d.data(); if (isFinite(+v.lat) && isFinite(+v.lng)) locs[d.id] = { lat: +v.lat, lng: +v.lng, at: +v.at || 0, d: String(v.d || ""), n: +v.n >= 1 && +v.n <= 10 ? +v.n : 0 }; });
     draw();
   }, e => console.error(e)));
   if (!started) { started = true; initMap(); setInterval(draw, 15000); }
@@ -142,8 +142,11 @@ const ms = t => t && t.toMillis ? t.toMillis() : +t || 0;
 const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : `${m}분 전`; };
 // 주소에서 '○○동'부터 보여요 (시·구는 빼요)
 const shortAddr = a => { a = String(a || ""); const m = a.match(/\S+[동가리]\s.*$/); return (m ? m[0] : a).trim(); };
-const devNo = {};   // 기사 폰 → 1, 2, 3… (이 화면을 연 뒤 처음 보인 순서)
-const riderNo = d => devNo[d] || (devNo[d] = Object.keys(devNo).length + 1);
+// 기사 번호: 기사 화면에서 정한 번호(1~10)를 써요. 번호를 안 정한 폰은 '?'로 보여요
+const rKey = (l, id) => l.n ? "n" + l.n : "d" + (l.d || id);
+const devNo = {};   // 번호 없는 폰 → 색을 고르는 순번 (이 화면을 연 뒤 처음 보인 순서, 11부터)
+const riderNo = key => key[0] === "n" ? +key.slice(1) : devNo[key] || (devNo[key] = 11 + Object.keys(devNo).length);
+const riderName = key => key[0] === "n" ? "기사 " + key.slice(1) : "기사 ?";
 
 function draw() {
   // 오래 기다린 주문이 위로: 배달 중 먼저(출발한 순서), 그다음 출발 대기(주문 들어온 순서)
@@ -152,18 +155,18 @@ function draw() {
   $("cGo").textContent = `배달 중 ${go.length}`; $("cWt").textContent = `출발 대기 ${list.length - go.length}`;
   // 기사(폰)마다 가장 최근 위치 하나
   const riders = {};
-  go.forEach(o => { const l = locs[o.id]; if (!l) return; const key = l.d || o.id; if (!riders[key] || riders[key].at < l.at) riders[key] = l; });
+  go.forEach(o => { const l = locs[o.id]; if (!l) return; const key = rKey(l, o.id); if (!riders[key] || riders[key].at < l.at) riders[key] = l; });
   Object.keys(riders).sort((a, b) => riders[a].at - riders[b].at).forEach(riderNo);
 
   const rows = list.map((o, i) => {
-    const l = o.status === "out" ? locs[o.id] : null, key = l ? (l.d || o.id) : "", no = key ? riderNo(key) : 0, col = no ? COLORS[(no - 1) % COLORS.length] : null;
+    const l = o.status === "out" ? locs[o.id] : null, key = l ? rKey(l, o.id) : "", no = key ? riderNo(key) : 0, col = no ? COLORS[(no - 1) % COLORS.length] : null;
     const dest = o.geo && isFinite(+o.geo.lat) ? [+o.geo.lat, +o.geo.lng] : null;
     let eta = "", etaCol = "#4a5566";
     if (o.status !== "out") eta = "대기";
     else if (l && dest && Date.now() - l.at < OLD_MS) { const d = km([l.lat, l.lng], dest); eta = d < 0.15 ? "곧 도착" : `약 ${Math.max(1, Math.round(d * 1.4 / 20 * 60))}분`; etaCol = col[1]; }
     const kind = o.solo ? "<b>한집 배달</b>" : "가게 배달";
     const t2 = o.status !== "out" ? `${kind} · 출발 대기 ${ago(ms(o.createdAt)).replace(" 전", "째").replace("방금", "1분째")}`
-      : l ? `기사 ${no} · ${kind} · 출발 ${ago(ms(o.outAt) || l.at)}${Date.now() - l.at >= OLD_MS ? ` · 위치 ${ago(l.at)}` : ""}`
+      : l ? `${riderName(key)} · ${kind} · 출발 ${ago(ms(o.outAt) || l.at)}${Date.now() - l.at >= OLD_MS ? ` · 위치 ${ago(l.at)}` : ""}`
       : `${kind} · 출발 ${ms(o.outAt) ? ago(ms(o.outAt)) : ""} · 기사 위치 없음`;
     return { o, n: i + 1, l, no, col, dest, html: `<div class="row"><div class="num ${col ? "" : "wait"}" ${col ? `style="border-color:${col[0]};color:${col[1]}"` : ""}>${i + 1}</div><div class="tx"><div class="t1">${esc(o.code)} · ${esc(shortAddr(o.customer && o.customer.address))}</div><div class="t2">${t2}</div></div><div class="eta" style="color:${etaCol}">${eta}</div></div>` };
   });
@@ -175,7 +178,7 @@ function draw() {
   const pts = [shopLL];
   put(shopLL, `<span class="tagm" style="background:#17202e">가게</span>`, 1);
   rows.forEach(r => { if (!r.dest) return; pts.push(r.dest); put(r.dest, `<span class="pin ${r.col ? "" : "wait"}" ${r.col ? `style="border-color:${r.col[0]};color:${r.col[1]}"` : ""}>${r.n}</span>`, 2); });
-  Object.keys(riders).forEach(key => { const l = riders[key], no = riderNo(key), col = COLORS[(no - 1) % COLORS.length]; pts.push([l.lat, l.lng]); put([l.lat, l.lng], `<span class="tagm ${Date.now() - l.at >= OLD_MS ? "old" : ""}" style="background:${col[0]}">기사 ${no}</span>`, 3); });
+  Object.keys(riders).forEach(key => { const l = riders[key], no = riderNo(key), col = COLORS[(no - 1) % COLORS.length]; pts.push([l.lat, l.lng]); put([l.lat, l.lng], `<span class="tagm ${Date.now() - l.at >= OLD_MS ? "old" : ""}" style="background:${col[0]}">${riderName(key)}</span>`, 3); });
   // 주문이나 기사 수가 바뀔 때만 지도를 다시 맞춰요 (보고 있는 곳을 자꾸 움직이지 않게)
   const key = rows.map(r => r.o.id + r.o.status).join(",") + "|" + Object.keys(riders).join(",");
   if (key !== fitKey) {

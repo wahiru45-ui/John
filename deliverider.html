@@ -65,6 +65,17 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:14px 0 8px;cursor:pointer}
 .login input{display:block;width:100%;padding:13px;border:1.5px solid var(--line);border-radius:12px;margin-top:10px;font-size:16px}
 .login button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:15px;background:var(--blue);color:#fff;font-weight:700;font-size:17px}
 .err{color:var(--red);min-height:22px;margin-top:8px}
+/* 내 기사 번호 (가게 '배달 현황' 지도에 이 번호로 보여요) */
+.nobtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 28px);margin:12px 14px 0;min-height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit;font:700 16px inherit;font-family:inherit}
+.nobtn b{font-size:17px}.nobtn span{font-size:14px;color:var(--blue)}
+.nobtn.need{border-color:var(--red);background:#fdecea}.nobtn.need span{color:#a32814}
+.nobg{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.nosh{width:100%;max-width:480px;background:#fff;border-radius:18px 18px 0 0;padding:18px 16px 20px}
+.nosh h3{margin:0 0 4px;font-size:19px}.nosh p{margin:0 0 12px;font-size:14px;color:#4a5566}
+.nogrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.nogrid button{min-height:52px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit;font:700 18px inherit;font-family:inherit}
+.nogrid button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.noclose{width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:#eef1f5;color:inherit;font:700 16px inherit;font-family:inherit}
 </style>
 </head>
 <body>
@@ -85,6 +96,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:14px 0 8px;cursor:pointer}
     <button id="soundBtn">🔔 알림 켜기</button>
     <button id="logout">로그아웃</button>
   </div>
+  <button type="button" id="noBtn" class="nobtn"></button>
   <div class="sum" id="sum"></div>
   <h2 id="goTitle">배달 중</h2><div class="list" id="goList"></div>
   <h2 id="readyTitle">출발 대기</h2><div class="list" id="readyList"></div>
@@ -230,13 +242,34 @@ function card(o) {
 // 출발할 때 열쇠를 만들어 riderLocKey/<주문번호>에 적고(가게 직원만 읽어요), 배달 중인 동안 위치를 보내요. 완료하면 위치와 열쇠를 지워요.
 const locLine = o => { if (o.status !== "out") return ""; const l = LocShare.label(o.id, !!o.solo); return l ? `<div class="memo" style="background:${l.ok ? "#e8f4ec;color:#14532d" : "#fff1d6;color:#7a4b00"};font-weight:700">${l.ok ? "🟢" : "⚠"} ${l.text}</div>` : ""; };
 const locOn = new Set(), locWait = new Map();
+// ===== 내 기사 번호: 가게 '배달 현황' 지도에 '기사 N'으로 보여요. 이 폰에 기억해요 =====
+const myNo = () => { try { const n = parseInt(localStorage.getItem("mbjRiderNo") || "", 10); return n >= 1 && n <= 10 ? n : 0; } catch { return 0; } };
+function drawNo() { const n = myNo(), b = $("noBtn"); b.classList.toggle("need", !n); b.innerHTML = n ? `<b>내 기사 번호 ${n}번</b><span>바꾸기</span>` : `<b>기사 번호를 정해 주세요</b><span>고르기</span>`; }
+function pickNo() {
+  if (document.querySelector(".nobg")) return;
+  const bg = document.createElement("div"); bg.className = "nobg"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true");
+  const n = myNo();
+  bg.innerHTML = `<div class="nosh"><h3>내 기사 번호</h3><p>가게 배달 현황 지도에 이 번호로 보여요. 기사마다 다른 번호를 골라 주세요.</p><div class="nogrid">${[1,2,3,4,5,6,7,8,9,10].map(i => `<button type="button" data-n="${i}" class="${i === n ? "on" : ""}">${i}</button>`).join("")}</div><button type="button" class="noclose">닫기</button></div>`;
+  bg.addEventListener("click", e => {
+    const b = e.target.closest("button[data-n]");
+    if (b) {
+      try { localStorage.setItem("mbjRiderNo", b.dataset.n); } catch {}
+      drawNo();
+      // 지금 배달 중인 주문에도 바로 새 번호를 적어요
+      locOn.forEach(id => setDoc(doc(db, "riderLocKey", id), { n: myNo() }, { merge: true }).catch(() => {}));
+    }
+    if (b || e.target === bg || e.target.closest(".noclose")) bg.remove();
+  });
+  document.body.appendChild(bg);
+}
+$("noBtn").onclick = pickNo; drawNo();
 // 이 폰의 이름표 (가게 '배달 현황' 지도에서 기사를 구분해요. 사람 이름이 아니라 폰마다 다른 글자예요)
 const devId = () => { try { let v = localStorage.getItem("mbjRiderDev"); if (!v) { v = LocShare.key().slice(0, 12); localStorage.setItem("mbjRiderDev", v); } return v; } catch { return "x"; } };
 async function locStart(id, fresh) {
   try {
     let k = "";
-    if (fresh) { k = LocShare.key(); await setDoc(doc(db, "riderLocKey", id), { k, at: Date.now(), d: devId() }); }
-    else { const d = await getDoc(doc(db, "riderLocKey", id)); k = d.exists() ? d.data().k || "" : ""; if (!k) { k = LocShare.key(); await setDoc(doc(db, "riderLocKey", id), { k, at: Date.now(), d: devId() }); } }
+    if (fresh) { k = LocShare.key(); await setDoc(doc(db, "riderLocKey", id), { k, at: Date.now(), d: devId(), n: myNo() }); }
+    else { const d = await getDoc(doc(db, "riderLocKey", id)); k = d.exists() ? d.data().k || "" : ""; if (!k) { k = LocShare.key(); await setDoc(doc(db, "riderLocKey", id), { k, at: Date.now(), d: devId(), n: myNo() }); } }
     LocShare.start(id, k);
   } catch (e) { console.warn("loc", e); locOn.delete(id); }
 }
@@ -290,7 +323,7 @@ document.addEventListener("click", async e => {
   const stampIt = b.dataset.to === "done" && o && !o.stamped && o.customer?.phone;
   const save = updateDoc(doc(db, "onlineOrders", b.dataset.id), b.dataset.to === "out" ? { status: "out", outAt: serverTimestamp() } : { status: "done", doneAt: serverTimestamp(), doneBy: "rider", ...(stampIt ? { stamped: true } : {}) });
   if (stampIt) save.then(() => giveStamp(o)).catch(() => {});
-  if (o && o.type === "delivery") { if (b.dataset.to === "out") { locOn.add(o.id); locWait.set(o.id, Date.now()); locStart(o.id, true); } else locStop(o.id); }
+  if (o && o.type === "delivery") { if (b.dataset.to === "out") { if (!myNo()) pickNo(); locOn.add(o.id); locWait.set(o.id, Date.now()); locStart(o.id, true); } else locStop(o.id); }
   if (b.dataset.to === "done" && o?.customer?.phone) location.href = doneSms(o);
   try { await save; }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "다시 눌러주세요"; }

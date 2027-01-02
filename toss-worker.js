@@ -381,7 +381,7 @@ async function loc(req, env) {
   if (f.status !== "out") return { ok: false, wait: true };   // '배달 출발'이 아직 저장되는 중이에요. 조금 뒤 다시 보내요
   const p = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: Date.now() };
   // 가게의 '배달 현황' 지도용 (직원만 읽어요). 어느 기사 폰인지(d)도 같이 적어요
-  await fsSet(tok, "riderShop/" + id, { ...p, d: String(kf.d || "").slice(0, 40) });
+  await fsSet(tok, "riderShop/" + id, { ...p, d: String(kf.d || "").slice(0, 40), n: Number(kf.n) >= 1 && Number(kf.n) <= 10 ? Number(kf.n) : 0 });
   if (f.solo === true) await fsSet(tok, "riderLoc/" + id, p);   // 손님에게는 한집 배달일 때만 보여요
   return { ok: true };
 }
