@@ -376,12 +376,19 @@ async function loc(req, env) {
   const tok = await gToken(env);
   const { doc: kd, f: kf } = await fsGet(tok, "riderLocKey/" + id);
   if (!kd || kf.k !== k) return { ok: false, stop: true };
+  const who = { d: String(kf.d || "").slice(0, 40), n: Number(kf.n) >= 1 && Number(kf.n) <= 10 ? Number(kf.n) : 0 };
+  // 근무 중 위치 (duty-<기사 폰>): 배달이 없어도 가게 '배달 현황' 지도에 보여요. 기사가 '근무 끝'을 누르면(열쇠가 지워지면) 멈추고, 16시간이 지나면 스스로 꺼져요
+  if (id.startsWith("duty-")) {
+    if (Date.now() - Number(kf.at || 0) > 16 * 3600e3) { await locClear(tok, id); return { ok: false, stop: true }; }
+    await fsSet(tok, "riderShop/" + id, { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: Date.now(), ...who, duty: true });
+    return { ok: true };
+  }
   const { doc, f } = await fsGet(tok, "onlineOrders/" + id);
   if (!doc || f.type !== "delivery" || !["new", "accepted", "ready", "out"].includes(f.status)) { await locClear(tok, id); return { ok: false, stop: true }; }   // 끝났거나 취소된 주문
   if (f.status !== "out") return { ok: false, wait: true };   // '배달 출발'이 아직 저장되는 중이에요. 조금 뒤 다시 보내요
   const p = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: Date.now() };
   // 가게의 '배달 현황' 지도용 (직원만 읽어요). 어느 기사 폰인지(d)도 같이 적어요
-  await fsSet(tok, "riderShop/" + id, { ...p, d: String(kf.d || "").slice(0, 40), n: Number(kf.n) >= 1 && Number(kf.n) <= 10 ? Number(kf.n) : 0 });
+  await fsSet(tok, "riderShop/" + id, { ...p, ...who });
   if (f.solo === true) await fsSet(tok, "riderLoc/" + id, p);   // 손님에게는 한집 배달일 때만 보여요
   return { ok: true };
 }

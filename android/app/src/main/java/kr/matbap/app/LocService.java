@@ -34,13 +34,13 @@ import java.util.concurrent.Executors;
  * 한집 배달: 배달 중인 기사 위치를 서버로 보내는 서비스.
  * - 기사가 화면에서 '배달 출발'을 누르면 시작하고, '배달 완료'를 누르면 멈춰요.
  * - 폰 화면을 꺼도, 내비를 켜도 계속 보내요 (위쪽 알림창에 '위치 보내는 중'이 떠 있어요).
- * - 서버가 "그만"이라고 답하거나(배달이 끝남) 2시간이 지나면 스스로 멈춰요.
+ * - 서버가 "그만"이라고 답하거나(배달이 끝남·근무 끝) 14시간이 지나면 스스로 멈춰요.
  */
 public class LocService extends Service implements LocationListener {
     static final String API = "https://plain-sunset-1525.wahiru45.workers.dev/loc";
     static final String CH = "loc";
     static final int NID = 7301;
-    static final long SEND_GAP = 8000, MAX_RUN = 2 * 60 * 60 * 1000L;
+    static final long SEND_GAP = 8000, MAX_RUN = 14 * 60 * 60 * 1000L;   // 근무 끝을 깜빡해도 14시간 뒤에는 꺼져요
 
     private final Map<String, String> jobs = new ConcurrentHashMap<>();   // 주문번호 → 열쇠
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -166,15 +166,15 @@ public class LocService extends Service implements LocationListener {
     private Notification note() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm != null && nm.getNotificationChannel(CH) == null) {
-            NotificationChannel ch = new NotificationChannel(CH, "한집 배달 위치 보내기", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("한집 배달 중일 때 손님에게 기사 위치를 보내는 동안 떠 있어요");
+            NotificationChannel ch = new NotificationChannel(CH, "근무·배달 중 위치 보내기", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("근무 중이거나 배달 중일 때 가게(한집 배달은 손님에게도)에 기사 위치를 보내는 동안 떠 있어요");
             nm.createNotificationChannel(ch);
         }
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         return b.setContentTitle(getString(R.string.app_name) + " · 위치 보내는 중")
-                .setContentText("한집 배달 중이에요. 배달 완료를 누르면 꺼져요")
+                .setContentText("근무 중이거나 배달 중이에요. 근무 끝·배달 완료를 누르면 꺼져요")
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .setOngoing(true)
                 .setContentIntent(open)

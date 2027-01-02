@@ -68,6 +68,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:14px 0 8px;cursor:pointer}
 /* 내 기사 번호 (가게 '배달 현황' 지도에 이 번호로 보여요) */
 .nobtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 28px);margin:12px 14px 0;min-height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit;font:700 16px inherit;font-family:inherit}
 .nobtn b{font-size:17px}.nobtn span{font-size:14px;color:var(--blue)}
+.nobtn.duty{margin-top:8px}.nobtn.duty.on{border-color:#1f7a48;background:#e8f4ec}.nobtn.duty.on b{color:#14532d}.nobtn.duty.bad{border-color:#b7791f;background:#fff1d6}.nobtn.duty.bad b{color:#7a4b00}
 .nobtn.need{border-color:var(--red);background:#fdecea}.nobtn.need span{color:#a32814}
 .nobg{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
 .nosh{width:100%;max-width:480px;background:#fff;border-radius:18px 18px 0 0;padding:18px 16px 20px}
@@ -97,6 +98,7 @@ summary{font:400 20px "Do Hyeon",sans-serif;padding:14px 0 8px;cursor:pointer}
     <button id="logout">로그아웃</button>
   </div>
   <button type="button" id="noBtn" class="nobtn"></button>
+  <button type="button" id="dutyBtn" class="nobtn duty"></button>
   <div class="sum" id="sum"></div>
   <h2 id="goTitle">배달 중</h2><div class="list" id="goList"></div>
   <h2 id="readyTitle">출발 대기</h2><div class="list" id="readyList"></div>
@@ -142,7 +144,7 @@ onAuthStateChanged(auth, user => {
   $("loginView").classList.toggle("hide", !!user);
   $("app").classList.toggle("hide", !user);
   subs.forEach(u => u()); subs = [];
-  if (user) listen();
+  if (user) { listen(); dutyResume(); }
 });
 
 function listen() {
@@ -263,8 +265,36 @@ function pickNo() {
   document.body.appendChild(bg);
 }
 $("noBtn").onclick = pickNo; drawNo();
+// ===== 근무 중 위치: 배달이 없어도 가게 '배달 현황' 지도에 내 위치가 보여요. '근무 시작'부터 '근무 끝'까지만 보내요 =====
+const DUTY = "mbjDuty";   // 이 폰에 기억: { k: 열쇠, at: 시작한 때 }
+const dutyId = () => "duty-" + devId();
+const dutyGet = () => { try { const v = JSON.parse(localStorage.getItem(DUTY) || "null"); return v && v.k && Date.now() - v.at < 16 * 3600e3 ? v : null; } catch { return null; } };
+let dutyLive = false;   // 위치 보내기가 실제로 시작됐는지
+function drawDuty() {
+  const on = !!dutyGet(), b = $("dutyBtn"), l = on ? LocShare.label(dutyId(), false) : null, bad = on && l && !l.ok;
+  b.className = "nobtn duty" + (on ? (bad ? " bad" : " on") : "");
+  b.innerHTML = on ? `<b>${bad ? "⚠ " + l.text : "🟢 근무 중 · 위치 보내는 중"}</b><span>근무 끝</span>` : `<b>근무 시작</b><span>가게에 내 위치 보이기</span>`;
+}
+async function dutyStart() {
+  if (!myNo()) pickNo();
+  const k = LocShare.key();
+  try { await setDoc(doc(db, "riderLocKey", dutyId()), { k, at: Date.now(), d: devId(), n: myNo() }); } catch (e) { console.warn("duty", e); alert("근무 시작을 저장하지 못했어요. 인터넷을 확인해 주세요."); return; }
+  try { localStorage.setItem(DUTY, JSON.stringify({ k, at: Date.now() })); } catch {}
+  locOn.add(dutyId()); dutyLive = true; LocShare.start(dutyId(), k); drawDuty();
+}
+function dutyStop() {
+  try { localStorage.removeItem(DUTY); } catch {}
+  dutyLive = false; locOn.delete(dutyId()); LocShare.stop(dutyId());
+  ["riderLocKey", "riderShop"].forEach(c => deleteDoc(doc(db, c, dutyId())).catch(() => {}));
+  drawDuty();
+}
+$("dutyBtn").onclick = () => dutyGet() ? dutyStop() : dutyStart();
+// 앱을 다시 열어도 근무 중이면 이어서 보내요. 서버가 그만 받으면(근무가 오래돼 꺼짐) 근무 끝으로 바꿔요
+function dutyResume() { const v = dutyGet(); if (v && !dutyLive) { dutyLive = true; locOn.add(dutyId()); LocShare.start(dutyId(), v.k); } drawDuty(); }
+LocShare.onChange(() => { if (dutyLive && dutyGet() && !LocShare.label(dutyId(), false)) { dutyLive = false; try { localStorage.removeItem(DUTY); } catch {} locOn.delete(dutyId()); } drawDuty(); });
+drawDuty();
 // 이 폰의 이름표 (가게 '배달 현황' 지도에서 기사를 구분해요. 사람 이름이 아니라 폰마다 다른 글자예요)
-const devId = () => { try { let v = localStorage.getItem("mbjRiderDev"); if (!v) { v = LocShare.key().slice(0, 12); localStorage.setItem("mbjRiderDev", v); } return v; } catch { return "x"; } };
+function devId() { try { let v = localStorage.getItem("mbjRiderDev"); if (!v) { v = LocShare.key().slice(0, 12); localStorage.setItem("mbjRiderDev", v); } return v; } catch { return "xxxxxxxxxxxx"; } }
 async function locStart(id, fresh) {
   try {
     let k = "";
@@ -281,7 +311,7 @@ function locStop(id) {
 function locSync() {
   orders.forEach(o => { if (o.type === "delivery" && o.status === "out" && !locOn.has(o.id)) { locOn.add(o.id); locStart(o.id, false); } });
   // 방금 '배달 출발'을 누른 주문은 저장이 화면에 돌아올 때까지(15초) 기다려요
-  [...locOn].forEach(id => { const o = orders.find(x => x.id === id); if (o && o.status === "out") locWait.delete(id); else if (!(Date.now() - (locWait.get(id) || 0) < 15000)) locStop(id); });
+  [...locOn].forEach(id => { if (id.startsWith("duty-")) return; const o = orders.find(x => x.id === id); if (o && o.status === "out") locWait.delete(id); else if (!(Date.now() - (locWait.get(id) || 0) < 15000)) locStop(id); });
 }
 LocShare.onChange(() => render());
 function render() {

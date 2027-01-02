@@ -70,7 +70,7 @@
 
 <script type="module">
 // 배달 현황: 오늘 배달 주문의 목적지와, 배달 중인 가게 배달기사 위치를 카카오 지도에 보여 줘요. 읽기만 해요.
-// 기사 위치(riderShop/<주문번호>)는 기사 화면에서 '배달 출발'부터 '배달 완료'까지만 들어와요. 외부 기사는 위치를 보내지 않아요.
+// 기사 위치(riderShop/<주문번호>, 근무 중이면 riderShop/duty-<기사 폰>)는 기사가 '근무 시작'을 눌렀거나 배달 중일 때만 들어와요. 외부 기사는 위치를 보내지 않아요.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -156,6 +156,9 @@ function draw() {
   // 기사(폰)마다 가장 최근 위치 하나
   const riders = {};
   go.forEach(o => { const l = locs[o.id]; if (!l) return; const key = rKey(l, o.id); if (!riders[key] || riders[key].at < l.at) riders[key] = l; });
+  // 근무 중인 기사(배달이 없어도 위치를 보내는 폰). 1시간 넘게 소식이 없으면 빼요
+  const busy = new Set(Object.keys(riders)), idle = [];
+  Object.keys(locs).forEach(id => { if (!id.startsWith("duty-")) return; const l = locs[id]; if (Date.now() - l.at > 3600e3) return; const key = rKey(l, id); if (!riders[key] || riders[key].at < l.at) riders[key] = l; if (!busy.has(key) && !idle.includes(key)) idle.push(key); });
   Object.keys(riders).sort((a, b) => riders[a].at - riders[b].at).forEach(riderNo);
 
   const rows = list.map((o, i) => {
@@ -170,7 +173,9 @@ function draw() {
       : `${kind} · 출발 ${ms(o.outAt) ? ago(ms(o.outAt)) : ""} · 기사 위치 없음`;
     return { o, n: i + 1, l, no, col, dest, html: `<div class="row"><div class="num ${col ? "" : "wait"}" ${col ? `style="border-color:${col[0]};color:${col[1]}"` : ""}>${i + 1}</div><div class="tx"><div class="t1">${esc(o.code)} · ${esc(shortAddr(o.customer && o.customer.address))}</div><div class="t2">${t2}</div></div><div class="eta" style="color:${etaCol}">${eta}</div></div>` };
   });
-  $("list").innerHTML = rows.length ? rows.map(r => r.html).join("") + `<div class="foot">기사 위치는 '배달 출발'부터 '배달 완료'까지만 보여요. 외부 기사가 맡은 배달은 위치 없이 목적지만 보여요.</div>` : `<div class="none">지금 나가 있거나 출발을 기다리는 배달이 없어요.</div>`;
+  const idleHtml = idle.sort((a, b) => riderNo(a) - riderNo(b)).map(key => { const l = riders[key], col = COLORS[(riderNo(key) - 1) % COLORS.length]; return `<div class="row"><div class="num" style="border-color:${col[0]};background:${col[0]};color:#fff;font-size:12px">기사</div><div class="tx"><div class="t1">${riderName(key)} · 근무 중</div><div class="t2">맡은 배달 없음 · 위치 ${ago(l.at)}</div></div><div class="eta" style="color:#4a5566">대기</div></div>`; }).join("");
+  $("list").innerHTML = (rows.length ? rows.map(r => r.html).join("") : `<div class="none">지금 나가 있거나 출발을 기다리는 배달이 없어요.</div>`) + idleHtml
+    + `<div class="foot">기사 위치는 기사가 '근무 시작'을 눌렀거나 배달 중일 때만 보여요. 외부 기사가 맡은 배달은 위치 없이 목적지만 보여요.</div>`;
 
   if (!map) return;
   overlays.forEach(x => x.setMap(null)); overlays = [];
@@ -180,7 +185,7 @@ function draw() {
   rows.forEach(r => { if (!r.dest) return; pts.push(r.dest); put(r.dest, `<span class="pin ${r.col ? "" : "wait"}" ${r.col ? `style="border-color:${r.col[0]};color:${r.col[1]}"` : ""}>${r.n}</span>`, 2); });
   Object.keys(riders).forEach(key => { const l = riders[key], no = riderNo(key), col = COLORS[(no - 1) % COLORS.length]; pts.push([l.lat, l.lng]); put([l.lat, l.lng], `<span class="tagm ${Date.now() - l.at >= OLD_MS ? "old" : ""}" style="background:${col[0]}">${riderName(key)}</span>`, 3); });
   // 주문이나 기사 수가 바뀔 때만 지도를 다시 맞춰요 (보고 있는 곳을 자꾸 움직이지 않게)
-  const key = rows.map(r => r.o.id + r.o.status).join(",") + "|" + Object.keys(riders).join(",");
+  const key = rows.map(r => r.o.id + r.o.status).join(",") + "|" + Object.keys(riders).sort().join(",");
   if (key !== fitKey) {
     fitKey = key;
     if (pts.length > 1) { const b = new K.LatLngBounds(); pts.forEach(p => b.extend(new K.LatLng(p[0], p[1]))); map.setBounds(b, 50, 40, 50, 40); }
