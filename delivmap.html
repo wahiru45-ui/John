@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배달 현황 · 맛있는밥집</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: -apple-system, "Malgun Gothic", "Noto Sans KR", sans-serif; background: #f3f5f8; color: #1a2230; font-size: 15px; line-height: 1.4; word-break: keep-all; display: flex; flex-direction: column; }
+  .hide { display: none !important; }
+  header { flex: none; background: #17202e; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 900; white-space: nowrap; }
+  .cnt { display: flex; gap: 6px; font-size: 13px; font-weight: 700; }
+  .cnt span { padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .cnt .go { background: #2a66d9; } .cnt .wt { background: #3b4657; }
+  #app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .mapbox { flex: none; position: relative; height: 44vh; min-height: 240px; background: #e4ebdf; overflow: hidden; }
+  #map { position: absolute; inset: 0; }
+  .mapmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #3b4657; font-weight: 700; }
+  .legend { position: absolute; left: 8px; bottom: 8px; z-index: 5; padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,.94); font-size: 12px; color: #3b4657; pointer-events: none; }
+  #fit { position: absolute; right: 8px; bottom: 8px; z-index: 5; min-height: 44px; padding: 0 14px; border: 1.5px solid #c8cfda; border-radius: 10px; background: #fff; color: #1a2230; font-family: inherit; font-size: 14px; font-weight: 700; }
+  .list { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .row { background: #fff; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .num { width: 30px; height: 30px; flex: none; border-radius: 999px; border: 3px solid; font-weight: 900; display: flex; align-items: center; justify-content: center; background: #fff; }
+  .num.wait { border-style: dashed; border-color: #6a7686; color: #3b4657; }
+  .row .tx { flex: 1; min-width: 0; }
+  .row .t1 { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t2 { font-size: 13px; color: #4a5566; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t2 b { color: #a32814; }
+  .row .eta { flex: none; font-size: 13px; font-weight: 900; white-space: nowrap; }
+  .none { text-align: center; color: #4a5566; padding: 26px 10px; }
+  .foot { font-size: 12.5px; color: #4a5566; padding: 2px 2px 0; }
+  /* 지도 위 표시 */
+  .pin { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; background: #fff; border: 3px solid; font: 900 13px/1 inherit; font-family: inherit; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .pin.wait { border-style: dashed; border-color: #6a7686; color: #3b4657; }
+  .tagm { display: inline-block; padding: 6px 10px; border-radius: 999px; color: #fff; font: 900 13px/1 inherit; font-family: inherit; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .tagm.old { opacity: .6; }
+  .login { max-width: 380px; margin: 50px auto; padding: 0 16px; text-align: center; }
+  .login h2 { margin: 0 0 6px; font-size: 22px; }
+  .login input { display: block; width: 100%; padding: 13px; border: 1.5px solid #c8cfda; border-radius: 12px; margin-top: 10px; font-size: 16px; font-family: inherit; }
+  .login button { width: 100%; margin-top: 14px; border: 0; border-radius: 12px; padding: 15px; background: #2a66d9; color: #fff; font-weight: 700; font-size: 17px; font-family: inherit; }
+  .err { color: #b3261e; min-height: 22px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header><h1>배달 현황</h1><div class="cnt"><span class="go" id="cGo">배달 중 0</span><span class="wt" id="cWt">출발 대기 0</span></div></header>
+
+<div id="loginView" class="login hide">
+  <h2>직원 로그인</h2>
+  <div>가게 직원 계정으로 로그인해 주세요.</div>
+  <label for="email" class="hide">이메일</label><input id="email" type="email" placeholder="이메일" autocomplete="username">
+  <label for="pw" class="hide">비밀번호</label><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button type="button" id="loginBtn">로그인</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="mapbox">
+    <div id="map"></div>
+    <div class="mapmsg" id="mapMsg">지도를 불러오는 중이에요…</div>
+    <div class="legend">이름표 = 기사 위치 · 숫자 = 배달할 곳</div>
+    <button type="button" id="fit">전체 보기</button>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+
+<script type="module">
+// 배달 현황: 오늘 배달 주문의 목적지와, 배달 중인 가게 배달기사 위치를 카카오 지도에 보여 줘요. 읽기만 해요.
+// 기사 위치(riderShop/<주문번호>)는 기사 화면에서 '배달 출발'부터 '배달 완료'까지만 들어와요. 외부 기사는 위치를 보내지 않아요.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyC2zCKXtWxY9vgHf2bS_L1bvuXUUvKQpSA", authDomain: "house-order-a689f.firebaseapp.com", projectId: "house-order-a689f",
+  storageBucket: "house-order-a689f.firebasestorage.app", messagingSenderId: "621901289473", appId: "1:621901289473:web:952c5951744cd9f5b40800"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const COLORS = [["#2a66d9", "#1c4aa8"], ["#c3321c", "#a32814"], ["#1f7a48", "#17603a"], ["#7a3fc2", "#5b2a99"], ["#b86a00", "#8a4f00"]];   // [칠하는 색, 글자 색]
+const OLD_MS = 3 * 60000;   // 3분 넘게 위치가 안 들어오면 흐리게
+
+$("loginBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); }
+  catch { $("loginErr").textContent = "이메일이나 비밀번호를 확인해 주세요."; }
+};
+
+let orders = [], locs = {}, subs = [], started = false;
+onAuthStateChanged(auth, user => {
+  $("loginView").classList.toggle("hide", !!user);
+  $("app").classList.toggle("hide", !user);
+  subs.forEach(u => u()); subs = [];
+  if (user) listen();
+});
+
+function listen() {
+  // 영업이 새벽 5시에 끝나므로, 새벽 5시 전에는 어제 저녁 주문도 같이 봐요
+  const kst = new Date(Date.now() + 9 * 3600e3 - 5 * 3600e3);
+  const start = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3600e3);
+  subs.push(onSnapshot(query(collection(db, "onlineOrders"), where("createdAt", ">=", Timestamp.fromDate(start)), orderBy("createdAt", "desc")), snap => {
+    orders = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(o => o.type === "delivery" && ["accepted", "ready", "out"].includes(o.status));
+    draw();
+  }, e => { console.error(e); $("list").innerHTML = `<div class="none">주문을 읽지 못했어요. 직원 계정인지 확인해 주세요.</div>`; }));
+  subs.push(onSnapshot(collection(db, "riderShop"), snap => {
+    locs = {}; snap.forEach(d => { const v = d.data(); if (isFinite(+v.lat) && isFinite(+v.lng)) locs[d.id] = { lat: +v.lat, lng: +v.lng, at: +v.at || 0, d: String(v.d || "") }; });
+    draw();
+  }, e => console.error(e)));
+  if (!started) { started = true; initMap(); setInterval(draw, 15000); }
+}
+
+// ===== 카카오 지도 =====
+let K = null, map = null, shopLL = null, overlays = [], fitKey = "", mapFail = "";
+async function initMap() {
+  try {
+    const sd = await getDoc(doc(db, "settings", "shop")); const s = sd.exists() ? sd.data() : {};
+    if (!s.kakaoKey) throw new Error("nokey");
+    await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(s.kakaoKey)}&libraries=services&autoload=false`; sc.onload = ok; sc.onerror = () => no(new Error("load")); document.head.appendChild(sc); });
+    await new Promise(ok => kakao.maps.load(ok));
+    K = kakao.maps;
+    const addr = s.shopAddr || "광주 서구 쌍촌동 1325";
+    const g = await new Promise(ok => new K.services.Geocoder().addressSearch(addr, (r, st) => ok(st === K.services.Status.OK && r[0] ? [+r[0].y, +r[0].x] : null)));
+    shopLL = g || [35.1525, 126.8550];
+    map = new K.Map($("map"), { center: new K.LatLng(shopLL[0], shopLL[1]), level: 5 });
+    $("mapMsg").classList.add("hide");
+    draw();
+  } catch (e) {
+    console.error(e);
+    mapFail = e.message === "nokey" ? "카카오 지도 열쇠가 없어서 지도를 못 띄워요. 아래 목록은 그대로 볼 수 있어요." : "지도를 불러오지 못했어요. 인터넷을 확인해 주세요. 아래 목록은 그대로 볼 수 있어요.";
+    $("mapMsg").textContent = mapFail;
+  }
+}
+$("fit").onclick = () => { fitKey = ""; draw(); };
+
+const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const ms = t => t && t.toMillis ? t.toMillis() : +t || 0;
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : `${m}분 전`; };
+// 주소에서 '○○동'부터 보여요 (시·구는 빼요)
+const shortAddr = a => { a = String(a || ""); const m = a.match(/\S+[동가리]\s.*$/); return (m ? m[0] : a).trim(); };
+const devNo = {};   // 기사 폰 → 1, 2, 3… (이 화면을 연 뒤 처음 보인 순서)
+const riderNo = d => devNo[d] || (devNo[d] = Object.keys(devNo).length + 1);
+
+function draw() {
+  // 오래 기다린 주문이 위로: 배달 중 먼저(출발한 순서), 그다음 출발 대기(주문 들어온 순서)
+  const list = orders.slice().sort((a, b) => (a.status === "out" ? 0 : 1) - (b.status === "out" ? 0 : 1) || (a.status === "out" ? ms(a.outAt) - ms(b.outAt) : ms(a.createdAt) - ms(b.createdAt)));
+  const go = list.filter(o => o.status === "out");
+  $("cGo").textContent = `배달 중 ${go.length}`; $("cWt").textContent = `출발 대기 ${list.length - go.length}`;
+  // 기사(폰)마다 가장 최근 위치 하나
+  const riders = {};
+  go.forEach(o => { const l = locs[o.id]; if (!l) return; const key = l.d || o.id; if (!riders[key] || riders[key].at < l.at) riders[key] = l; });
+  Object.keys(riders).sort((a, b) => riders[a].at - riders[b].at).forEach(riderNo);
+
+  const rows = list.map((o, i) => {
+    const l = o.status === "out" ? locs[o.id] : null, key = l ? (l.d || o.id) : "", no = key ? riderNo(key) : 0, col = no ? COLORS[(no - 1) % COLORS.length] : null;
+    const dest = o.geo && isFinite(+o.geo.lat) ? [+o.geo.lat, +o.geo.lng] : null;
+    let eta = "", etaCol = "#4a5566";
+    if (o.status !== "out") eta = "대기";
+    else if (l && dest && Date.now() - l.at < OLD_MS) { const d = km([l.lat, l.lng], dest); eta = d < 0.15 ? "곧 도착" : `약 ${Math.max(1, Math.round(d * 1.4 / 20 * 60))}분`; etaCol = col[1]; }
+    const kind = o.solo ? "<b>한집 배달</b>" : "가게 배달";
+    const t2 = o.status !== "out" ? `${kind} · 출발 대기 ${ago(ms(o.createdAt)).replace(" 전", "째").replace("방금", "1분째")}`
+      : l ? `기사 ${no} · ${kind} · 출발 ${ago(ms(o.outAt) || l.at)}${Date.now() - l.at >= OLD_MS ? ` · 위치 ${ago(l.at)}` : ""}`
+      : `${kind} · 출발 ${ms(o.outAt) ? ago(ms(o.outAt)) : ""} · 기사 위치 없음`;
+    return { o, n: i + 1, l, no, col, dest, html: `<div class="row"><div class="num ${col ? "" : "wait"}" ${col ? `style="border-color:${col[0]};color:${col[1]}"` : ""}>${i + 1}</div><div class="tx"><div class="t1">${esc(o.code)} · ${esc(shortAddr(o.customer && o.customer.address))}</div><div class="t2">${t2}</div></div><div class="eta" style="color:${etaCol}">${eta}</div></div>` };
+  });
+  $("list").innerHTML = rows.length ? rows.map(r => r.html).join("") + `<div class="foot">기사 위치는 '배달 출발'부터 '배달 완료'까지만 보여요. 외부 기사가 맡은 배달은 위치 없이 목적지만 보여요.</div>` : `<div class="none">지금 나가 있거나 출발을 기다리는 배달이 없어요.</div>`;
+
+  if (!map) return;
+  overlays.forEach(x => x.setMap(null)); overlays = [];
+  const put = (ll, html, z) => { overlays.push(new K.CustomOverlay({ map, position: new K.LatLng(ll[0], ll[1]), content: html, xAnchor: .5, yAnchor: .5, zIndex: z })); };
+  const pts = [shopLL];
+  put(shopLL, `<span class="tagm" style="background:#17202e">가게</span>`, 1);
+  rows.forEach(r => { if (!r.dest) return; pts.push(r.dest); put(r.dest, `<span class="pin ${r.col ? "" : "wait"}" ${r.col ? `style="border-color:${r.col[0]};color:${r.col[1]}"` : ""}>${r.n}</span>`, 2); });
+  Object.keys(riders).forEach(key => { const l = riders[key], no = riderNo(key), col = COLORS[(no - 1) % COLORS.length]; pts.push([l.lat, l.lng]); put([l.lat, l.lng], `<span class="tagm ${Date.now() - l.at >= OLD_MS ? "old" : ""}" style="background:${col[0]}">기사 ${no}</span>`, 3); });
+  // 주문이나 기사 수가 바뀔 때만 지도를 다시 맞춰요 (보고 있는 곳을 자꾸 움직이지 않게)
+  const key = rows.map(r => r.o.id + r.o.status).join(",") + "|" + Object.keys(riders).join(",");
+  if (key !== fitKey) {
+    fitKey = key;
+    if (pts.length > 1) { const b = new K.LatLngBounds(); pts.forEach(p => b.extend(new K.LatLng(p[0], p[1]))); map.setBounds(b, 50, 40, 50, 40); }
+    else map.setCenter(new K.LatLng(shopLL[0], shopLL[1]));
+  }
+}
+</script>
+</body>
+</html>

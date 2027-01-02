@@ -87,6 +87,10 @@ service cloud.firestore {
       allow get: if true;
       allow list, write: if staff();
     }
+    // 가게 '배달 현황' 지도용 기사 위치 (모든 배달). 가게 직원만 봐요
+    match /riderShop/{orderId} {
+      allow read, write: if staff();
+    }
     // 기사 위치를 보낼 때 쓰는 열쇠. 가게 직원과 알림 서버만 봐요 (손님은 못 읽어요)
     match /riderLocKey/{orderId} {
       allow read, write: if staff();

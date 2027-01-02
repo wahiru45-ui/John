@@ -105,6 +105,7 @@ header{background:var(--red);color:#fff;padding:14px 0 12px}
 #soloMap{height:220px;border-radius:10px;margin-top:8px;background:#e9efe4;overflow:hidden;position:relative;z-index:0}
 #soloMap:empty{display:none}
 .smk{border-radius:999px;color:#fff;font:700 12px/1 "Noto Sans KR",sans-serif;padding:5px 8px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35);transform:translate(-50%,-50%);display:inline-block}
+.smk.k{transform:none}
 .smk.r{background:#c3321c;font-size:13px;padding:6px 10px}.smk.h{background:#1f6b3f}
 .wh em.zero{background:#f4eadb;color:var(--ink)}.wh em.plus{background:var(--red)}
 .crBox{display:flex;gap:10px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff8e1;border:1.5px solid #f0d77a;cursor:pointer}
@@ -2727,8 +2728,29 @@ function soloText() {
   $("soloT2").textContent = `우리 집으로만 바로 가는 중이에요 · ${agoT}${old ? " (잠시 위치가 안 들어와요)" : ""}`;
   $("soloEta").textContent = km == null ? "" : km < 0.15 ? "곧 도착" : `약 ${Math.max(1, Math.round(km * 1.4 / 20 * 60))}분`;
 }
+// 카카오 지도로 그려요 (가게에 카카오 열쇠가 있을 때). 안 되면 아래 기본 지도로 넘어가요
+let KM = null, KR = null, soloKakaoBad = false;
+async function soloDrawKakao() {
+  if (soloKakaoBad || !S.kakaoKey) return false;
+  try {
+    await loadKakao();
+    if (!soloLoc || !soloFor) return true;
+    const M = kakao.maps, here = new M.LatLng(soloLoc.lat, soloLoc.lng), home = soloHome ? new M.LatLng(soloHome[0], soloHome[1]) : null;
+    if (!KM) {
+      $("soloMap").style.display = "block";
+      KM = new M.Map($("soloMap"), { center: here, level: 4 });
+      const mk = (pos, cls, t, z) => new M.CustomOverlay({ map: KM, position: pos, content: `<span class="smk k ${cls}">${t}</span>`, xAnchor: .5, yAnchor: .5, zIndex: z });
+      KR = mk(here, "r", "배달기사", 3); if (home) mk(home, "h", "우리 집", 2);
+    }
+    KR.setPosition(here);
+    if (home) { const b = new M.LatLngBounds(); b.extend(here); b.extend(home); KM.setBounds(b, 40, 40, 40, 40); } else KM.setCenter(here);
+    return true;
+  } catch (e) { console.warn("solo kakao", e); soloKakaoBad = true; KM = null; KR = null; $("soloMap").innerHTML = ""; $("soloMap").style.display = ""; return false; }
+}
 async function soloDraw() {
   soloText();
+  if (!soloLoc || !soloFor) return;
+  if (await soloDrawKakao()) return;
   if (!soloLoc || !(await loadLeaflet()) || !soloFor) return;
   const L = window.L, here = [soloLoc.lat, soloLoc.lng];
   try {
@@ -2747,7 +2769,8 @@ function soloStop() {
   if (soloUn) { try { soloUn(); } catch {} soloUn = null; }
   soloFor = null; soloLoc = null; soloHome = null;
   if (LM) { try { LM.remove(); } catch {} LM = null; LR = null; LH = null; }
-  $("soloMap").innerHTML = ""; $("soloTrk").classList.add("hide");
+  KM = null; KR = null;
+  $("soloMap").innerHTML = ""; $("soloMap").style.display = ""; $("soloTrk").classList.add("hide");
 }
 function soloSync() {
   const r = mine.find(r => live[r.id] === "out" && r.so);

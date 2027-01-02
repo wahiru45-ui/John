@@ -75,11 +75,11 @@
     webStop(); tell();
   }
   // 화면에 보여 줄 한 줄 (없으면 빈 글자)
-  function label(id) {
+  function label(id, solo) {
     var s = state[id];
-    return s === "on" ? { ok: true, text: native() ? "손님에게 위치 보내는 중" : "위치 보내는 중 · 화면 켜 두기" }
+    return s === "on" ? { ok: true, text: (solo === false ? "가게에 위치 보내는 중" : native() ? "손님에게 위치 보내는 중" : "위치 보내는 중") + (native() ? "" : " · 화면 켜 두기") }
       : s === "wait" ? { ok: true, text: "위치를 찾는 중이에요…" }
-      : s === "noperm" ? { ok: false, text: inApp() && !native() && !canAskApp() ? "앱을 새 버전으로 업데이트하면 위치를 보낼 수 있어요" : "위치 권한을 허용해 주세요 (손님에게 위치가 안 보여요)" }
+      : s === "noperm" ? { ok: false, text: inApp() && !native() && !canAskApp() ? "앱을 새 버전으로 업데이트하면 위치를 보낼 수 있어요" : "위치 권한을 허용해 주세요" }
       : s === "err" ? { ok: false, text: "위치를 보내지 못하고 있어요. 인터넷을 확인해 주세요" }
       : s === "off" ? { ok: false, text: "위치 보내기에 동의하지 않았어요" } : null;
   }
